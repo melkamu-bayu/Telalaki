@@ -1,0 +1,2 @@
+# Telalaki
+Goods delivering platform
