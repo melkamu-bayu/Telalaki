@@ -72,7 +72,8 @@ class RateLimitUnavailableError(RuntimeError):
     """Redis could not be reached; the caller must fail closed."""
 
 
-def _key(limit: Limit, identifier: str) -> str:
+def limit_key(limit: Limit, identifier: str) -> str:
+    """Redis key of ``limit`` for ``identifier`` (also used by tests and support tooling)."""
     digest = hashlib.sha256(identifier.encode("utf-8")).hexdigest()[:32]
     return f"{KEY_PREFIX}:{limit.name}:{digest}"
 
@@ -87,7 +88,7 @@ class RateLimiter:
         if not checks:
             raise ValueError("at least one limit is required")
         now = int(time.time() * 1000) if now_ms is None else now_ms
-        keys = [_key(limit, identifier) for limit, identifier in checks]
+        keys = [limit_key(limit, identifier) for limit, identifier in checks]
         args: list[int | str] = [now, f"{now}-{uuid.uuid4().hex}"]
         for limit, _ in checks:
             args += [limit.window_s * 1000, limit.max_requests]

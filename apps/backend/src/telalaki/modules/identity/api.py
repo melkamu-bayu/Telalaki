@@ -1,4 +1,40 @@
 """Public interface of the identity module (DOC-07 §6.2 rule 1).
 
-Other modules import only from this file. Implemented from Milestone 2.
+Other modules import only from this file.
 """
+
+from telalaki.modules.identity.deps import (
+    ActiveCustomer,
+    ActiveDriver,
+    CustomerPrincipal,
+    DriverPrincipal,
+    PrincipalDep,
+    build_identity_static,
+)
+from telalaki.modules.identity.profiles import PROFILE_REQUIRED, ProfileDirectory, ProfileState
+from telalaki.modules.identity.router import router
+from telalaki.modules.identity.schemas import Language
+from telalaki.modules.identity.service import (
+    Principal,
+    get_user,
+    record_consents,
+    update_user_details,
+)
+
+__all__ = [
+    "PROFILE_REQUIRED",
+    "ActiveCustomer",
+    "ActiveDriver",
+    "CustomerPrincipal",
+    "DriverPrincipal",
+    "Language",
+    "Principal",
+    "PrincipalDep",
+    "ProfileDirectory",
+    "ProfileState",
+    "build_identity_static",
+    "get_user",
+    "record_consents",
+    "router",
+    "update_user_details",
+]

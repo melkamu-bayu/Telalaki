@@ -1,5 +1,9 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.4 — 2026-12-05 — Milestone 2.2 records (DOC-09, API inventory)
+- DOC-09 §3 and §10 record migration `0004`: the new `user_consents` table (accepted Terms and Privacy version per user and app, required by DOC-11 CS-05 but missing from the reference schema) and the `ACCOUNT_DELETION` code purpose.
+- API inventory: API-012 is two calls, because the deletion request is confirmed with an SMS code (TC-CUS-041). Scope and requirements are unchanged.
+
 ## 1.2.3 — 2026-12-05 — Milestone 2.1 schema record (DOC-09 only)
 - DOC-09 §3 and §10 record migration `0003` (identity, admin/RBAC, audit and outbox tables, plus the reference seed for languages, Ethiopia and Addis Ababa) and two additions to the reference schema: `admin_auth_tokens` (single-use invite and password-reset links) and `admin_recovery_codes` (hashed TOTP recovery codes). §10 also records how the audit hash chain is computed. Scope and requirements are unchanged.
 

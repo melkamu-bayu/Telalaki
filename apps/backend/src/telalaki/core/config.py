@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     otp_pepper: SecretStr | None = None
     jwt_signing_keys: SecretStr | None = None
     field_encryption_local_key: SecretStr | None = None  # local/test only (see field_encryption)
+    # SMS (DOC-17 §5). "local_mailpit" delivers to the local Mailpit inbox and is refused
+    # outside local/test; the production provider (AfroMessage) is integrated in Phase 6.
+    sms_provider: str = "none"
+    local_smtp_host: str = "mailpit"
+    local_smtp_port: int = 1025
+    # Global SMS circuit breaker (DOC-18 §3) [BASELINE: tune from real traffic].
+    sms_global_hourly_cap: int = 2000
     # Database role names (DOC-09 §9). Migrations run only as the migrator role.
     database_app_role: str = "telalaki_app"
     database_migrator_role: str = "telalaki_migrator"

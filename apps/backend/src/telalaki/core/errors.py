@@ -40,6 +40,8 @@ class AppError(Exception):
         title: str,
         detail: str | None = None,
         errors: list[dict[str, str]] | None = None,
+        extra: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(code)
         self.status = status
@@ -47,6 +49,8 @@ class AppError(Exception):
         self.title = title
         self.detail = detail
         self.errors = errors
+        self.extra = extra
+        self.headers = headers
 
 
 def problem(
@@ -57,6 +61,7 @@ def problem(
     detail: str | None = None,
     errors: list[dict[str, str]] | None = None,
     extra: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     body: dict[str, Any] = {
         "type": ERROR_TYPE_BASE + code.lower().replace("_", "-"),
@@ -72,12 +77,14 @@ def problem(
         body["errors"] = errors
     if extra:
         body.update(extra)
-    return JSONResponse(body, status_code=status, media_type=PROBLEM_JSON)
+    return JSONResponse(body, status_code=status, media_type=PROBLEM_JSON, headers=headers)
 
 
 async def _app_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
-    return problem(request, exc.status, exc.code, exc.title, exc.detail, exc.errors)
+    return problem(
+        request, exc.status, exc.code, exc.title, exc.detail, exc.errors, exc.extra, exc.headers
+    )
 
 
 async def _http_error(request: Request, exc: Exception) -> JSONResponse:

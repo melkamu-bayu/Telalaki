@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-09 |
-| Version | 1.2.3 |
+| Version | 1.2.4 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Database Architect |
@@ -46,6 +46,7 @@ See `../diagrams/database-erd.md` (4 domain views).
 | roles, permissions, role_permissions, admin_user_roles | admin | RBAC; role grants may be city-scoped. |
 | admin_auth_tokens | admin | Single-use admin invite and password-reset links (FR-AUTH-06/07); only the SHA-256 of the token is stored. Added in v1.2.3 (§10). |
 | admin_recovery_codes | admin | Hashed TOTP recovery codes, 10 per enrolment (DOC-18 §3). Added in v1.2.3 (§10). |
+| user_consents | identity | Accepted Terms of Service / Privacy Notice version per user and app (DOC-11 CS-05). Added in v1.2.4 (§10). |
 | customers | customers | Customer profile, status, aggregates. |
 | saved_places | customers | Customer saved locations with landmark notes. |
 | vehicle_categories | fleet | Bookable vehicle types with vehicle class, cargo-space type, capacity and dimension limits, piece and single-item limits, weather protection, max helpers, required documents and photos. |
@@ -165,6 +166,7 @@ Implementation record (changes to the reference schema are listed here):
 - **Addition:** `admin_auth_tokens` (`id`, `admin_user_id` → admin_users, `purpose` INVITE/PASSWORD_RESET, `token_hash` unique, `expires_at` > `created_at`, `consumed_at`, `created_by` → admin_users, `created_at`; partial index on open tokens).
 - **Addition:** `admin_recovery_codes` (`id`, `admin_user_id` → admin_users, `code_hash`, `used_at`, `created_at`; unique (`admin_user_id`, `code_hash`)).
 - **Seed (§12) in `0003`:** languages en/am, country ET and the city Addis Ababa (fixed id `01a24767-e9ef-72dd-8284-95d23f8c37f2`, centre 9.0300 N, 38.7400 E, approximate). The remaining §12 seeds come with the catalog and pricing migrations.
+- **Migration `0004` (Milestone 2.2), addition:** `user_consents` (`id`, `user_id` → users, `app` CUSTOMER/DRIVER, `document` TERMS/PRIVACY, `version` 1–32 chars, `accepted_at`, `ip_address`; unique (`user_id`, `app`, `document`, `version`)). `otp_challenges.purpose` gains `ACCOUNT_DELETION`: deletion requests are confirmed with an SMS code (TC-CUS-041).
 - **Audit hash chain:** `row_hash = SHA-256(prev_hash ‖ canonical JSON of the entry)`, with sorted keys and UTC timestamps with microseconds. Appends are serialized with a transaction-scoped advisory lock. `prev_hash` is NULL for the first entry.
 
 ## 11. Backup and recovery

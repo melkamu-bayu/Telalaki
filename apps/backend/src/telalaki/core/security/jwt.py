@@ -41,6 +41,10 @@ class TokenError(Exception):
     """Invalid, expired or wrong-audience token. Message is safe to log, not to return."""
 
 
+class TokenExpiredError(TokenError):
+    """Valid signature, but the token has expired (clients should refresh)."""
+
+
 class KeyConfigError(RuntimeError):
     pass
 
@@ -143,5 +147,16 @@ class AccessTokenService:
                 jti=str(payload["jti"]),
                 expires_at=int(payload["exp"]),
             )
+        except jwt.ExpiredSignatureError as exc:
+            raise TokenExpiredError("token expired") from exc
         except (jwt.PyJWTError, ValueError, KeyError) as exc:
             raise TokenError(type(exc).__name__) from exc
+
+    @staticmethod
+    def unverified_app(token: str) -> App:
+        """The ``app`` claim before verification, only to choose the audience to verify
+        against; :meth:`verify` then checks that audience and claim agree."""
+        try:
+            return App(jwt.decode(token, options={"verify_signature": False})["app"])
+        except (jwt.PyJWTError, KeyError, ValueError, TypeError) as exc:
+            raise TokenError("malformed token") from exc

@@ -79,6 +79,9 @@ services:
       <<: *app-secrets
       TELALAKI_ENV: local
       TELALAKI_PROCESS: api
+      # Local only: SMS codes appear in Mailpit (http://localhost:8025). Refused outside local/test.
+      SMS_PROVIDER: local_mailpit
+      LOCAL_SMTP_HOST: mailpit
       DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki
       REDIS_URL: redis://redis:6379/0
       CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001
@@ -134,13 +137,19 @@ services:
     environment:
       <<: *app-secrets
       TELALAKI_ENV: test
+      SMS_PROVIDER: local_mailpit
+      LOCAL_SMTP_HOST: mailpit
+      MAILPIT_API_URL: http://mailpit:8025
       DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki
       MIGRATOR_DATABASE_URL: postgresql+asyncpg://telalaki_migrator:${TELALAKI_MIGRATOR_PASSWORD}@postgres:5432/telalaki
       REDIS_URL: redis://redis:6379/0
     volumes:
       - ../../apps/backend/tests:/app/tests:ro
     command: ["pytest", "-m", "integration", "-q", "-p", "no:cacheprovider"]
-    depends_on: *backend-deps
+    depends_on:
+      <<: *backend-deps
+      mailpit:
+        condition: service_healthy
 
 volumes:
   postgres-data:

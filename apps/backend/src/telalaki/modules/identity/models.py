@@ -23,7 +23,8 @@ from telalaki.core.models_base import CreatedAt, UpdatedAt, UuidPk, one_of
 
 APPS = ("CUSTOMER", "DRIVER")
 USER_STATUSES = ("ACTIVE", "SUSPENDED", "DELETION_REQUESTED", "ANONYMISED")
-OTP_PURPOSES = ("LOGIN", "PHONE_CHANGE", "PAYOUT_METHOD_CHANGE")
+OTP_PURPOSES = ("LOGIN", "PHONE_CHANGE", "PAYOUT_METHOD_CHANGE", "ACCOUNT_DELETION")
+CONSENT_DOCUMENTS = ("TERMS", "PRIVACY")
 
 
 class User(Base):
@@ -112,3 +113,25 @@ class Session(Base):
     revoke_reason: Mapped[str | None] = mapped_column(Text)
     ip_address: Mapped[str | None] = mapped_column(INET)
     created_at: Mapped[CreatedAt]
+
+
+class UserConsent(Base):
+    """Accepted version of the Terms of Service / Privacy Notice per app (DOC-11 CS-05).
+    Addition to the reference schema, recorded in DOC-09 §10."""
+
+    __tablename__ = "user_consents"
+    __table_args__ = (
+        CheckConstraint(one_of("app", APPS), name="app"),
+        CheckConstraint(one_of("document", CONSENT_DOCUMENTS), name="document"),
+        CheckConstraint("char_length(version) BETWEEN 1 AND 32", name="version"),
+        UniqueConstraint("user_id", "app", "document", "version"),
+    )
+    id: Mapped[UuidPk]
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    app: Mapped[str] = mapped_column(Text)
+    document: Mapped[str] = mapped_column(Text)
+    version: Mapped[str] = mapped_column(Text)
+    accepted_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    ip_address: Mapped[str | None] = mapped_column(INET)

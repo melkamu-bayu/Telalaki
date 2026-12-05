@@ -20,6 +20,7 @@ from telalaki.core.security.jwt import (
     App,
     KeyConfigError,
     TokenError,
+    TokenExpiredError,
 )
 from telalaki.core.security.otp import OtpHasher
 from telalaki.core.security.tokens import hash_token, new_token, token_matches
@@ -142,7 +143,7 @@ def test_customer_token_rejected_for_driver_app() -> None:
 def test_expired_token_rejected() -> None:
     svc = AccessTokenService(_keys())
     token, _ = svc.issue(uuid.uuid4(), uuid.uuid4(), App.DRIVER, now=1_000_000)
-    with pytest.raises(TokenError):
+    with pytest.raises(TokenExpiredError):
         svc.verify(token, App.DRIVER)
 
 

@@ -49,7 +49,14 @@ Change the models, then generate a migration from the running local database as 
 role and review it: `uv run alembic revision --autogenerate -m "..."`. The integration tests run
 `alembic check`, so a model that differs from the migrations fails CI.
 
-## Status (Milestone 2.1)
-Security primitives (OTP hashing, ES256 access tokens, opaque tokens, field encryption),
-the Redis rate limiter, the hash-chained audit log and the identity/admin/audit schema exist.
-No authentication endpoint is implemented yet (M2.2 and M2.3).
+## Local SMS codes
+Locally, SMS codes are delivered to Mailpit: open http://localhost:8025 to read them.
+`SMS_PROVIDER=local_mailpit` is refused outside local/test; staging and production do not
+start until the real provider (AfroMessage, DOC-17 §5) is integrated in Phase 6.
+
+## Status (Milestone 2.2)
+Customer/driver authentication works end to end: SMS code request/verify, ES256 access
+tokens, rotating refresh tokens with reuse detection, sessions and logout, device update,
+customer and driver profile creation, suspension checks and account deletion requests.
+Not yet: admin authentication and RBAC (M2.3), the Flutter and admin web screens (M2.4,
+M2.5), the general per-user API rate limit, and real SMS delivery (Phase 6).
