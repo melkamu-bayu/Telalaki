@@ -1,5 +1,11 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.10 — 2026-12-05 — Milestone 3.3 records (DOC-09, API inventory)
+- DOC-09 §10 records migration `0008` (driver documents, status history, vehicles, vehicle documents and photos) with two lookup indexes, and the rule that identity document numbers are read from the images instead of being stored in plain text.
+- API inventory: API-062…071 describe the built behaviour. One vehicle per driver at MVP. Changing an approved vehicle (FR-DRV-23) comes with vehicle review (M3.4).
+- The commission and payment terms consent on DS-11 waits for the commission terms text and its version (pricing, M4); submitting relies on the Terms and Privacy consent given at registration.
+- Scope and requirements are unchanged.
+
 ## 1.2.9 — 2026-12-05 — Milestone 3.2 records (DOC-10, DOC-20, API inventory)
 - DOC-10 §10.7 describes the upload flow as built: the response fields of API-021, and completion that checks, scans and re-encodes within the request instead of queuing the scan, so the app learns the result at once. Nothing is marked clean without a definite ClamAV answer.
 - DOC-20 §1 and §7: ClamAV joins the local stack; new variables `STORAGE_PROVIDER`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_SERVER_SIDE_ENCRYPTION`, `MALWARE_SCANNER`, `CLAMAV_HOST`, `CLAMAV_PORT`. Staging and production refuse to start without storage and the scanner.

@@ -176,6 +176,7 @@ Implementation record (changes to the reference schema are listed here):
   - draft Amharic names for cargo categories and service types, written by the engineering team for translator review (ACT-04).
   - **Environment-dependent seed:** MOTORCYCLE, SEDAN and SUV_WAGON are active in Addis Ababa only when the migration runs outside production (legal gates Q-17/Q-18). An approximate Addis Ababa service area is seeded only outside production; production gets its boundary from the admin portal (AS-18), so until then the service-area check answers "outside" everywhere.
   - Not yet seeded: `fit.volume_fill_factor` and the free waiting minutes, which come with pricing (M4).
+- **Migration `0008` (Milestone 3.3):** `driver_documents`, `driver_status_history`, `vehicles`, `vehicle_documents` and `vehicle_photos` as in the reference schema, and the foreign key `drivers.active_vehicle_id` → `vehicles`. Additions: indexes `ix_vehicles_driver` and `ix_vehicle_documents_vehicle`. Usage rules: identity document numbers (national ID, passport) are not stored in `driver_documents.document_number`; the officer reads them from the images. A file is attached to one record only (`files.status = ATTACHED`); a replaced photo is detached and removed by the 24-hour purge.
 - **Audit hash chain:** `row_hash = SHA-256(prev_hash ‖ canonical JSON of the entry)`, with sorted keys and UTC timestamps with microseconds. Appends are serialized with a transaction-scoped advisory lock. `prev_hash` is NULL for the first entry.
 
 ## 11. Backup and recovery

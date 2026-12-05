@@ -46,7 +46,7 @@
 |---|---|---|---|---|---|
 | API-030 | POST | /v1/customer/profile | C | Create customer profile after first OTP | FR-CUS-01, FR-AUTH-04 |
 | API-031 | GET | /v1/customer/profile | C | Get profile | FR-CUS-01 |
-| API-032 | PATCH | /v1/customer/profile | C | Update profile | FR-CUS-01 |
+| API-032 | PATCH | /v1/customer/profile | C | Update profile: live selfie (`selfie_file_id`, while the application is editable), gender, emergency contact | FR-CUS-01 |
 | API-033 | GET | /v1/customer/saved-places | C | List saved places | FR-CUS-02 |
 | API-034 | POST | /v1/customer/saved-places | C | Create | FR-CUS-02 |
 | API-035 | PATCH | /v1/customer/saved-places/{id} | C | Update | FR-CUS-02 |
@@ -76,16 +76,16 @@
 |---|---|---|---|---|---|
 | API-060 | POST | /v1/driver/profile | D | Create driver profile | FR-DRV-01, FR-AUTH-04 |
 | API-061 | GET | /v1/driver/profile | D | Profile & status | FR-DRV-04 |
-| API-062 | PATCH | /v1/driver/profile | D | Update profile | FR-DRV-01 |
-| API-063 | GET | /v1/driver/onboarding | D | Checklist with per-item status and rejection reasons | FR-DRV-04 |
+| API-062 | PATCH | /v1/driver/profile | D | Update profile: live selfie (`selfie_file_id`, while the application is editable), gender, emergency contact | FR-DRV-01 |
+| API-063 | GET | /v1/driver/onboarding | D | Checklist with per-item status (`MISSING`, `PROVIDED`, `PENDING`, `APPROVED`, `REJECTED`, `EXPIRED`), rejection reasons and `can_submit`; class-specific vehicle documents and photos | FR-DRV-04 |
 | API-064 | GET | /v1/driver/documents | D | List documents | FR-DRV-02 |
-| API-065 | POST | /v1/driver/documents | D | Add/replace document | FR-DRV-02/21 |
+| API-065 | POST | /v1/driver/documents | D | Add/replace document; pending or rejected uploads of the same type are superseded, an approved one stays valid until the new one is reviewed | FR-DRV-02/21 |
 | API-066 | GET | /v1/driver/vehicles | D | List vehicles | FR-DRV-03 |
-| API-067 | POST | /v1/driver/vehicles | D | Register vehicle incl. measured cargo space and weather cover | FR-DRV-03 |
-| API-068 | PATCH | /v1/driver/vehicles/{id} | D | Update vehicle (may trigger re-approval) | FR-DRV-23 |
+| API-067 | POST | /v1/driver/vehicles | D | Register vehicle incl. measured cargo space and weather cover (≤ category maximums; one vehicle per driver at MVP; `409 PLATE_ALREADY_REGISTERED`) | FR-DRV-03 |
+| API-068 | PATCH | /v1/driver/vehicles/{id} | D | Update vehicle (may trigger re-approval). M3.3: vehicles not yet approved; changes to approved vehicles come with vehicle review (M3.4) | FR-DRV-23 |
 | API-069 | POST | /v1/driver/vehicles/{id}/documents | D | Vehicle document | FR-DRV-03 |
 | API-070 | PUT | /v1/driver/vehicles/{id}/photos/{angle} | D | Vehicle photo | FR-DRV-03 |
-| API-071 | POST | /v1/driver/application/submit | D | Submit for review | FR-DRV-04 |
+| API-071 | POST | /v1/driver/application/submit | D | Submit for review (`REGISTERED`/`CHANGES_REQUESTED` → `PENDING_REVIEW`; `422 APPLICATION_INCOMPLETE` lists open items) | FR-DRV-04 |
 | API-072 | POST | /v1/driver/availability | D | Go online/offline (eligibility check) | FR-DRV-05/06 |
 | API-073 | POST | /v1/driver/locations | D | Batch location upload (fallback) | FR-DRV-06 |
 | API-074 | GET | /v1/driver/offers/current | D | Current pending offer with item summary (recovery after reconnect) | FR-DRV-07, FR-SYS-16 |

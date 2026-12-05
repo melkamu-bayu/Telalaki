@@ -113,6 +113,12 @@ async def cleanup(db: asyncpg.Connection, phones: list[str]) -> None:
         r["id"] for r in await db.fetch("SELECT id FROM users WHERE phone_e164 = ANY($1)", phones)
     ]
     async with db.transaction():
+        vehicles = "SELECT id FROM vehicles WHERE driver_id = ANY($1)"
+        for table in ("vehicle_photos", "vehicle_documents"):
+            await db.execute(f"DELETE FROM {table} WHERE vehicle_id IN ({vehicles})", ids)  # noqa: S608
+        await db.execute("UPDATE drivers SET active_vehicle_id = NULL WHERE user_id = ANY($1)", ids)
+        for table in ("vehicles", "driver_documents", "driver_status_history"):
+            await db.execute(f"DELETE FROM {table} WHERE driver_id = ANY($1)", ids)  # noqa: S608
         for table, column in (
             ("sessions", "user_id"),
             ("devices", "user_id"),

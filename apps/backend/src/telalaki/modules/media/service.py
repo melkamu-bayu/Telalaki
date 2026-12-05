@@ -279,3 +279,32 @@ async def purge_stale_uploads(
         f.status = "DELETED"
     await session.commit()
     return sum(1 for f in rows if f.status == "DELETED")
+
+
+async def attach_file(
+    session: AsyncSession,
+    *,
+    file_id: uuid.UUID,
+    owner_id: uuid.UUID,
+    purposes: frozenset[str],
+    field: str,
+) -> None:
+    """Mark the owner's clean upload as used by a record (status ``ATTACHED``).
+
+    A file can be attached once: reusing one photo for two records is refused, as are other
+    users' files, unscanned files and files of another purpose (all as the same 422, so the
+    answer reveals nothing about other users' files).
+    """
+    f = await session.scalar(
+        select(File).where(File.id == file_id, File.owner_user_id == owner_id).with_for_update()
+    )
+    if f is None or f.status != "UPLOADED" or f.scan_status != "CLEAN" or f.purpose not in purposes:
+        raise errors.validation(field, "file_not_usable", "Upload the file again and retry.")
+    f.status = "ATTACHED"
+
+
+async def release_file(session: AsyncSession, file_id: uuid.UUID) -> None:
+    """Detach a replaced file; the stale-upload purge deletes it."""
+    f = await session.get(File, file_id, with_for_update=True)
+    if f is not None and f.status == "ATTACHED":
+        f.status = "UPLOADED"
