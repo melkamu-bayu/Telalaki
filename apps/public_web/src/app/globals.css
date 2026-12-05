@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* DOC-14 §3 colour tokens [PROPOSED] */
+:root {
+  --background: #ffffff;
+  --foreground: #1a1a1a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: #0b6e4f;
+  --color-primary-pressed: #095c42;
+  --color-primary-container: #e8f5ef;
+  --color-accent: #f2a900;
+  --color-text-secondary: #5f6368;
+  --color-border: #dadce0;
+  --color-success: #1b5e20;
+  --color-warning: #b54708;
+  --color-error: #c62828;
+  --color-info: #0b5394;
+  --font-sans: "Noto Sans", "Noto Sans Ethiopic", system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.5; /* Amharic needs >= 1.5 (DOC-14 §4) */
+}

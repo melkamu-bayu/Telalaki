@@ -1,0 +1,9 @@
+{
+  "@@locale": "en",
+  "appTitle": "Telalaki Driver",
+  "@appTitle": { "description": "Application name shown in the app bar and task switcher." },
+  "homeHeading": "Deliver goods and earn",
+  "@homeHeading": { "description": "Main heading on the home screen." },
+  "foundationNotice": "This is an early development build. Going online is not available yet.",
+  "@foundationNotice": { "description": "Shown while the app is a development skeleton." }
+}

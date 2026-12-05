@@ -1,0 +1,64 @@
+"""Process configuration from environment variables (DOC-20 §7).
+
+Business configuration lives in the ``system_settings`` table, not here.
+Secret values use ``SecretStr`` so they never appear in logs or reprs.
+"""
+
+from enum import StrEnum
+from functools import lru_cache
+from typing import Annotated
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+class Environment(StrEnum):
+    LOCAL = "local"
+    TEST = "test"
+    STAGING = "staging"
+    PRODUCTION = "production"
+
+
+class Process(StrEnum):
+    API = "api"
+    REALTIME = "realtime"
+    WORKER = "worker"
+    SCHEDULER = "scheduler"
+    MIGRATE = "migrate"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore", frozen=True)
+
+    telalaki_env: Environment
+    telalaki_process: Process = Process.API
+    database_url: SecretStr
+    redis_url: SecretStr | None = None
+    cors_allowed_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    log_level: str = "INFO"
+    readiness_timeout_s: float = 2.0
+
+    @field_validator("cors_allowed_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [o.strip() for o in value.split(",") if o.strip()]
+        return value
+
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def _no_wildcard(cls, value: list[str]) -> list[str]:
+        if "*" in value:
+            raise ValueError("CORS wildcard is not allowed (DOC-18 §5)")
+        return value
+
+    @property
+    def is_production(self) -> bool:
+        """True only in production. Enables production-only guards such as the
+        placeholder price guard (ADR-017); no other setting can disable them."""
+        return self.telalaki_env is Environment.PRODUCTION
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()  # values come from the environment

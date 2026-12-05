@@ -1,0 +1,29 @@
+name: telalaki_driver
+description: Telalaki driver app (DOC-12).
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_ui: ^1.1.7
+  intl: any
+  material_ui: ^1.12.0
+  telalaki_core:
+    path: ../../packages/telalaki_core
+  telalaki_ui:
+    path: ../../packages/telalaki_ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true

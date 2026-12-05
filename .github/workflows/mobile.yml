@@ -1,0 +1,38 @@
+name: mobile
+
+on:
+  pull_request:
+    paths: ["apps/customer_app/**", "apps/driver_app/**", "packages/**", ".github/workflows/mobile.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/customer_app/**", "apps/driver_app/**", "packages/**", ".github/workflows/mobile.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    name: analyze + test (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [packages/telalaki_core, packages/telalaki_ui, apps/customer_app, apps/driver_app]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.2"
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
