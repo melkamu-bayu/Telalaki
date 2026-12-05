@@ -1,5 +1,9 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.1 — 2026-12-05 — Milestone 1 tooling (DOC-20 only)
+- Web runtime moves from Node 22 to **Node 24 LTS**, approved by the Project Owner: Node 22 support ends in April 2027, before the planned launch.
+- Local development uses **SeaweedFS** (Apache-2.0) as the S3-compatible store, because MinIO no longer publishes freely pullable images. The backend uses only the S3 API. Production object storage (DOC-07 §2.4, DOC-17) is unchanged pending a decision.
+
 ## 1.2.0 — 2026-12-05 — Multi-vehicle goods marketplace (CR-001)
 Implements change request [CR-001](change-requests/CR-001-multi-vehicle-goods-marketplace.md), approved by the Project Owner on 2026-12-05.
 
