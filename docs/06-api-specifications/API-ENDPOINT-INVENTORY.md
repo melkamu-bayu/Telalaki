@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | API-INV |
-| Version | 1.2.4 |
+| Version | 1.2.5 |
 | Date | 2026-12-05 |
 | Owner | Backend/API Architect |
 | Conventions | DOC-10. Auth: **P** public, **C** customer token, **D** driver token, **A:perm** admin with permission, **W** webhook signature. **(I)** = Idempotency-Key required. |
@@ -121,7 +121,8 @@
 |---|---|---|---|---|---|
 | API-200 | POST | /auth/login | P | Email + password step | FR-AUTH-06 |
 | API-201 | POST | /auth/mfa/verify | P (pre-auth) | TOTP step | FR-AUTH-06 |
-| API-202 | POST | /auth/mfa/setup | P (invite) | Enrol TOTP | FR-AUTH-06 |
+| API-202 | POST | /auth/mfa/setup/start, then /auth/mfa/setup | P (invite) | Accept the invite: set password and get a TOTP secret, then confirm a code; returns 10 recovery codes once | FR-AUTH-06 |
+| API-208 | POST | /auth/mfa/step-up | any | Re-check TOTP before highly sensitive actions (valid 5 min, DOC-18 §3) | FR-AUTH-06 |
 | API-203 | POST | /auth/logout | any | Logout | FR-AUTH-06 |
 | API-204 | POST | /auth/password/forgot | P | Reset email | FR-AUTH-07 |
 | API-205 | POST | /auth/password/reset | P (token) | Set password | FR-AUTH-07 |
@@ -181,6 +182,7 @@
 | API-282 | POST | /finance/payout-batches/{id}/approve | finance.approve | Approve batch | FR-ADM-FIN-04 |
 | API-283 | POST | /finance/payout-batches/{id}/execute | finance.payouts (I) | Execute | FR-ADM-FIN-04 |
 | API-290 | GET/POST/PATCH | /admin-users[/{id}] | admins.manage | Admin users | FR-ADM-CFG-01 |
+| API-289 | POST | /admin-users/{id}/mfa-reset | admins.manage | Reset another admin's MFA with a reason; the admin re-enrols via a new invite | FR-AUTH-07 |
 | API-291 | GET/POST/PATCH | /roles[/{id}] | admins.manage | Roles & permissions | FR-ADM-CFG-01 |
 | API-292 | GET/POST/PATCH | /vehicle-categories[/{id}] | config.catalog | Vehicle categories incl. class attributes and per-city activation | FR-ADM-CFG-02 |
 | API-293 | GET/POST/PATCH | /cargo-categories[/{id}] | config.catalog | Cargo categories | FR-ADM-CFG-03 |

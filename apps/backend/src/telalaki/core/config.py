@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     local_smtp_port: int = 1025
     # Global SMS circuit breaker (DOC-18 §3) [BASELINE: tune from real traffic].
     sms_global_hourly_cap: int = 2000
+    # Email (DOC-17 §7). "local_mailpit" is refused outside local/test.
+    email_provider: str = "none"
+    email_from: str = "Telalaki <no-reply@telalaki.local>"
+    # Admin web base URL for invite and password-reset links (FR-AUTH-06/07).
+    admin_web_base_url: str = "http://localhost:3000"
+    # Offline breached-password list (DOC-18 §3); required outside local/test.
+    breached_passwords_file: str | None = None
     # Database role names (DOC-09 §9). Migrations run only as the migrator role.
     database_app_role: str = "telalaki_app"
     database_migrator_role: str = "telalaki_migrator"

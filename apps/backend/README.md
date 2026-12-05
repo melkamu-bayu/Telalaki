@@ -54,6 +54,22 @@ Locally, SMS codes are delivered to Mailpit: open http://localhost:8025 to read 
 `SMS_PROVIDER=local_mailpit` is refused outside local/test; staging and production do not
 start until the real provider (AfroMessage, DOC-17 §5) is integrated in Phase 6.
 
+## Admin accounts (Milestone 2.3)
+There are no default admin credentials. Create the first Super Admin once per environment:
+
+```sh
+docker compose -f infra/docker/compose.yaml exec api python -m telalaki.entrypoints.admin_bootstrap --email you@example.et --name "Your Name"
+```
+
+It refuses if a Super Admin already exists and prints a single-use invite link (72 h). Open it
+in the admin web (M2.5) or call `/v1/admin/auth/mfa/setup/start` and `/v1/admin/auth/mfa/setup`
+with the token: set a password (12-128 characters, not breached, not your email name), add the
+TOTP secret to an authenticator app and keep the 10 recovery codes. Locally, invite and reset
+emails go to Mailpit (`EMAIL_PROVIDER=local_mailpit`, refused outside local/test).
+
+`BREACHED_PASSWORDS_FILE` points at an offline SHA-1 list (HIBP `HASH:COUNT` format). Locally a
+small built-in list stands in; staging and production refuse to start without the file.
+
 ## Status (Milestone 2.2)
 Customer/driver authentication works end to end: SMS code request/verify, ES256 access
 tokens, rotating refresh tokens with reuse detection, sessions and logout, device update,

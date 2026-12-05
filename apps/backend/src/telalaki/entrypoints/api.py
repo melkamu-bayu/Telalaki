@@ -6,13 +6,14 @@ from telalaki.core.app_factory import build_app
 from telalaki.core.config import Settings, get_settings
 from telalaki.entrypoints import schema
 from telalaki.entrypoints.profiles import ModuleProfileDirectory
+from telalaki.modules.admin import api as admin
 from telalaki.modules.customers import api as customers
 from telalaki.modules.drivers import api as drivers
 from telalaki.modules.identity import api as identity
 
 
 def mount_v1(app: FastAPI) -> None:
-    """Customer/driver API under /v1 (DOC-10 §2). Admin API (/admin/v1) follows in M2.3."""
+    """Customer/driver API under /v1 (DOC-10 §2)."""
     v1 = APIRouter(prefix="/v1")
     v1.include_router(identity.router)
     v1.include_router(customers.router)
@@ -28,5 +29,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = build_app("Telalaki API", settings=settings)
     # Fails at startup, not on the first request, if secrets or the SMS provider are missing.
     app.state.identity_static = identity.build_identity_static(settings)
+    app.state.admin_static = admin.build_admin_static(settings)
     mount_v1(app)
+    mount_admin(app)
     return app
+
+
+def mount_admin(app: FastAPI) -> None:
+    """Admin API under /v1/admin, called by the admin web BFF (DOC-10 §3)."""
+    app.include_router(admin.router)

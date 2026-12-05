@@ -81,6 +81,7 @@ services:
       TELALAKI_PROCESS: api
       # Local only: SMS codes appear in Mailpit (http://localhost:8025). Refused outside local/test.
       SMS_PROVIDER: local_mailpit
+      EMAIL_PROVIDER: local_mailpit
       LOCAL_SMTP_HOST: mailpit
       DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki
       REDIS_URL: redis://redis:6379/0
@@ -138,6 +139,7 @@ services:
       <<: *app-secrets
       TELALAKI_ENV: test
       SMS_PROVIDER: local_mailpit
+      EMAIL_PROVIDER: local_mailpit
       LOCAL_SMTP_HOST: mailpit
       MAILPIT_API_URL: http://mailpit:8025
       DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki

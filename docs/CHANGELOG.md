@@ -1,5 +1,11 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.5 — 2026-12-05 — Milestone 2.3 records (API inventory)
+- API-202 is two calls: the invited admin first sets a password and receives a TOTP secret, then confirms a code and receives 10 one-time recovery codes.
+- New API-208 (`/auth/mfa/step-up`): the TOTP re-check that DOC-18 §3 requires before highly sensitive actions. In M2.3 it guards inviting, changing and MFA-resetting admins.
+- New API-289 (`/admin-users/{id}/mfa-reset`): the Super Admin MFA reset that FR-AUTH-07 requires, previously only implied by API-290.
+- Scope and requirements are unchanged.
+
 ## 1.2.4 — 2026-12-05 — Milestone 2.2 records (DOC-09, API inventory)
 - DOC-09 §3 and §10 record migration `0004`: the new `user_consents` table (accepted Terms and Privacy version per user and app, required by DOC-11 CS-05 but missing from the reference schema) and the `ACCOUNT_DELETION` code purpose.
 - API inventory: API-012 is two calls, because the deletion request is confirmed with an SMS code (TC-CUS-041). Scope and requirements are unchanged.
