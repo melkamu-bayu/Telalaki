@@ -1,0 +1,81 @@
+# Telalaki — Documentation Package
+
+**Telalaki** (ተላላኪ) is a digital cargo transportation and ride-hailing platform for Ethiopia: customers book verified drivers with suitable vehicles to move goods, track them live, confirm delivery digitally and pay by cash or local digital methods. Operations, finance and support run from a central admin portal.
+
+> This project was originally specified as **"DRY-Cargo"** and has been renamed **Telalaki**. All documents use the new name. Brand and domain checks: A-01, Q-13.
+
+| Package version | 1.0.0 |
+|---|---|
+| Date | 2026-12-05 |
+| Status | Draft for approval — ready as development input once decisions D-01…D-12 are approved |
+| Single source of truth | This `docs/` directory (Git). Changes by pull request only. |
+
+## 1. What is in the platform
+| Component | Technology (proposed, D-01) | Spec |
+|---|---|---|
+| Customer Mobile App "Telalaki" | Flutter (Android first) | DOC-11 |
+| Driver Mobile App "Telalaki Driver" | Flutter (Android first) | DOC-12 |
+| Admin Web Portal "Telalaki Admin" | Next.js + TypeScript (BFF) | DOC-13 |
+| Public web (landing + receiver tracking page) | Next.js | DOC-11 §10 |
+| Backend | Python FastAPI modular monolith — api, realtime (WebSocket), worker, scheduler | DOC-07, DOC-10 |
+| Data | PostgreSQL 16 + PostGIS, Redis 7, S3-compatible storage | DOC-09 |
+| Integrations | Google Maps Platform, Chapa (telebirr/CBE Birr/cards), direct telebirr (Phase 2), AfroMessage SMS, FCM, email | DOC-17 |
+| Infrastructure | Docker + Kubernetes (Helm), in-country hosting by default, GitHub Actions, Prometheus/Grafana/Loki, self-hosted Sentry-compatible error tracking | DOC-20, DOC-26 |
+
+## 2. Architecture at a glance
+```mermaid
+flowchart LR
+    CA[Customer App] & DA[Driver App] -->|REST + WebSocket| API[(Telalaki Backend<br/>modular monolith)]
+    AW[Admin Portal] -->|BFF| API
+    PW[Tracking page] --> API
+    API --> PG[(PostgreSQL + PostGIS)]
+    API --> RD[(Redis)]
+    API --> S3[(Object storage)]
+    API --> EXT[Maps · Chapa/telebirr · SMS · FCM · Email]
+```
+Full diagrams: [`diagrams/`](diagrams/README.md).
+
+## 3. How to read this package
+| If you are… | Start with |
+|---|---|
+| Sponsor / business | DOC-01 → DOC-02 → DOC-27 → DOC-28 → REG-01 (decisions & open questions) |
+| Product / design | DOC-03 → DOC-05 → DOC-15 → DOC-14 → DOC-11/12/13 |
+| Backend developer | DOC-07 → DOC-08 → DOC-09 (+ `schema.sql`) → DOC-10 (+ inventory) → DOC-15 → DOC-16 → DOC-17 |
+| Mobile developer | DOC-11/12 → DOC-14 → DOC-10 → DOC-15 |
+| Admin web developer | DOC-13 → DOC-14 → DOC-18 §4 → DOC-10 |
+| QA | DOC-19 + test plans → RTM |
+| DevOps / security | DOC-20 → DOC-26 → DOC-18 → DOC-23 |
+| Operations staff | DOC-25 → DOC-23 → DOC-24 |
+
+Complete list: [`INDEX.md`](INDEX.md). Terms: [`GLOSSARY.md`](GLOSSARY.md).
+
+## 4. Labelling convention
+Every document uses: **[CONFIRMED]** (from the brief or verified public source), **[PROPOSED]**, **[ASSUMPTION]** (A-xx), **[OPEN]** (Q-xx), **[DECISION]** (D-xx, needs approval), **[PLACEHOLDER]** (numbers for build/test only — never business-approved). Register: [`01-project-overview/ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md`](01-project-overview/ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md).
+
+## 5. Key assumptions (summary)
+Addis Ababa pilot · Android first · on-demand single pickup/drop-off · Telalaki is an intermediary, not a carrier · pay after delivery (cash or Chapa) · 15 % commission placeholder · in-country hosting for data-protection compliance · English + Amharic.
+
+## 6. Decisions needed before development starts (top)
+D-01 stack · D-02 modular monolith · D-03 hosting · D-04 Chapa first · D-05 upfront pricing · D-06 pay-after-delivery · D-07 cash wallet limit · D-09 commission and fares.
+
+## 7. Open questions with launch impact (top)
+Q-01/Q-02 licensing of platform and drivers · Q-04 VAT/withholding · Q-05 cargo insurance · Q-06 merchant contracts · Q-08 hosting provider · Q-11 retention periods.
+
+## 8. Document conventions
+- Header table with Document ID, Version (SemVer), Date, Status, Owner.
+- Diagrams in Mermaid (render on GitHub).
+- Money in ETB, stored as santim; times UTC stored, EAT displayed.
+- Requirement IDs: BR-xx, FR-<AREA>-xx, NFR-<AREA>-xx; screens CS/DS/AS/PW-xx; APIs API-xxx; tests TC-<AREA>-xxx; risks R-<AREA>-xx.
+- Traceability is generated: `python3 14-project-management/tools/generate_rtm.py` (fails if a requirement has no API, screen or test).
+
+## 9. Consistency review (performed for v1.0.0)
+| Check | Result |
+|---|---|
+| Every FR has API, screen and test (or documented N/A) | ✓ 112/112 (RTM) |
+| Reference DDL executes on PostgreSQL 16 (geo types validated separately with PostGIS at Phase 2 start) | ✓ 66 tables |
+| Tables named in DOC-07 module ownership exist in `schema.sql` | ✓ |
+| Admin permissions in API inventory match RBAC matrix (DOC-18 §4) | ✓ |
+| Trip statuses identical in DOC-09, DOC-10, DOC-15, DOC-11/12 | ✓ 13 statuses |
+| Internal links resolve | ✓ (checked by script) |
+| All Mermaid diagrams parse (Mermaid 11) | ✓ 27/27 |
+| No unverified third-party capability stated as fact | ✓ marked [TO VERIFY] in DOC-17 |
