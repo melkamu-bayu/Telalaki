@@ -119,6 +119,7 @@ async def cleanup(db: asyncpg.Connection, phones: list[str]) -> None:
             ("user_consents", "user_id"),
             ("customers", "user_id"),
             ("drivers", "user_id"),
+            ("files", "owner_user_id"),
         ):
             await db.execute(f"DELETE FROM {table} WHERE {column} = ANY($1)", ids)  # noqa: S608
         await db.execute("DELETE FROM outbox_events WHERE aggregate_id = ANY($1)", ids)

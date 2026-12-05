@@ -54,6 +54,23 @@ Locally, SMS codes are delivered to Mailpit: open http://localhost:8025 to read 
 `SMS_PROVIDER=local_mailpit` is refused outside local/test; staging and production do not
 start until the real provider (AfroMessage, DOC-17 §5) is integrated in Phase 6.
 
+## Uploads (Milestone 3.2)
+Apps upload straight to object storage with a signed PUT URL (API-021), then call
+`/v1/files/{id}/complete` (API-022). The server reads the file back, checks size and SHA-256,
+scans it with ClamAV, checks the magic bytes and re-encodes images (EXIF/GPS removed). Only
+`CLEAN` files can be downloaded (API-023, 5-minute signed URL) or attached.
+
+Locally, `make up` starts SeaweedFS (with the `S3_ACCESS_KEY`/`S3_SECRET_KEY` from `.env`;
+run `make env` once more if they are missing) and ClamAV. ClamAV downloads its virus
+signatures on the first start, which takes a few minutes and needs internet. Signed URLs use
+`http://localhost:8333`; an Android emulator reaches the host as `10.0.2.2`, so set
+`S3_PUBLIC_ENDPOINT` accordingly when testing on one. Staging and production refuse to start
+without storage (with server-side encryption and an `https` public endpoint) and ClamAV.
+
+Not yet: PDFs are scanned and served only as downloads; the sanitised view (DOC-18 §7) comes
+with the admin review screens (M3.6). Admin access to driver files comes with the review API
+(M3.4). The production object store is still to be chosen.
+
 ## Admin accounts (Milestone 2.3)
 There are no default admin credentials. Create the first Super Admin once per environment:
 

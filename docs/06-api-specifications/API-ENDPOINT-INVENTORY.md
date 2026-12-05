@@ -31,9 +31,9 @@
 | API-018 | GET | /v1/maps/places/autocomplete | C | Places autocomplete proxy (session token) | FR-CUS-03 |
 | API-019 | GET | /v1/maps/places/{place_id} | C | Place details (lat/lng) | FR-CUS-03 |
 | API-020 | GET | /v1/maps/reverse-geocode | C/D | Address text for pin | FR-CUS-03 |
-| API-021 | POST | /v1/files/upload-url | C/D | Pre-signed upload URL | FR-SYS-10, FR-CUS-06 |
-| API-022 | POST | /v1/files/{id}/complete | C/D | Confirm upload | FR-SYS-10, FR-CUS-06 |
-| API-023 | GET | /v1/files/{id}/download-url | C/D/A | Signed download URL (authorised owners/parties only) | FR-SYS-10 |
+| API-021 | POST | /v1/files/upload-url | C/D | Pre-signed PUT URL (10 min) bound to key, content type, size and SHA-256; purposes and types per app (DOC-18 §7) | FR-SYS-10, FR-CUS-06 |
+| API-022 | POST | /v1/files/{id}/complete | C/D | Confirm upload: server checks size and hash, ClamAV scan, magic bytes, image re-encoding; answers `CLEAN` or a rejection at once | FR-SYS-10, FR-CUS-06 |
+| API-023 | GET | /v1/files/{id}/download-url | C/D/A | Signed download URL (5 min, authorised owners/parties only; PDFs as attachment). M3.2: owner only; admin access with the review endpoints | FR-SYS-10 |
 | API-024 | GET | /v1/notifications | C/D | Inbox | FR-CUS-28 |
 | API-025 | POST | /v1/notifications/{id}/read | C/D | Mark read | FR-CUS-28 |
 | API-026 | POST | /v1/notifications/read-all | C/D | Mark all read | FR-CUS-28 |

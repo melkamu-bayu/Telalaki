@@ -4,9 +4,14 @@ Queues: default, dispatch, notifications, payments, reports.
 Run: ``celery -A telalaki.entrypoints.worker worker -Q default,...``.
 """
 
+import asyncio
+
 from celery import Celery
 
-from telalaki.core.config import get_settings
+from telalaki.core import db
+from telalaki.core.config import Settings, get_settings
+from telalaki.integrations.storage import storage_from_settings
+from telalaki.modules.media.api import purge_stale_uploads
 
 QUEUES = ("default", "dispatch", "notifications", "payments", "reports")
 
@@ -27,13 +32,33 @@ def create_celery() -> Celery:
         timezone="UTC",
         enable_utc=True,
         broker_connection_retry_on_startup=True,
+        beat_schedule={
+            # DOC-17 §8: uploads never attached are deleted after 24 h.
+            "media-purge-stale-uploads": {"task": "media.purge_stale_uploads", "schedule": 3600},
+        },
     )
 
     @celery.task(name="system.ping")  # type: ignore[untyped-decorator]
     def ping() -> str:
         return "pong"
 
+    @celery.task(name="media.purge_stale_uploads")  # type: ignore[untyped-decorator]
+    def purge_uploads() -> int:
+        return asyncio.run(_purge_uploads(settings))
+
     return celery
+
+
+async def _purge_uploads(settings: Settings) -> int:
+    storage = storage_from_settings(settings)
+    if storage is None:
+        return 0
+    engine = db.create_engine(settings.database_url.get_secret_value())
+    try:
+        async with db.create_session_factory(engine)() as session:
+            return await purge_stale_uploads(session, storage)
+    finally:
+        await engine.dispose()
 
 
 app = create_celery()

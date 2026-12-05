@@ -1,5 +1,12 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.9 — 2026-12-05 — Milestone 3.2 records (DOC-10, DOC-20, API inventory)
+- DOC-10 §10.7 describes the upload flow as built: the response fields of API-021, and completion that checks, scans and re-encodes within the request instead of queuing the scan, so the app learns the result at once. Nothing is marked clean without a definite ClamAV answer.
+- DOC-20 §1 and §7: ClamAV joins the local stack; new variables `STORAGE_PROVIDER`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_SERVER_SIDE_ENCRYPTION`, `MALWARE_SCANNER`, `CLAMAV_HOST`, `CLAMAV_PORT`. Staging and production refuse to start without storage and the scanner.
+- API inventory: API-021…023 descriptions. In M3.2 the download URL is for the file's owner; admin access comes with the review endpoints (M3.4).
+- Open item: the sanitised or rasterised PDF view (DOC-18 §7) is built with the admin review screens (M3.6). Until then PDFs are scanned and served only as downloads.
+- Scope and requirements are unchanged.
+
 ## 1.2.8 — 2026-12-05 — Milestone 3.1 records (DOC-09, API inventory)
 - DOC-09 §10 records migration `0007`: the catalog tables, vehicle categories and the fit matrix with their placeholder seed. Two seed items depend on the environment: the legally gated categories (Q-17/Q-18) and an approximate development-only service area. Production gets neither.
 - API inventory: API-015 and API-029 take `city_id`; API-017 describes its response. API-015 also returns the allowed cargo categories (fit rule F1).

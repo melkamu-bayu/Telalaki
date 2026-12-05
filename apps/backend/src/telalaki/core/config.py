@@ -56,6 +56,20 @@ class Settings(BaseSettings):
     admin_web_base_url: str = "http://localhost:3000"
     # Offline breached-password list (DOC-18 §3); required outside local/test.
     breached_passwords_file: str | None = None
+    # Object storage (DOC-17 §8): any S3-compatible store. The production store is an open
+    # decision; "none" is refused in staging and production.
+    storage_provider: str = "none"  # "s3"
+    s3_endpoint: str | None = None  # used by the servers
+    s3_public_endpoint: str | None = None  # host in signed URLs for apps and browsers
+    s3_region: str = "us-east-1"
+    s3_access_key: SecretStr | None = None
+    s3_secret_key: SecretStr | None = None
+    s3_bucket_private: str | None = None  # telalaki-{env}-private
+    s3_server_side_encryption: bool = False  # required in staging and production
+    # Malware scanning (DOC-18 §7): ClamAV (clamd). "none" is refused in staging/production.
+    malware_scanner: str = "none"  # "clamav"
+    clamav_host: str = "clamav"
+    clamav_port: int = 3310
     # Database role names (DOC-09 §9). Migrations run only as the migrator role.
     database_app_role: str = "telalaki_app"
     database_migrator_role: str = "telalaki_migrator"

@@ -12,6 +12,7 @@ from telalaki.modules.customers import api as customers
 from telalaki.modules.drivers import api as drivers
 from telalaki.modules.fleet import api as fleet
 from telalaki.modules.identity import api as identity
+from telalaki.modules.media import api as media
 
 
 def mount_v1(app: FastAPI) -> None:
@@ -20,6 +21,7 @@ def mount_v1(app: FastAPI) -> None:
     v1.include_router(identity.router)
     v1.include_router(catalog.router)
     v1.include_router(fleet.router)
+    v1.include_router(media.router)
     v1.include_router(customers.router)
     v1.include_router(drivers.router)
     app.include_router(v1)
@@ -31,9 +33,11 @@ def mount_v1(app: FastAPI) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = build_app("Telalaki API", settings=settings)
-    # Fails at startup, not on the first request, if secrets or the SMS provider are missing.
+    # Fails at startup, not on the first request, if secrets, the SMS provider, object storage
+    # or the malware scanner are missing where they are required.
     app.state.identity_static = identity.build_identity_static(settings)
     app.state.admin_static = admin.build_admin_static(settings)
+    app.state.media_static = media.build_media_static(settings)
     mount_v1(app)
     mount_admin(app)
     return app

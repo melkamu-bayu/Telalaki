@@ -7,6 +7,18 @@ x-app-secrets: &app-secrets
   JWT_SIGNING_KEYS: ${JWT_SIGNING_KEYS:?run make env}
   FIELD_ENCRYPTION_LOCAL_KEY: ${FIELD_ENCRYPTION_LOCAL_KEY:?run make env}
 
+# Uploads (DOC-17 §8, DOC-18 §7): local SeaweedFS and ClamAV. Signed URLs use the host
+# address, so apps on the same machine can upload; an Android emulator needs 10.0.2.2.
+x-media: &media
+  STORAGE_PROVIDER: s3
+  S3_ENDPOINT: http://s3:8333
+  S3_PUBLIC_ENDPOINT: http://localhost:8333
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?run make env}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?run make env}
+  S3_BUCKET_PRIVATE: telalaki-local-private
+  MALWARE_SCANNER: clamav
+  CLAMAV_HOST: clamav
+
 services:
   postgres:
     image: postgis/postgis:16-3.4
@@ -44,14 +56,44 @@ services:
   # S3-compatible object storage for local development only (SeaweedFS, Apache-2.0).
   # MinIO no longer publishes freely pullable images. The backend uses the plain S3 API,
   # so staging and production can use any S3-compatible store (DOC-20 §1).
-  # No access keys yet: the port is bound to 127.0.0.1; credentials come with the media module.
+  # Access needs the keys from .env (no anonymous access); the port is bound to 127.0.0.1.
   s3:
     image: chrislusf/seaweedfs:4.56
     command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-ip.bind=0.0.0.0"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?run make env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?run make env}
     ports:
       - "127.0.0.1:8333:8333"
     volumes:
       - s3-data:/data
+
+  # Malware scanner (official image). The first start downloads the virus signatures
+  # (a few minutes, internet needed); they are kept in the clamav-db volume.
+  clamav:
+    image: clamav/clamav:1.4
+    volumes:
+      - clamav-db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 300s
+
+  # Creates the local private bucket once storage is up (local and test only).
+  storage-init:
+    build:
+      context: ../../apps/backend
+    entrypoint: ["python", "-m", "telalaki.entrypoints.storage_init"]
+    environment:
+      <<: *media
+      TELALAKI_ENV: local
+      DATABASE_URL: postgresql+asyncpg://unused@localhost/unused
+    depends_on:
+      s3:
+        condition: service_started
+    restart: on-failure:10
 
   mailpit:
     image: axllent/mailpit:v1.34.1
@@ -76,7 +118,7 @@ services:
       context: ../../apps/backend
       target: dev
     environment:
-      <<: *app-secrets
+      <<: [*app-secrets, *media]
       TELALAKI_ENV: local
       TELALAKI_PROCESS: api
       # Local only: SMS codes appear in Mailpit (http://localhost:8025). Refused outside local/test.
@@ -103,12 +145,16 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_healthy
 
   worker:
     build:
       context: ../../apps/backend
     environment: &backend-runtime-env
-      <<: *app-secrets
+      <<: [*app-secrets, *media]
       TELALAKI_ENV: local
       TELALAKI_PROCESS: worker
       DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki
@@ -119,6 +165,8 @@ services:
       redis:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      storage-init:
         condition: service_completed_successfully
 
   scheduler:
@@ -136,8 +184,10 @@ services:
       context: ../../apps/backend
       target: dev
     environment:
-      <<: *app-secrets
+      <<: [*app-secrets, *media]
       TELALAKI_ENV: test
+      S3_BUCKET_PRIVATE: telalaki-test-private
+      S3_PUBLIC_ENDPOINT: http://s3:8333  # the tests upload from inside the network
       SMS_PROVIDER: local_mailpit
       EMAIL_PROVIDER: local_mailpit
       LOCAL_SMTP_HOST: mailpit
@@ -152,8 +202,11 @@ services:
       <<: *backend-deps
       mailpit:
         condition: service_healthy
+      clamav:
+        condition: service_healthy
 
 volumes:
   postgres-data:
   redis-data:
   s3-data:
+  clamav-db:
