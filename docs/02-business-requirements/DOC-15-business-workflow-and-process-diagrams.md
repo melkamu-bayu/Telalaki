@@ -3,13 +3,13 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-15 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Business Analyst / Solution Architect |
 | Related | DOC-05 (FR), DOC-16 (money rules), DOC-10 (API), `diagrams/*-journey.md` |
 
-All timing values are **[PLACEHOLDER]** system settings (DOC-13 §11).
+All timing values are **[BASELINE]** system settings (DOC-13 §11).
 
 ## Table of contents
 1. Customer registration · 2. Driver registration and verification · 3. Trip status model · 4. Vehicle approval · 5. Transport request and price calculation · 6. Driver matching · 7. Driver acceptance · 8. Pickup and cargo loading · 9. Transport tracking · 10. Delivery confirmation · 11. Payment processing · 12. Earnings and commission · 13. Driver payout · 14. Cancellation and refund · 15. Delivery failure and return · 16. Exception scenarios · 17. Complaints and disputes · 18. Incident (damage/loss) handling · 19. Driver suspension and performance management · 20. Document expiry
@@ -53,7 +53,7 @@ flowchart TD
 ```
 Driver statuses: `REGISTERED → PENDING_REVIEW → (CHANGES_REQUESTED ↔ PENDING_REVIEW) → ACTIVE | REJECTED`; `ACTIVE ↔ SUSPENDED`; `ACTIVE/SUSPENDED → DEACTIVATED`. Review SLA 48 h (OBJ-7). Optional in-person verification (vehicle inspection at hub) is a configurable checklist item.
 
-**Mandatory documents [PROPOSED; legal confirmation Q-02, Q-12]:** national ID or passport; driving licence of a class valid for the vehicle category; vehicle libre; valid insurance certificate; valid annual inspection certificate; owner authorisation letter if owner ≠ driver. Optional: TIN certificate, police clearance, operator licence.
+**Mandatory documents [DECISION; configurable — legal confirmation Q-02 before pilot; police clearance optional per Q-12]:** national ID or passport; driving licence of a class valid for the vehicle category; vehicle libre; valid insurance certificate; valid annual inspection certificate; owner authorisation letter if owner ≠ driver. Optional: TIN certificate, police clearance, operator licence.
 
 ## 3. Trip status model (authoritative)
 ```mermaid
@@ -140,7 +140,7 @@ sequenceDiagram
 5. Not previously offered this trip; not blocked by this customer (post-MVP).
 
 **Score** (higher is better):
-`score = 0.60 × (1 − pickup_distance/radius) + 0.15 × (rating − 1)/4 + 0.15 × acceptance_rate_30d + 0.10 × idle_time_factor` (idle factor = min(1, minutes since last trip / 60)) — weights [PLACEHOLDER], configurable.
+`score = 0.60 × (1 − pickup_distance/radius) + 0.15 × (rating − 1)/4 + 0.15 × acceptance_rate_30d + 0.10 × idle_time_factor` (idle factor = min(1, minutes since last trip / 60)) — weights [BASELINE], configurable.
 
 **Offer process:** sequential — top driver gets an exclusive offer for 20 s; on decline/timeout next driver; up to 5 drivers per round; 3 rounds; maximum search time 5 min. Customer sees "Searching…" with elapsed time and can cancel.
 ```mermaid
@@ -237,7 +237,7 @@ flowchart LR
 ## 14. Cancellation and refund
 - Customer cancellation per DOC-16 §7 — app shows fee preview (`GET cancellation-preview`) and requires confirmation with reason (`CHANGED_MIND`, `DRIVER_TOO_FAR`, `FOUND_ANOTHER`, `WRONG_DETAILS`, `OTHER`).
 - Driver cancellation (before pickup) → trip back to `SEARCHING` with priority boost; customer informed "Finding another driver"; driver penalty count.
-- Refunds (digital): Finance creates refund with reason; above 2,000 ETB [PLACEHOLDER] needs second approver; executed through provider API if supported, else manual bank transfer or wallet credit; customer notified; ledger per DOC-16 §11.
+- Refunds (digital): Finance creates refund with reason; above 2,000 ETB [BASELINE] needs second approver; executed through provider API if supported, else manual bank transfer or wallet credit; customer notified; ledger per DOC-16 §11.
 
 ## 15. Delivery cannot be completed / return
 1. Driver selects `CANNOT_DELIVER` with reason (`RECEIVER_ABSENT`, `RECEIVER_REFUSED`, `ADDRESS_UNREACHABLE`, `CARGO_DAMAGED`, `VEHICLE_BREAKDOWN`, `OTHER`) + photo → `DELIVERY_FAILED`; ops ticket auto-created (HIGH).
@@ -281,7 +281,7 @@ stateDiagram-v2
     RESOLVED --> REOPENED: user disagrees within 3 days
     REOPENED --> IN_PROGRESS
 ```
-SLA [PLACEHOLDER]: URGENT (SOS/safety) first response 5 min; HIGH (active trip, payment) 30 min; NORMAL 8 business hours; LOW 2 business days. Disputes about fares/fees: agent reviews trip timeline, GPS track, photos, POD, calls; outcomes: no change, adjustment, refund, fee waiver, driver/customer warning. Every outcome recorded with resolution code and audit entry.
+SLA [BASELINE]: URGENT (SOS/safety) first response 5 min; HIGH (active trip, payment) 30 min; NORMAL 8 business hours; LOW 2 business days. Disputes about fares/fees: agent reviews trip timeline, GPS track, photos, POD, calls; outcomes: no change, adjustment, refund, fee waiver, driver/customer warning. Every outcome recorded with resolution code and audit entry.
 
 ## 18. Incident handling (lost/damaged cargo, accidents, safety)
 1. Report via app (≤ 72 h after delivery) or by agent; auto-links trip; evidence photos.
@@ -292,7 +292,7 @@ SLA [PLACEHOLDER]: URGENT (SOS/safety) first response 5 min; HIGH (active trip, 
 6. Close; release or apply hold; notify parties.
 
 ## 19. Driver suspension and account management
-| Trigger [PLACEHOLDER thresholds] | Automatic action | Human action |
+| Trigger [BASELINE thresholds] | Automatic action | Human action |
 |---|---|---|
 | Mandatory document expired | Block going online (`DOCUMENT_EXPIRED` flag) | Re-verify new document |
 | Wallet below blocking limit | Block going online | — |

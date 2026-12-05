@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-16 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft — formulas for approval (D-05, D-06, D-07, D-09, D-12); all numbers are [PLACEHOLDER] |
+| Status | Approved (D-05, D-06, D-07, D-09, D-12) — all numbers are [BASELINE], editable as versioned data |
 | Owner | Product Manager / Finance |
 | Implemented by | `pricing`, `ledger`, `payments` modules (DOC-07); tables in DOC-09 |
 
 ## Table of contents
-1. Principles · 2. Inputs · 3. Fare formula · 4. Price lock and re-pricing exceptions · 5. Waiting charges · 6. Promotions · 7. Cancellation fees · 8. Payment rules · 9. Cash commission settlement · 10. Driver payouts · 11. Ledger postings · 12. Taxes · 13. Rounding · 14. Worked example · 15. Placeholder parameter table · 16. Acceptance criteria
+1. Principles · 2. Inputs · 3. Fare formula · 4. Price lock and re-pricing exceptions · 5. Waiting charges · 6. Promotions · 7. Cancellation fees · 8. Payment rules · 9. Cash commission settlement · 10. Driver payouts · 11. Ledger postings · 12. Taxes · 13. Rounding · 14. Worked example · 15. Baseline parameter table · 16. Acceptance criteria
 
 ## 1. Principles
 1. Prices are computed **only on the server** from the **active versioned rule set** for the pickup city.
@@ -29,7 +29,7 @@
 | Night window | `price_rules.night_start/night_end` evaluated at booking time in local time |
 | Commission `k` (bps), service fee `S` | Active `commission_rules` (category-specific overrides default) |
 | Promo | Validated promotion |
-If the Routes API is unavailable: fall back to straight-line distance × **1.35** [PLACEHOLDER detour factor] and flag the quote `distance_source = ESTIMATED`; the quote is still honoured.
+If the Routes API is unavailable: fall back to straight-line distance × **1.35** [BASELINE detour factor] and flag the quote `distance_source = ESTIMATED`; the quote is still honoured.
 
 ## 3. Fare formula
 ```
@@ -69,8 +69,8 @@ Actual GPS distance **does not** change the fare (platform absorbs route varianc
 
 ## 5. Waiting charges
 - Pickup waiting time = `picked_up_at − arrived_pickup_at` (includes loading). Drop-off waiting = `delivered_at − arrived_dropoff_at`.
-- Each has `free_waiting_minutes` (default 30 min pickup incl. loading, 20 min drop-off [PLACEHOLDER]).
-- `waiting_fee = Σ max(0, wait − free) × waiting_per_minute`, capped at `waiting_fee_cap_minutes` (60 [PLACEHOLDER]) per stop.
+- Each has `free_waiting_minutes` (default 30 min pickup incl. loading, 20 min drop-off [BASELINE]).
+- `waiting_fee = Σ max(0, wait − free) × waiting_per_minute`, capped at `waiting_fee_cap_minutes` (60 [BASELINE]) per stop.
 - Driver app shows a waiting timer after free time ends; customer app shows accruing charge.
 
 ## 6. Promotions
@@ -81,7 +81,7 @@ Actual GPS distance **does not** change the fare (platform absorbs route varianc
 - Promo never reduces driver earning or commission base.
 
 ## 7. Cancellation fees (customer)
-| Scenario | Condition | Fee [PLACEHOLDER] | Driver receives |
+| Scenario | Condition | Fee [BASELINE] | Driver receives |
 |---|---|---|---|
 | C0 | Cancelled while `SEARCHING` | 0 | — |
 | C1 | Within grace period (120 s) after assignment | 0 | — |
@@ -94,7 +94,7 @@ Collection: the fee becomes an **outstanding balance** (`CUSTOMER_RECEIVABLE`); 
 
 ## 8. Payment rules (D-06)
 1. Payment method chosen at booking: `CASH` or `DIGITAL`.
-2. **Digital:** payment requested after status `DELIVERED`. Customer has 24 h [PLACEHOLDER] to pay; reminders at 1 h, 6 h, 23 h. Until paid, customer cannot book. After 24 h, case auto-escalated to support; driver earning is still credited (platform bears collection risk) — [DECISION D-06].
+2. **Digital:** payment requested after status `DELIVERED`. Customer has 24 h [BASELINE] to pay; reminders at 1 h, 6 h, 23 h. Until paid, customer cannot book. After 24 h, case auto-escalated to support; driver earning is still credited (platform bears collection risk) — [DECISION D-06].
 3. **Cash:** driver collects `T` at delivery and confirms the amount in app; trip → `COMPLETED` with `payment_status = PAID`.
 4. Customer may switch DIGITAL → CASH until `DELIVERED` (driver notified); CASH → DIGITAL any time before driver confirms cash.
 5. A payment is `SUCCEEDED` only after server-side verification with the provider (never on client redirect alone).
@@ -102,12 +102,12 @@ Collection: the fee becomes an **outstanding balance** (`CUSTOMER_RECEIVABLE`); 
 
 ## 9. Cash commission settlement (D-07)
 - On a cash trip the driver holds `T`; platform posts: driver owes `K + S − P` (if promo applied, platform compensates `P`).
-- Driver wallet balance may go negative. Thresholds [PLACEHOLDER]: warning at **−1,500 ETB**; **blocking at −2,000 ETB** (driver cannot go online, FR-DRV-05).
+- Driver wallet balance may go negative. Thresholds [BASELINE]: warning at **−1,500 ETB**; **blocking at −2,000 ETB** (driver cannot go online, FR-DRV-05).
 - Driver settles by digital top-up (Chapa), or earnings from digital trips net off automatically.
 - Finance can apply manual adjustments with maker-checker (FR-ADM-FIN-03).
 
 ## 10. Driver payouts (D-12)
-- Weekly automatic batch every Monday 06:00 EAT for wallets with balance ≥ **500 ETB** minimum [PLACEHOLDER], to the default payout method (24 h cooling period after change).
+- Weekly automatic batch every Monday 06:00 EAT for wallets with balance ≥ **500 ETB** minimum [BASELINE], to the default payout method (24 h cooling period after change).
 - On-demand payout request: max 1 per day, min 500 ETB.
 - **Holds:** earnings linked to trips with an open dispute/incident are held (excluded from payable balance) until resolved.
 - Payout execution: Chapa Transfers API where available for the destination (bank/wallet), otherwise manual bank transfer file with confirmation upload. Failed payouts reverse to wallet with notification.
@@ -137,7 +137,7 @@ The system supports a `TAX` line and `TAX_PAYABLE` account, driven by settings `
 ## 13. Rounding
 All intermediate values in santim as integers (multiplications use integer arithmetic with half-up rounding at each line). `T` rounded half-up to `rounding_santim` (default 100 = 1 ETB); rounding difference goes to the `MINIMUM_FARE_ADJUSTMENT`/`ROUNDING` line so the breakdown sums exactly.
 
-## 14. Worked example [PLACEHOLDER values]
+## 14. Worked example [BASELINE values]
 Light truck, d = 9.45 km, construction materials (+10 %), 2 helpers, digital, promo 50 ETB fixed, commission 15 %, service fee 0.
 | Line | Calculation | ETB |
 |---|---|---|
@@ -155,7 +155,9 @@ Light truck, d = 9.45 km, construction materials (+10 %), 2 helpers, digital, pr
 | Platform revenue | K + rounding 0.22 | 136.39 |
 Rounding differences are assigned to platform revenue, never to the driver. Ledger check: T (1,158.00) + P (50.00) = 1,208.00 = E (1,071.61) + platform revenue (136.39) ✓.
 
-## 15. Placeholder parameter table (must be replaced — Q-03)
+## 15. Baseline parameter table (approved launch values — D-09, Q-03 resolved)
+Values are loaded as price rule set **v1** for Addis Ababa by the seed migration. Changes are made as new rule-set versions in Admin (maker-checker); they never require a code change.
+
 | Category | Base | Per km | Min fare | Helper fee |
 |---|---|---|---|---|
 | THREE_WHEELER | 150 | 20 | 200 | 150 |

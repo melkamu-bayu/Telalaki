@@ -1,6 +1,6 @@
 # Diagram — Component Architecture (C4 Level 2/3)
 
-Version 1.0.0 · 2026-12-05 · Owner: Solution Architect · Related: DOC-07 §6–§8
+Version 1.1.0 · 2026-12-05 · Owner: Solution Architect · Related: DOC-07 §6–§8
 
 ## Containers and backend modules
 

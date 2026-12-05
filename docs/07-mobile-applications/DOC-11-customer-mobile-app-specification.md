@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-11 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Mobile Application Architect / UI/UX Designer |
 | App | **Telalaki** · Android package `et.telalaki.customer` (A-01) · Flutter |
 | Related | DOC-05 (FR-CUS), DOC-10 (API), DOC-14 (design system), DOC-15, `diagrams/customer-journey.md` |
@@ -81,7 +81,7 @@ Fields: full name (required, 2–100, Latin/Ethiopic), email (optional), checkbo
 
 ### CS-07 Location picker
 - Tabs/sections: Search (autocomplete via API-018 with session token, results ≤ 5, recent searches), Pin on map (draggable centre pin, reverse-geocoded label, "Confirm this location"), Saved places.
-- Landmark note field (≤ 200 chars, placeholder "e.g. blue gate behind the church").
+- Landmark note field (≤ 200 chars, baseline "e.g. blue gate behind the church").
 - Pickup contact (defaults to customer) editable.
 - Validation: inside service area (API-017) else inline error "Telalaki is not yet available here".
 

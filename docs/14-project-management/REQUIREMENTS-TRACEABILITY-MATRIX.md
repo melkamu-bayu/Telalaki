@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | RTM-01 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Generated + reviewed; regenerate each sprint |
+| Status | Approved — generated; regenerate each sprint |
 | Owner | Business Analyst / QA |
 | Generator | `tools/generate_rtm.py` (fails CI if any gap appears) |
 

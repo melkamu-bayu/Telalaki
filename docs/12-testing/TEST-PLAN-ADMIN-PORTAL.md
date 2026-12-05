@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | TP-ADM |
-| Version | 1.0.0 · 2026-12-05 |
+| Version | 1.1.0 · 2026-12-05 |
 | Owner | QA Engineer |
 | Scope | DOC-13 screens AS-01…AS-34; FR-ADM; RBAC |
 | Environment | Staging; Chrome, Edge, Firefox, Safari (latest 2) |

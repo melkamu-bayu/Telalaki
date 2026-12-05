@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-13 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Frontend Web Architect / UI/UX Designer |
 | App | **Telalaki Admin** · `https://admin.telalaki.et` · Next.js + TypeScript |
 | Related | DOC-05 (FR-ADM), API inventory §5, DOC-18 §4 (RBAC), `diagrams/admin-operational-workflow.md` |
@@ -98,7 +98,7 @@ List by status/category/expiring documents; detail with photos gallery, document
 - Payout batches: generate (period), review list (driver, method masked, amount, holds), approve, execute, results with failures and retry.
 
 ## 11. Configuration & system settings (AS-29…33)
-**System settings keys (initial set; values [PLACEHOLDER]; ranges enforced):**
+**System settings keys (initial set; values [BASELINE]; ranges enforced):**
 | Key | Default | Range |
 |---|---|---|
 | `auth.otp_ttl_seconds` | 300 | 120–600 |

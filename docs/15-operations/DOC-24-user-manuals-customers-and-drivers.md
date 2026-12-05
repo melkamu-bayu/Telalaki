@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-24 |
-| Version | 1.0.0 (English master; Amharic translation to be produced professionally before pilot) |
+| Version | 1.1.0 (English master; Amharic translation to be produced professionally before pilot) |
 | Date | 2026-12-05 |
-| Status | Draft — screenshots added after UI freeze |
+| Status | Approved — screenshots to be added after UI freeze |
 | Owner | Technical Documentation Specialist / Operations |
 
 > Values in [brackets] such as fees and time limits come from Admin configuration and must be updated from the approved settings before publishing.

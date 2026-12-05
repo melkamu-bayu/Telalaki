@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-05 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Business Analyst |
 | Related | DOC-02 (BR), DOC-10 (API), DOC-11/12/13 (screens), DOC-15 (workflows), DOC-16 (pricing rules), RTM |
 
@@ -18,7 +18,7 @@ This document is the **canonical list of functional requirements**. Screen docum
 | ID | Requirement | Priority | BR |
 |---|---|---|---|
 | FR-AUTH-01 | Customers and drivers sign up and log in with an Ethiopian mobile number and a 6-digit SMS OTP. No password for mobile users. | M | BR-01, BR-14 |
-| FR-AUTH-02 | OTP valid 5 min; max 5 verification attempts per OTP; max 3 OTP sends per number per 15 min and 10 per 24 h; resend allowed after 60 s. [PLACEHOLDER limits] | M | BR-14 |
+| FR-AUTH-02 | OTP valid 5 min; max 5 verification attempts per OTP; max 3 OTP sends per number per 15 min and 10 per 24 h; resend allowed after 60 s. [BASELINE limits] | M | BR-14 |
 | FR-AUTH-03 | On successful OTP verification the system issues an access token (JWT, 15 min) and a rotating refresh token (30 days, single use). | M | BR-14 |
 | FR-AUTH-04 | One phone number may hold **one customer profile and one driver profile** (separate apps, same `users` record, separate roles). | M | BR-01 |
 | FR-AUTH-05 | Users can view and revoke active sessions (devices) and log out. | S | BR-14 |
@@ -38,7 +38,7 @@ This document is the **canonical list of functional requirements**. Screen docum
 | FR-CUS-05 | Customer enters cargo details: category (required), description (required, 5–500 chars), estimated weight kg (required, > 0), quantity/pieces (required, ≥ 1), dimensions L×W×H cm of the largest item (optional), handling flags (fragile, keep upright, keep dry, heavy item needs helpers), and declares that goods are not prohibited (required checkbox). | M | BR-01 |
 | FR-CUS-06 | Customer can attach 0–5 cargo photos (JPEG/PNG/HEIC, ≤ 10 MB each before client-side compression to ≤ 1600 px). | M | BR-07 |
 | FR-CUS-07 | System lists vehicle categories with capacity (kg, volume) and image; categories that cannot carry the declared weight/dimensions are disabled; the smallest suitable category is pre-selected. | M | BR-02 |
-| FR-CUS-08 | Customer may request 0–4 helpers [PLACEHOLDER max]. | S | BR-20 |
+| FR-CUS-08 | Customer may request 0–4 helpers [BASELINE max]. | S | BR-20 |
 | FR-CUS-09 | Customer enters receiver name and phone (defaults to customer). | M | BR-21 |
 | FR-CUS-10 | System returns a **quote** (fare breakdown, route distance, ETA, quote expiry 10 min) per vehicle category. | M | BR-03 |
 | FR-CUS-11 | Customer selects payment method: Cash or Digital (Chapa checkout; telebirr direct when enabled). | M | BR-05 |
@@ -57,7 +57,7 @@ This document is the **canonical list of functional requirements**. Screen docum
 | FR-CUS-24 | Customer views booking history (filter: active, completed, cancelled) and trip details. | M | BR-01 |
 | FR-CUS-25 | Customer views and downloads a receipt (PDF) for each completed trip. | M | BR-05 |
 | FR-CUS-26 | Customer creates support tickets (general or linked to a trip), attaches photos, and sees status and replies. | M | BR-11 |
-| FR-CUS-27 | Customer can report an incident (damage/loss/safety) on a trip up to 72 h after delivery [PLACEHOLDER]. | M | BR-11 |
+| FR-CUS-27 | Customer can report an incident (damage/loss/safety) on a trip up to 72 h after delivery [BASELINE]. | M | BR-11 |
 | FR-CUS-28 | Customer receives push notifications for status changes and an in-app notification inbox. | M | BR-15 |
 | FR-CUS-29 | Receiver receives SMS on assignment (tracking link + delivery code) and on arrival at drop-off. | M | BR-21 |
 | FR-CUS-30 | Public tracking web page (no login) shows driver position, vehicle plate and ETA; link expires when the trip ends; does not show customer personal data. | M | BR-21 |
@@ -65,24 +65,24 @@ This document is the **canonical list of functional requirements**. Screen docum
 ## 3. Driver functions (FR-DRV)
 | ID | Requirement | Priority | BR |
 |---|---|---|---|
-| FR-DRV-01 | Driver registers with phone + OTP, then completes profile: full name, date of birth (≥ 21 years [PLACEHOLDER]), gender (optional), city, profile selfie (live camera capture), emergency contact. | M | BR-06 |
+| FR-DRV-01 | Driver registers with phone + OTP, then completes profile: full name, date of birth (≥ 21 years [BASELINE]), gender (optional), city, profile selfie (live camera capture), emergency contact. | M | BR-06 |
 | FR-DRV-02 | Driver uploads identity documents: national ID or passport (front/back), driving licence (front/back, number, class, expiry), and TIN (optional at MVP, Q-04). | M | BR-06 |
 | FR-DRV-03 | Driver registers a vehicle: category, make, model, year, colour, plate number (region + code + number), libre (ownership booklet) photo, owner name, insurance certificate (expiry), annual inspection certificate (expiry), photos (front, back, side, cargo area — 4 required), capacity kg, cargo area dimensions. | M | BR-06 |
 | FR-DRV-04 | Driver submits application; status becomes `PENDING_REVIEW`; driver can track status and see rejection reasons per document and resubmit. | M | BR-06 |
 | FR-DRV-05 | Driver cannot go online until status `ACTIVE`, vehicle `APPROVED`, no expired mandatory document, and wallet balance above the blocking limit. | M | BR-06, BR-22 |
 | FR-DRV-06 | Driver toggles Online/Offline. While online the app shares location in background (foreground service with persistent notification). | M | BR-02, BR-04 |
-| FR-DRV-07 | Driver receives job offers showing: pickup distance & ETA, trip distance, pickup/drop-off area names, cargo category, weight, photos, helpers, payment method, fare and **driver net earning**. Countdown 20 s [PLACEHOLDER]. | M | BR-02 |
+| FR-DRV-07 | Driver receives job offers showing: pickup distance & ETA, trip distance, pickup/drop-off area names, cargo category, weight, photos, helpers, payment method, fare and **driver net earning**. Countdown 20 s [BASELINE]. | M | BR-02 |
 | FR-DRV-08 | Driver accepts or declines (optional reason). Timeout counts as "missed". Acceptance is first-valid-wins on the server. | M | BR-02 |
 | FR-DRV-09 | After acceptance the driver sees full pickup details (exact location, landmark, customer name & phone, cargo details) and can launch external navigation (Google Maps app deep link). | M | BR-04 |
-| FR-DRV-10 | Driver progresses the trip: `Arrived at pickup` (geofence check ≤ 300 m [PLACEHOLDER]) → `Start loading` → `Picked up` (≥ 1 loading photo required) → `Arrived at drop-off` (geofence check) → `Delivered` (POD). | M | BR-07 |
+| FR-DRV-10 | Driver progresses the trip: `Arrived at pickup` (geofence check ≤ 300 m [BASELINE]) → `Start loading` → `Picked up` (≥ 1 loading photo required) → `Arrived at drop-off` (geofence check) → `Delivered` (POD). | M | BR-07 |
 | FR-DRV-11 | POD requires: receiver delivery code (4 digits) **or** documented exception ("receiver has no code" → photo of receiver ID/goods + receiver name + support override), at least 1 delivery photo, optional signature. | M | BR-07 |
 | FR-DRV-12 | Driver can cancel an accepted trip before pickup with reason; repeated cancellations affect performance score (DOC-15 §19). After pickup the driver cannot cancel; must use "Cannot deliver" flow. | M | BR-16 |
-| FR-DRV-13 | Driver reports "Customer not reachable/no-show" at pickup after waiting ≥ 15 min [PLACEHOLDER] with calls attempted; system cancels with no-show fee to customer. | M | BR-16 |
+| FR-DRV-13 | Driver reports "Customer not reachable/no-show" at pickup after waiting ≥ 15 min [BASELINE] with calls attempted; system cancels with no-show fee to customer. | M | BR-16 |
 | FR-DRV-14 | Driver reports "Cannot deliver" (receiver absent, refused, address unreachable) → trip enters `DELIVERY_FAILED` workflow (DOC-15 §15). | M | BR-11 |
 | FR-DRV-15 | For cash trips, driver confirms cash amount received; mismatch opens a support case. | M | BR-05 |
 | FR-DRV-16 | Driver actions performed offline are stored locally with device timestamp and location and synced in order when connectivity returns. | M | BR-04 |
 | FR-DRV-17 | Driver sees earnings: today, this week, per trip breakdown (fare, commission, promo compensation, adjustments, net). | M | BR-09 |
-| FR-DRV-18 | Driver sees wallet balance and ledger; tops up via digital payment to settle negative balance; requests payout when balance ≥ minimum payout amount (500 ETB [PLACEHOLDER]). | M | BR-09, BR-22 |
+| FR-DRV-18 | Driver sees wallet balance and ledger; tops up via digital payment to settle negative balance; requests payout when balance ≥ minimum payout amount (500 ETB [BASELINE]). | M | BR-09, BR-22 |
 | FR-DRV-19 | Driver manages payout destination (bank account or mobile wallet) — change requires OTP and 24 h cooling period. | M | BR-09 |
 | FR-DRV-20 | Driver views completed and cancelled jobs, ratings received (average, not individual customer identity), and rates customer after each trip. | M | BR-08 |
 | FR-DRV-21 | Driver receives document expiry reminders 30, 14, 7 and 1 day before expiry and can upload renewed documents (re-verified by admin). | M | BR-06 |
@@ -140,7 +140,7 @@ This document is the **canonical list of functional requirements**. Screen docum
 | FR-SYS-08 | **Rate limiting** per IP, per user and per phone for sensitive endpoints (DOC-10 §9). | M | BR-14 |
 | FR-SYS-09 | **Audit logging** for all admin mutations, financial events, status overrides and authentication events. | M | BR-18 |
 | FR-SYS-10 | **Media service** issues pre-signed upload URLs, validates type/size, strips EXIF location from customer cargo photos (keeps server-side capture metadata), scans for malware, and serves via short-lived signed URLs. | M | BR-14 |
-| FR-SYS-11 | **Ratings aggregation** updates driver/customer rating averages (rolling last 100 rated trips [PLACEHOLDER]). | M | BR-08 |
+| FR-SYS-11 | **Ratings aggregation** updates driver/customer rating averages (rolling last 100 rated trips [BASELINE]). | M | BR-08 |
 | FR-SYS-12 | **Localization**: all server-generated texts (notifications, receipts, errors) are produced in the user's language. | M | BR-13 |
 | FR-SYS-13 | **Analytics events** recorded server-side for KPIs. | M | BR-12 |
 | FR-SYS-14 | **Configuration** read from database with in-memory/Redis cache invalidated on change. | M | BR-10 |

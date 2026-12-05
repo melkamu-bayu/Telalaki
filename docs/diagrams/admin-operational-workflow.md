@@ -1,6 +1,6 @@
 # Diagram — Admin Operational Workflow
 
-Version 1.0.0 · 2026-12-05 · Owner: Operations / UI/UX · Related: DOC-13, DOC-23, DOC-25
+Version 1.1.0 · 2026-12-05 · Owner: Operations / UI/UX · Related: DOC-13, DOC-23, DOC-25
 
 ## Daily operations loop
 ```mermaid

@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-07 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval (D-01, D-02, D-03) |
+| Status | Approved (D-01, D-02, D-03) |
 | Owner | Solution Architect |
 | Related | DOC-08 (ADRs), DOC-09, DOC-10, DOC-17, DOC-18, DOC-20, `diagrams/` |
 
@@ -129,7 +129,7 @@ See `diagrams/component-architecture.md`.
 | `public-web` | Next.js server | min 2 | Landing + tracking page |
 
 ## 8. Real-time design
-- **Driver location:** driver app sends `location.update` over WebSocket every 5 s while on a trip, every 15 s while idle online (adaptive by speed/battery) [PLACEHOLDER]. If WebSocket unavailable, batches via `POST /v1/driver/locations` (up to 50 points).
+- **Driver location:** driver app sends `location.update` over WebSocket every 5 s while on a trip, every 15 s while idle online (adaptive by speed/battery) [BASELINE]. If WebSocket unavailable, batches via `POST /v1/driver/locations` (up to 50 points).
 - **Storage:** latest position → Redis `GEOADD drivers:online:{city}` + hash `driver:{id}:loc` (TTL 120 s); trip points → buffered and bulk-inserted into `trip_location_points` every 10 s by worker.
 - **Fan-out:** realtime process publishes to Redis channel `trip:{trip_id}`; all realtime replicas subscribed for connected customers/admins forward messages.
 - **Offers:** dispatch worker publishes `offer.new` to channel `driver:{driver_id}`; also sends high-priority FCM data message as fallback.

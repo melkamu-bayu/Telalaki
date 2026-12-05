@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-21 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft — estimates ±30 % until Phase 1 completes |
+| Status | Approved — estimates ±30 % until Phase 1 completes |
 | Owner | Product Manager / Delivery Lead |
 
 ## 1. Team (A-16) [PROPOSED]
@@ -50,7 +50,7 @@ gantt
 |---|---|
 | Objectives | Validate requirements, approve architecture & decisions, design UX, set up engineering foundation |
 | Deliverables | Approved DOC-01…DOC-28 (v1.x); decisions D-01…D-12 closed or scheduled; market price survey; competitor scan; Figma prototype (key flows en/am); monorepo skeleton; CI; dev environment; staging cluster plan; legal engagement started |
-| Tasks | Stakeholder workshops; field research at vehicle parks/markets; device survey; open-question triage (REG-01); hosting RFP (Q-08); provider sandbox accounts (Chapa, AfroMessage, Google Maps, FCM); brand/domain registration (A-01) |
+| Tasks | Stakeholder workshops; field research at vehicle parks/markets; device survey; external confirmations with counsel/tax advisor (REG-01 §4.2, ACT-02); hosting RFP (D-03, ACT-03); provider sandbox accounts (Chapa, AfroMessage, Google Maps, FCM); brand/domain registration (A-01) |
 | Dependencies | Sponsor availability; legal advisor |
 | Acceptance | Sign-off of architecture & MVP scope; prototype test NFR-USE targets met; CI green on skeleton |
 | Risks | Regulatory uncertainty (R-LEG-01/02); scope creep |

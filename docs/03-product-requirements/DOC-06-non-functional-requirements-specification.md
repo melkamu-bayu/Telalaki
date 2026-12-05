@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-06 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Solution Architect |
 
 Targets marked **[LT]** must be validated by load testing (DOC-19 §8) before launch. All targets are **[PROPOSED]** and sized for the pilot and the first 12 months.
@@ -95,7 +95,7 @@ Android 8.0+ (≈ the vast majority of active devices — verify with current Pl
 | NFR-L10N-01 | English and Amharic complete at launch; no hard-coded user-facing strings (lint rule). |
 | NFR-L10N-02 | Ethiopic script rendering with bundled font (Noto Sans Ethiopic) to avoid device font gaps. |
 | NFR-L10N-03 | Adding a language requires only translation files and a DB language row (no code change). |
-| NFR-L10N-04 | Numbers, currency and dates formatted per locale; Ethiopian calendar display decision Q-14. |
+| NFR-L10N-04 | Numbers, currency and dates formatted per locale; Gregorian dates with Amharic month names at MVP; Ethiopian-calendar display option in R2 (Q-14). |
 
 ## 11. Data consistency
 | ID | Requirement |

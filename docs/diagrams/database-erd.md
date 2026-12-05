@@ -1,6 +1,6 @@
 # Diagram — Database Entity Relationship Diagram
 
-Version 1.0.0 · 2026-12-05 · Owner: Database Architect · Source DDL: `05-database-design/schema.sql` · Narrative: DOC-09
+Version 1.1.0 · 2026-12-05 · Owner: Database Architect · Source DDL: `05-database-design/schema.sql` · Narrative: DOC-09
 
 Split into domain views for readability. Column lists show keys and the most important attributes only; full columns are in `schema.sql`.
 

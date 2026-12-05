@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-09 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Database Architect |
 | Artefacts | `schema.sql` (reference DDL, 66 tables, syntax-validated on PostgreSQL 16), `../diagrams/database-erd.md` |
 
@@ -143,7 +143,7 @@ Summary (full plan DOC-26): pgBackRest full daily + continuous WAL archiving to 
 
 ## 12. Seed data (migration `0001_seed`)
 - languages: en, am · country ET (ETB, +251, `^\+251[79]\d{8}$`, Africa/Addis_Ababa) · city Addis Ababa.
-- vehicle_categories **[PLACEHOLDER — validate with market survey]**:
+- vehicle_categories **[BASELINE — validate with market survey]**:
 
 | Code | Name (en / am) | Max kg | Max m³ |
 |---|---|---|---|
@@ -153,5 +153,5 @@ Summary (full plan DOC-26): pgBackRest full daily + continuous WAL archiving to 
 | MEDIUM_TRUCK | Medium truck (≈7 t) / መካከለኛ የጭነት መኪና | 7,000 | 25 |
 | HEAVY_TRUCK | Heavy truck (≈15 t) / ከባድ የጭነት መኪና | 15,000 | 40 |
 
-- cargo_categories [PLACEHOLDER]: GENERAL, HOUSEHOLD_MOVING, FURNITURE, CONSTRUCTION_MATERIALS, ELECTRONICS_APPLIANCES, FOOD_NON_PERISHABLE, AGRICULTURAL_PRODUCE, FRAGILE; prohibited (educational, not bookable): HAZARDOUS, WEAPONS, LIVE_ANIMALS, ILLEGAL_GOODS (final list Q-10).
+- cargo_categories [BASELINE]: GENERAL, HOUSEHOLD_MOVING, FURNITURE, CONSTRUCTION_MATERIALS, ELECTRONICS_APPLIANCES, FOOD_NON_PERISHABLE, AGRICULTURAL_PRODUCE, FRAGILE; prohibited (educational, not bookable): HAZARDOUS, WEAPONS, LIVE_ANIMALS, ILLEGAL_GOODS (final list: REG-01 Q-10 resolution).
 - roles & permissions per DOC-18 §4; system_settings defaults per DOC-13 §11.

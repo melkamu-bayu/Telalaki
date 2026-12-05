@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-22 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Living register — reviewed monthly at steering |
+| Status | Approved — living register, reviewed monthly at steering |
 | Owner | Product Manager (business), Architect (technical) |
 
 Scoring: Likelihood (L) and Impact (I) 1–5; Score = L × I; ≥ 15 Critical, 10–14 High, 5–9 Medium, < 5 Low.
@@ -17,7 +17,7 @@ Scoring: Likelihood (L) and Impact (I) 1–5; Score = L × I; ≥ 15 Critical, 1
 | R-LEG-03 | Tax treatment (VAT/withholding) unclear → wrong receipts/pricing | 3 | 4 | 12 | Tax advice before pilot; configurable tax engine | Adjust settings; corrective invoices | Finance |
 | R-LEG-04 | Holding driver balances interpreted as regulated payment activity | 2 | 5 | 10 | Provider-held funds, frequent payouts, legal review | Move to provider split-payments | Finance/Legal |
 | R-BUS-01 | Insufficient driver supply at launch → low match rate | 4 | 5 | 20 | Supply-first onboarding campaign, incentives, vehicle-park desks | Manual dispatch, partner fleets | Ops |
-| R-BUS-02 | Customers keep using brokers/negotiation | 3 | 4 | 12 | Fair placeholder pricing from survey, promos, trust features | Price adjustments by category | PM |
+| R-BUS-02 | Customers keep using brokers/negotiation | 3 | 4 | 12 | Fair baseline pricing from survey, promos, trust features | Price adjustments by category | PM |
 | R-BUS-03 | Off-platform leakage (drivers & customers deal directly) | 4 | 3 | 12 | Number privacy roadmap, driver benefits (payouts, volume), ratings | Loyalty incentives | PM |
 | R-BUS-04 | Cash commission not settled by drivers | 3 | 4 | 12 | Wallet blocking limit, digital nudges | Collections process; deactivate | Finance |
 | R-BUS-05 | Price war by competitors | 3 | 3 | 9 | Differentiate on trust & reliability | Promotions budget | Sponsor |

@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-26 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Cloud & DevOps Engineer |
 | Targets | RPO ≤ 5 min (DB), RTO ≤ 4 h (full production) — NFR-DR-01/02 |
 

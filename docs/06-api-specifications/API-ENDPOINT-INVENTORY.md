@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | API-INV |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
 | Owner | Backend/API Architect |
 | Conventions | DOC-10. Auth: **P** public, **C** customer token, **D** driver token, **A:perm** admin with permission, **W** webhook signature. **(I)** = Idempotency-Key required. |

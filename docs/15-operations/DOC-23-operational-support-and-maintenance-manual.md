@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-23 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft — finalise during Phase 8 |
+| Status | Approved — contact list completed in Phase 8 |
 | Owner | Operations Lead (business ops) & DevOps Engineer (technical ops) |
 
 ## Table of contents
@@ -18,7 +18,7 @@
 | L1 | Support agents (phone + in-app tickets), en/am | Account, booking help, payment questions, complaints intake |
 | L2 | Ops specialists / dispatchers / finance officers | Trip interventions, disputes, refunds, verification issues |
 | L3 | Engineering on-call | Defects, outages, data fixes (via approved scripts only) |
-Support hours [OPEN Q-09]: proposed 06:00–22:00 EAT daily for L1/L2; 24/7 on-call for P1 technical incidents and SOS escalation.
+Support hours (Q-09 resolved): 06:00–22:00 EAT daily for L1/L2 via in-app tickets and phone hotline; 24/7 on-call for P1 technical incidents and SOS escalation.
 
 ## 2. Business operations procedures
 | Procedure | Steps (summary) | Reference |

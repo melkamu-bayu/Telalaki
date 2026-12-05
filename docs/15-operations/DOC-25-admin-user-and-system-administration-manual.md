@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-25 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft — screenshots after UI freeze |
+| Status | Approved — screenshots to be added after UI freeze |
 | Owner | Technical Documentation Specialist / Operations Lead |
 | Audience | All Telalaki admin roles; Part B for Super Admins and DevOps |
 

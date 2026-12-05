@@ -1,6 +1,6 @@
 # Telalaki — Glossary of Business and Technical Terms
 
-Version 1.0.0 · 2026-12-05 · Amharic equivalents are **drafts** for translator review (DOC-14 §10).
+Version 1.1.0 · 2026-12-05 · Amharic equivalents are **drafts** for translator review (DOC-14 §10).
 
 ## Business terms
 | Term | Amharic (draft) | Definition |

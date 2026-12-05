@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-17 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft — provider capabilities to be confirmed in sandbox and contract (Phase 1/6) |
+| Status | Approved — items marked [TO VERIFY] are confirmed in provider sandbox/contract in Phase 6 |
 | Owner | Solution Architect / Backend Architect |
 
 > **Verification policy.** Statements marked **[VERIFIED-PUBLIC]** were checked against public documentation/announcements on 2026-12-05 (sources in §12). Everything else is **[TO VERIFY]** in the provider sandbox or contract before implementation. No pricing is asserted; costs are listed as items to investigate.
@@ -38,7 +38,7 @@
 | Purpose | Driver position for matching, tracking, geofence checks, proof location |
 | Technology | Android Fused Location Provider via `geolocator`; Android **foreground service** with persistent notification while online; iOS significant-change + standard updates with background mode "location" (post-MVP) |
 | Permissions | Android: `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` (Android 14+), `POST_NOTIFICATIONS` (13+); `ACCESS_BACKGROUND_LOCATION` only if Play policy review requires it — design aims for foreground-service-only operation (DOC-20 §12) |
-| Update policy | On trip: every 5 s or 20 m; idle online: every 15 s or 50 m; stationary > 2 min: every 60 s [PLACEHOLDER, tune for battery NFR-PERF-10] |
+| Update policy | On trip: every 5 s or 20 m; idle online: every 15 s or 50 m; stationary > 2 min: every 60 s [BASELINE, tune for battery NFR-PERF-10] |
 | Accuracy filter | Discard points with accuracy > 100 m or speed > 45 m/s; flag `is_mock` from Android mock-location API |
 | Failure handling | GPS off → blocking banner, driver cannot accept offers; no network → points buffered (max 2,000) and uploaded in batches; no update > 60 s → customer sees "location delayed"; no update > 5 min on active trip → ops alert |
 | Alternatives | Commercial background-geolocation plugin (licence cost) if OEM battery optimisation breaks reliability in field tests |
@@ -123,7 +123,7 @@ No card data touches Telalaki systems (hosted checkout only → minimal PCI DSS 
 | External uptime monitor | Synthetic checks of public endpoints from outside the country (metadata only) |
 | Alert channels | Email + Telegram/SMS for on-call (provider TBD) |
 
-## 10. National ID verification (Fayda) — [OPEN Q-07]
+## 10. National ID verification (Fayda) — R2 (Q-07 resolved: manual verification at MVP)
 Electronic verification against the national digital ID would strengthen driver KYC. Access conditions, APIs and legal basis are unknown → MVP uses **manual document review**; adapter port `IdentityVerificationProvider` reserved.
 
 ## 11. Summary matrix

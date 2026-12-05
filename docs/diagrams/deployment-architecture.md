@@ -1,6 +1,6 @@
 # Diagram — Deployment Architecture
 
-Version 1.0.0 · 2026-12-05 · Owner: DevOps Engineer · Related: DOC-20, DOC-26, ADR-008
+Version 1.1.0 · 2026-12-05 · Owner: DevOps Engineer · Related: DOC-20, DOC-26, ADR-008
 
 Hosting is **provider-agnostic**. Default target (D-03): in-country data centre/cloud with a Kubernetes cluster (managed if offered, otherwise k3s on VMs). A secondary site/zone holds backups and the DR standby.
 

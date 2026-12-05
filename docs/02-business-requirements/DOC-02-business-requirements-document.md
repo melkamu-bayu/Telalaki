@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-02 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Business Analyst |
 | Related | DOC-01, DOC-03, DOC-05, DOC-27, RTM |
 

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | TP-CUS |
-| Version | 1.0.0 · 2026-12-05 |
+| Version | 1.1.0 · 2026-12-05 |
 | Owner | QA Engineer |
 | Scope | DOC-11 screens CS-01…CS-29; FR-AUTH, FR-CUS |
 | Environment | Staging, Android reference devices (DOC-19 §10), Chapa test mode |
@@ -30,7 +30,7 @@ Status for all cases: **Not run**.
 | TC-CUS-016 | Second booking while active | Active trip exists | Try new booking | `ACTIVE_TRIP_EXISTS` message | P1 | FR-CUS-14 |
 | TC-CUS-017 | Booking with unpaid trip | Delivered digital trip unpaid | Try new booking | Redirect to outstanding balance (CS-28) | P1 | FR-CUS-14 |
 | TC-CUS-018 | Free cancel while searching | Trip SEARCHING | Cancel → reason → confirm | Trip CANCELLED, fee 0, promo released | P1 | FR-CUS-15 |
-| TC-CUS-019 | Cancel after grace with fee | Assigned > 2 min, driver not late | Open cancel | Fee preview 50 ETB [placeholder]; confirm → outstanding balance created | P1 | FR-CUS-19 |
+| TC-CUS-019 | Cancel after grace with fee | Assigned > 2 min, driver not late | Open cancel | Fee preview 50 ETB [baseline]; confirm → outstanding balance created | P1 | FR-CUS-19 |
 | TC-CUS-020 | Fee waived when driver late | Driver > 10 min later than ETA | Cancel | Fee 0 shown and applied | P2 | FR-CUS-19 |
 | TC-CUS-021 | Live tracking updates | Trip IN_TRANSIT; simulator moving | Observe map 2 min | Marker moves smoothly; ETA updates; updates ≤ 10 s apart | P1 | FR-CUS-18 |
 | TC-CUS-022 | Location delayed banner | Simulator stops sending | Wait 70 s | "Location delayed" banner shown; disappears on resume | P2 | FR-CUS-18 |

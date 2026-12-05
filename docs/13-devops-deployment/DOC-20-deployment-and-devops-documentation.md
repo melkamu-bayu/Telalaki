@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-20 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft — hosting provider pending (Q-08, D-03) |
+| Status | Approved — provider-independent; hosting provider selected via RFP (D-03, ACT-03) |
 | Owner | Cloud & DevOps Engineer |
 | Diagrams | `../diagrams/deployment-architecture.md` |
 
@@ -48,7 +48,7 @@ flowchart LR
 ```
 Mobile pipeline: analyze → test → golden tests → build signed AAB (per flavor `staging`/`prod`) → upload to Play Console internal track via fastlane (`supply`) → QA → promote to closed/open/production tracks. Signing keys held in Play App Signing; upload key in CI secret store.
 
-## 5. Infrastructure sizing (initial production, Year-1 target) [PLACEHOLDER — validate with load tests]
+## 5. Infrastructure sizing (initial production, Year-1 target) [BASELINE — validate with load tests]
 | Component | Size |
 |---|---|
 | Kubernetes worker nodes | 3 × (4 vCPU, 16 GB RAM) across ≥ 2 failure domains |

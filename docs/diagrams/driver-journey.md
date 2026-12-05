@@ -1,6 +1,6 @@
 # Diagram — Driver Journey
 
-Version 1.0.0 · 2026-12-05 · Owner: UI/UX Designer · Related: DOC-12, DOC-15
+Version 1.1.0 · 2026-12-05 · Owner: UI/UX Designer · Related: DOC-12, DOC-15
 
 ## Journey map (persona "Abebe")
 ```mermaid

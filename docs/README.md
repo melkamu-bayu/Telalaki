@@ -4,10 +4,10 @@
 
 > This project was originally specified as **"DRY-Cargo"** and has been renamed **Telalaki**. All documents use the new name. Brand and domain checks: A-01, Q-13.
 
-| Package version | 1.0.0 |
+| Package version | 1.1.0 |
 |---|---|
 | Date | 2026-12-05 |
-| Status | Draft for approval — ready as development input once decisions D-01…D-12 are approved |
+| Status | **Approved — final development baseline** (decisions D-01…D-12 approved 2026-12-05) |
 | Single source of truth | This `docs/` directory (Git). Changes by pull request only. |
 
 ## 1. What is in the platform
@@ -50,16 +50,16 @@ Full diagrams: [`diagrams/`](diagrams/README.md).
 Complete list: [`INDEX.md`](INDEX.md). Terms: [`GLOSSARY.md`](GLOSSARY.md).
 
 ## 4. Labelling convention
-Every document uses: **[CONFIRMED]** (from the brief or verified public source), **[PROPOSED]**, **[ASSUMPTION]** (A-xx), **[OPEN]** (Q-xx), **[DECISION]** (D-xx, needs approval), **[PLACEHOLDER]** (numbers for build/test only — never business-approved). Register: [`01-project-overview/ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md`](01-project-overview/ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md).
+Every document uses: **[CONFIRMED]** (from the brief or verified public source), **[PROPOSED]**, **[ASSUMPTION]** (A-xx), **[OPEN]** (Q-xx), **[DECISION]** (D-xx, all approved), **[BASELINE]** (approved launch values, editable as data in Admin). Register: [`01-project-overview/ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md`](01-project-overview/ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md).
 
 ## 5. Key assumptions (summary)
-Addis Ababa pilot · Android first · on-demand single pickup/drop-off · Telalaki is an intermediary, not a carrier · pay after delivery (cash or Chapa) · 15 % commission placeholder · in-country hosting for data-protection compliance · English + Amharic.
+Addis Ababa pilot · Android first · on-demand single pickup/drop-off · Telalaki is an intermediary, not a carrier · pay after delivery (cash or Chapa) · 15 % commission baseline · in-country hosting for data-protection compliance · English + Amharic.
 
-## 6. Decisions needed before development starts (top)
-D-01 stack · D-02 modular monolith · D-03 hosting · D-04 Chapa first · D-05 upfront pricing · D-06 pay-after-delivery · D-07 cash wallet limit · D-09 commission and fares.
+## 6. Approved decisions (2026-12-05)
+All decisions D-01…D-12 are **approved**: stack (D-01), modular monolith (D-02), in-country hosting (D-03), Chapa first then direct telebirr (D-04), upfront pricing (D-05), pay after delivery (D-06), cash wallet limits (D-07), matching policy (D-08), baseline fares and 15 % commission (D-09), Android first (D-10), delivery-code proof of delivery (D-11), weekly payouts (D-12). Internal questions Q-03, Q-05, Q-07…Q-16 are resolved. **Development can start.** Change log: [`CHANGELOG.md`](CHANGELOG.md).
 
-## 7. Open questions with launch impact (top)
-Q-01/Q-02 licensing of platform and drivers · Q-04 VAT/withholding · Q-05 cargo insurance · Q-06 merchant contracts · Q-08 hosting provider · Q-11 retention periods.
+## 7. External confirmations required before the pilot launch (not development blockers)
+Q-01/Q-02 licensing of platform and drivers (legal counsel) · Q-04 VAT and withholding (tax advisor) · Q-06 merchant contracts and fees (finance). Each has a working position built into the system as configuration (REG-01 §4.2).
 
 ## 8. Document conventions
 - Header table with Document ID, Version (SemVer), Date, Status, Owner.

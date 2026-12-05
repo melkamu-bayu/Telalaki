@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-18 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval; §11 requires legal review |
+| Status | Approved — §11 items marked [TO VERIFY] require legal confirmation before pilot |
 | Owner | Cybersecurity Specialist |
 | Baselines | OWASP ASVS 4.0 L2, OWASP MASVS L1, OWASP API Security Top 10 (2023), CIS Benchmarks for Kubernetes/Linux |
 

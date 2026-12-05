@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-28 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Product Manager |
 
 ## 1. MVP definition

@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-10 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Backend/API Architect |
 | Related | `API-ENDPOINT-INVENTORY.md`, DOC-05, DOC-09, DOC-15, DOC-18 |
 
@@ -95,7 +95,7 @@ Stack traces are never returned.
 - Driver trip events carry an `event_id` (UUID) generated on the device, used as idempotency key in `trip_status_history` — safe for offline replay.
 - Versioned admin resources return `ETag`; updates require `If-Match`, else `428`; mismatch → `412`.
 
-## 9. Rate limiting [PLACEHOLDER limits; tune after load tests]
+## 9. Rate limiting [BASELINE limits; tune after load tests]
 | Scope | Limit |
 |---|---|
 | `POST /auth/otp/request` | 3 / 15 min / phone; 10 / 24 h / phone; 20 / h / IP; 5 / h / device |

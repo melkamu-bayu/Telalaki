@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | TP-DRV |
-| Version | 1.0.0 · 2026-12-05 |
+| Version | 1.1.0 · 2026-12-05 |
 | Owner | QA Engineer |
 | Scope | DOC-12 screens DS-01…DS-31; FR-DRV; matching/tracking behaviour |
 | Environment | Staging, real Android devices + emulators, GPX route replay, Chapa test mode |

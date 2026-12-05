@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-03 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Product Manager |
 | Related | DOC-02, DOC-05, DOC-11, DOC-12, DOC-13, DOC-28 |
 

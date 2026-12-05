@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-14 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft — brand colours [PROPOSED] pending brand approval (Q-13) |
+| Status | Approved — brand and palette approved (Q-13) |
 | Owner | UI/UX Designer |
 | Related | DOC-11, DOC-12, DOC-13 (screen specs), `diagrams/*-journey.md` |
 
@@ -120,7 +120,7 @@ Fonts: **Noto Sans Ethiopic** (Amharic) + **Noto Sans** (Latin) bundled for cons
 - Keys namespaced by feature (`booking.cargo.weight.label`); ICU plural/select messages.
 - **Professional translation + in-context review** by native speakers; glossary of fixed terms (Telalaki terms in GLOSSARY.md with Amharic equivalents to be approved). The Amharic strings in this documentation package are drafts.
 - Text expansion: allow +30 % width; avoid fixed-width buttons.
-- Date/time: default Gregorian with Amharic month names in `am` locale; **Ethiopian calendar display** pending Q-14 (architecture keeps UTC timestamps; formatting layer can switch).
+- Date/time: default Gregorian with Amharic month names in `am` locale; **Ethiopian calendar display** for Amharic users in R2 (Q-14 resolved; architecture keeps UTC timestamps; formatting layer can switch).
 - Currency: `ETB 1,158.00` (en), `1,158.00 ብር` (am).
 - Future languages (Afaan Oromo, Tigrinya, Somali) require only resource files and `languages` row.
 

@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-04 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Solution Architect / Business Analyst |
 | Standard | Structure adapted from ISO/IEC/IEEE 29148 |
 
@@ -88,7 +88,7 @@ DOC-09 and `diagrams/database-erd.md`.
 | Internal | Pricing rules, aggregated reports | RBAC |
 | Public | Vehicle category names, public tracking page data (plate, approximate ETA) | — |
 
-### 5.3 Retention [PROPOSED, subject to Q-11]
+### 5.3 Retention [DECISION Q-11 — baseline adopted; legal confirmation of periods before pilot]
 | Data | Retention |
 |---|---|
 | Trip records & financial ledger | 10 years (assumed commercial/tax record keeping — legal to confirm) |

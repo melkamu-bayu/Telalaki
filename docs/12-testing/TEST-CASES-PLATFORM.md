@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | TC-PLT |
-| Version | 1.0.0 · 2026-12-05 |
+| Version | 1.1.0 · 2026-12-05 |
 | Owner | QA Engineer / Backend leads |
 
 Status for all cases: **Not run**.
@@ -99,7 +99,7 @@ Status for all cases: **Not run**.
 ## Pricing engine & jobs (TC-PRC, TC-JOB, TC-RPT)
 | ID | Scenario | Preconditions | Steps | Expected results | Priority | Req |
 |---|---|---|---|---|---|---|
-| TC-PRC-001 | Worked example reproduction | Placeholder rules loaded | Quote DOC-16 §14 inputs | Every line and total equal the documented values | P1 | FR-SYS-02 |
+| TC-PRC-001 | Worked example reproduction | Baseline rules loaded | Quote DOC-16 §14 inputs | Every line and total equal the documented values | P1 | FR-SYS-02 |
 | TC-PRC-002 | Breakdown sums to total (property test) | — | 10,000 random valid inputs | Σ lines = total; no negative totals; rounding ≤ 1 ETB | P1 | FR-SYS-02 |
 | TC-PRC-003 | Rule version immutability | Quote created on v1 | Publish v2; complete trip | Trip priced with v1 | P1 | FR-SYS-02 |
 | TC-PRC-004 | Routes API down fallback | Mock failure | Request quote | Straight-line × 1.35 with `distance_source=ESTIMATED` | P2 | FR-SYS-02 |

@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-27 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft — requires sponsor and finance approval |
+| Status | Approved — all numbers are [BASELINE] (D-09) |
 | Owner | Product Manager / Finance |
 
-> All numeric values in this document are **[PLACEHOLDER]** for modelling and system testing. None is a market-validated price. Final values: Q-03, D-09.
+> All numeric values in this document are **[BASELINE]** — approved launch values (D-09). They are recalibrated from the Phase 1 market survey (ACT-06) and pilot data through versioned rule sets, without code changes.
 
 ## 1. Business model canvas (summary)
 | Block | Content |
@@ -25,7 +25,7 @@
 | Cost structure | Staff, hosting, maps API, SMS, payment fees, marketing/incentives, support |
 
 ## 2. Revenue streams
-| Stream | Mechanism | MVP | Placeholder |
+| Stream | Mechanism | MVP | Baseline |
 |---|---|---|---|
 | Commission | % of fare (before promo), deducted from driver earning | Yes | 15 % |
 | Booking service fee | Fixed fee added to customer total | Configurable, default off | 0 ETB |
@@ -34,7 +34,7 @@
 | Corporate accounts | Monthly invoicing, premium support | No (R3) | — |
 
 ## 3. Unit economics model (illustrative)
-Per completed trip, light truck, 12 km, fare 1,000 ETB [PLACEHOLDER]:
+Per completed trip, light truck, 12 km, fare 1,000 ETB [BASELINE]:
 | Line | ETB |
 |---|---|
 | Fare (GMV) | 1,000.00 |
@@ -55,7 +55,7 @@ The finance team must populate X, Y, Z from contracted prices before approving t
 ## 5. Go-to-market (pilot)
 1. **Supply first:** onboard 150–300 verified drivers across vehicle categories before customer marketing; on-site onboarding desks at major vehicle parks.
 2. **Demand seeding:** target Merkato, Piassa and other trading hubs; first-trip promo; referrals.
-3. **Driver incentives:** reduced commission during first weeks [PLACEHOLDER], guaranteed minimum for online hours (optional — requires budget approval).
+3. **Driver incentives:** reduced commission during first weeks [BASELINE], guaranteed minimum for online hours (optional — requires budget approval).
 4. **Pilot success gates:** match rate ≥ 80 %, completion ≥ 90 %, rating ≥ 4.5, < 3 complaints per 100 trips.
 
 ## 6. Competitive positioning

@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-01 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for sponsor approval |
+| Status | Approved — development baseline |
 | Owner | Product Manager |
 | Approvers | Project Sponsor, Solution Architect |
 
@@ -59,7 +59,7 @@ Scheduled and multi-stop bookings, corporate accounts and invoicing, fleet-owner
 | Drivers / owner-operators | Income, fair commission, quick payouts | Pilot users, UAT |
 | Operations & support staff | Efficient tools | Admin users, UAT |
 | Finance | Correct money flows, reconciliation | Approves pricing/commission |
-| Legal / compliance advisor | Regulatory compliance | Resolves Q-01, Q-02, Q-04, Q-11 |
+| Legal / compliance advisor | Regulatory compliance | Closes Q-01, Q-02, Q-04; confirms retention periods (Q-11) |
 | Payment providers (Chapa, telebirr, M-PESA) | Merchant compliance | Integration partners |
 | Regulators (Ministry of Transport and Logistics, Addis Ababa Transport Bureau, Ethiopian Communications Authority, National Bank of Ethiopia, Ministry of Revenues) | Compliance | Consulted via Legal |
 | Delivery team | Clear requirements | Implements |
@@ -96,9 +96,16 @@ The 28 documents DOC-01…DOC-28 and supporting artefacts listed in `docs/INDEX.
 - **Document control:** Semantic versioning per document; status values: Draft → In review → Approved → Superseded. Documents live in Git; changes via pull request with one technical and one business reviewer.
 
 ## 12. Assumptions and open items
-See `ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md` (A-01…A-18, D-01…D-12, Q-01…Q-16).
+See `ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md` (A-01…A-18; D-01…D-12 approved; Q-01…Q-16 resolved except the external confirmations Q-01, Q-02, Q-04, Q-06).
 
 ## 13. Approval
+| Role | Decision | Date |
+|---|---|---|
+| Project Sponsor | Approved the documentation package and delegated decisions D-01…D-12 and the resolution of internal questions to the documentation team, to be made according to recognised standards | 2026-12-05 |
+| Documentation team (Solution Architect, Product Manager) | Decisions D-01…D-12 approved; Q-03, Q-05, Q-07…Q-16 resolved (REG-01 §3–§4) | 2026-12-05 |
+
+Signature table for the company's formal records:
+
 | Role | Name | Signature | Date |
 |---|---|---|---|
 | Project Sponsor | | | |

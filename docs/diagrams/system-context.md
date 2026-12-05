@@ -1,6 +1,6 @@
 # Diagram — System Context (C4 Level 1)
 
-Version 1.0.0 · 2026-12-05 · Owner: Solution Architect · Source of truth for DOC-04/DOC-07
+Version 1.1.0 · 2026-12-05 · Owner: Solution Architect · Source of truth for DOC-04/DOC-07
 
 ```mermaid
 flowchart LR

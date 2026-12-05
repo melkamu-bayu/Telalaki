@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-19 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | QA & Test Automation Engineer |
 | Test plans | `TEST-PLAN-CUSTOMER-APP.md`, `TEST-PLAN-DRIVER-APP.md`, `TEST-PLAN-ADMIN-PORTAL.md`, `TEST-CASES-PLATFORM.md` (API, payments, GPS, security, performance, DB) |
 

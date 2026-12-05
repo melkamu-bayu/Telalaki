@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-12 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-05 |
-| Status | Draft for approval |
+| Status | Approved — development baseline |
 | Owner | Mobile Application Architect / UI/UX Designer |
 | App | **Telalaki Driver** · Android package `et.telalaki.driver` (A-01) · Flutter |
 | Related | DOC-05 (FR-DRV), DOC-10, DOC-14, DOC-15, DOC-16, `diagrams/driver-journey.md` |
@@ -62,7 +62,7 @@
 
 ## 4. Screen specifications (key screens)
 ### DS-06 Personal details
-Fields: full name (as on ID), date of birth (date picker; age ≥ 21 [PLACEHOLDER]), gender (optional), city (list), emergency contact name + phone. **Live selfie** via front camera (no gallery), face framing guide, retake allowed.
+Fields: full name (as on ID), date of birth (date picker; age ≥ 21 [BASELINE]), gender (optional), city (list), emergency contact name + phone. **Live selfie** via front camera (no gallery), face framing guide, retake allowed.
 
 ### DS-07 Identity documents
 For each document: type selector, capture front/back with document frame overlay and glare/blur check (Laplacian variance threshold on device; warn if blurry), document number, expiry date (licence), licence class (select). Upload progress per file; resumable.
@@ -137,7 +137,7 @@ Shows rating (last 50 trips), acceptance rate (30 d), cancellation rate (30 d), 
 - Foreground service only while online; stops immediately when offline or app logged out.
 - Adaptive intervals (DOC-17 §3).
 - Battery-optimisation guidance screen per OEM (Tecno, Infinix, Itel, Samsung, Xiaomi etc. — the common devices are to be confirmed in field research) with deep links to settings.
-- Auto-offline after 30 min without movement and no interaction [PLACEHOLDER] (prompt first).
+- Auto-offline after 30 min without movement and no interaction [BASELINE] (prompt first).
 
 ## 8. Offline-first trip execution
 - Local DB (drift) tables: `pending_events` (event_id, trip_id, type, payload, client_time, location, attempts), `pending_uploads` (file path, purpose, status), `cached_trip`.
