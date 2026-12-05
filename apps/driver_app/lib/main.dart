@@ -5,14 +5,15 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:telalaki_auth/telalaki_auth.dart';
 import 'package:telalaki_core/telalaki_core.dart';
 import 'package:telalaki_ui/telalaki_ui.dart';
 
-import 'home_screen.dart';
 import 'l10n/app_localizations.dart';
+import 'onboarding/hub_screen.dart';
 import 'profile_screen.dart';
 
 Future<void> main() async {
@@ -32,6 +33,7 @@ class DriverApp extends StatefulWidget {
     required this.config,
     required this.controller,
     this.locale,
+    this.overrides = const [],
   });
 
   final AppConfig config;
@@ -39,6 +41,9 @@ class DriverApp extends StatefulWidget {
 
   /// Overrides the chosen or device language (tests).
   final Locale? locale;
+
+  /// Provider overrides (tests: camera, storage).
+  final List<Override> overrides;
 
   @override
   State<DriverApp> createState() => _DriverAppState();
@@ -49,7 +54,7 @@ class _DriverAppState extends State<DriverApp> {
     controller: widget.controller,
     appName: 'ተላላኪ ሹፌር · Telalaki Driver',
     profile: (_) => const DriverProfileScreen(),
-    home: (_) => const HomeScreen(),
+    home: (_) => const OnboardingHubScreen(),
   );
 
   @override
@@ -61,7 +66,10 @@ class _DriverAppState extends State<DriverApp> {
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
-      overrides: [authControllerProvider.overrideWithValue(widget.controller)],
+      overrides: [
+        authControllerProvider.overrideWithValue(widget.controller),
+        ...widget.overrides,
+      ],
       child: ListenableBuilder(
         listenable: widget.controller,
         builder: (context, _) {

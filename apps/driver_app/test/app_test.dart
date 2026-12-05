@@ -4,6 +4,8 @@ import 'package:telalaki_auth/testing.dart';
 import 'package:telalaki_core/telalaki_core.dart';
 import 'package:telalaki_driver/main.dart';
 
+import 'onboarding_fake.dart';
+
 final _config = AppConfig.parse(flavor: 'dev');
 
 Future<FakeBackend> _launch(
@@ -13,6 +15,7 @@ Future<FakeBackend> _launch(
   bool signedIn = false,
 }) async {
   final fake = backend ?? FakeBackend();
+  OnboardingFake(fake); // the signed-in home loads the onboarding checklist
   final store = TokenStore(fake.kv, TelalakiApp.driver);
   await store.writeLanguage('en');
   if (signedIn) {
@@ -88,10 +91,8 @@ void main() {
     final born = DateTime.parse(body['date_of_birth']! as String);
     final now = DateTime.now();
     expect(born.year, now.year - 21);
-    expect(
-      find.textContaining('Your personal details are saved'),
-      findsOneWidget,
-    );
+    // DS-05: the onboarding checklist is the next step.
+    expect(find.byKey(const Key('status-REGISTERED')), findsOneWidget);
   });
 
   testWidgets('Amharic strings', (tester) async {
@@ -99,10 +100,13 @@ void main() {
     expect(find.text('ስልክ ቁጥርዎን ያስገቡ'), findsOneWidget);
   });
 
-  testWidgets('registered driver opens home', (tester) async {
+  testWidgets('registered driver opens the onboarding checklist', (
+    tester,
+  ) async {
     final fake = FakeBackend(profileStatus: 'DRIVER_REGISTERED')
       ..fullName = 'Selam';
     await _launch(tester, backend: fake, signedIn: true);
-    expect(find.text('Hello, Selam'), findsOneWidget);
+    expect(find.byKey(const Key('status-REGISTERED')), findsOneWidget);
+    expect(find.byKey(const Key('step-selfie')), findsOneWidget);
   });
 }

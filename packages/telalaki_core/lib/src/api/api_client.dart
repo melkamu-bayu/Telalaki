@@ -41,6 +41,12 @@ class ApiClient {
     Map<String, String>? headers,
   }) => _send('POST', path, body: body, bearer: bearer, headers: headers);
 
+  Future<Json?> patch(String path, {Object? body, String? bearer}) =>
+      _send('PATCH', path, body: body, bearer: bearer);
+
+  Future<Json?> put(String path, {Object? body, String? bearer}) =>
+      _send('PUT', path, body: body, bearer: bearer);
+
   Future<Json?> delete(String path, {String? bearer}) =>
       _send('DELETE', path, bearer: bearer);
 

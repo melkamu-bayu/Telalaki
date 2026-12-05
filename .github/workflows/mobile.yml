@@ -36,3 +36,29 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+
+  android:
+    # Android build validation: the GitHub Ubuntu runners include the Android SDK.
+    name: android debug build (${{ matrix.project }})
+    needs: flutter
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [apps/customer_app, apps/driver_app]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.2"
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --debug --dart-define=FLAVOR=dev

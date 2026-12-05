@@ -30,6 +30,9 @@ class FakeBackend {
   String? fullName;
   int remainingAttempts = 5;
 
+  /// Extra routes for an app's own tests; consulted first, null falls through.
+  Future<http.Response?> Function(http.Request request)? extra;
+
   /// Request paths in order, and the decoded JSON bodies by path.
   final paths = <String>[];
   final bodies = <String, Map<String, Object?>>{};
@@ -73,6 +76,8 @@ class FakeBackend {
     if (r.body.isNotEmpty) {
       bodies[r.url.path] = jsonDecode(r.body) as Map<String, Object?>;
     }
+    final handled = await extra?.call(r);
+    if (handled != null) return handled;
     switch ('${r.method} ${r.url.path}') {
       case 'GET /v1/catalog/app-config':
         return _json({

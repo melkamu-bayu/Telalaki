@@ -1,5 +1,13 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.12 — 2026-12-05 — Milestone 3.5 records (driver app onboarding)
+- Driver app: DS-05 onboarding checklist, DS-06 live selfie (front camera, no gallery), DS-07 identity documents and licence (blur warning with retake), DS-08 vehicle details with measured cargo space checked against the category limits, DS-09 class-specific vehicle documents and photos, DS-11 review and submit, DS-12 application status (pending, changes requested with reasons, rejected, approved with the training checklist).
+- Uploads go straight to object storage through signed URLs (shared `FileUploader` in `telalaki_core`).
+- Deviations, to confirm: the plate region is typed (2–4 letters, default `AA`) because the official region code list is not in the docs yet; DS-10 payout method waits for payouts; the commission-terms consent on DS-11 waits for the commission terms text (M4), so DS-11 asks only for the accuracy and goods-only declarations; the blur threshold is an initial value to tune with real photos in the pilot.
+- New English strings fall back to English in Amharic until the translators add them (`build/untranslated_messages.json`), as the translation rules require.
+- CI builds a debug APK of both apps (no Android SDK on the development machine).
+- Scope and requirements are unchanged.
+
 ## 1.2.11 — 2026-12-05 — Milestone 3.4 records (API inventory)
 - API inventory: API-023 (staff file links), API-230…238, API-240…244, API-292, API-293, API-298 and API-299 describe the built behaviour.
 - Rejections of documents, vehicles and applications use the DOC-15 §4 reason codes; drivers' and vehicles' `status_reason` is stored as `CODE` or `CODE: note`.
