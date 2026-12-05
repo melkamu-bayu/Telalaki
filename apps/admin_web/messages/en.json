@@ -1,0 +1,105 @@
+{
+  "common": {
+    "appName": "Telalaki Admin",
+    "continue": "Continue",
+    "back": "Back to sign in",
+    "requestId": "Reference: {id}",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "offline": "The service is not reachable. Check your connection and try again.",
+      "rateLimited": "Too many attempts. Try again in {time}.",
+      "validation": "Check the highlighted fields."
+    }
+  },
+  "login": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "forgot": "Forgot password?",
+    "invalid": "Email or password is incorrect.",
+    "idle": "You were signed out after 30 minutes without activity.",
+    "expired": "Your session ended. Please sign in again.",
+    "reset": "Your password was changed. Sign in with the new password."
+  },
+  "mfa": {
+    "title": "Two-step verification",
+    "intro": "Enter the 6-digit code from your authenticator app.",
+    "code": "Authentication code",
+    "useRecovery": "Use a recovery code instead",
+    "useCode": "Use the authenticator app instead",
+    "recovery": "Recovery code",
+    "recoveryHint": "Each recovery code works once.",
+    "submit": "Verify",
+    "invalid": "The code is not correct.",
+    "restart": "The sign-in took too long or had too many attempts. Please sign in again."
+  },
+  "invite": {
+    "title": "Set up your admin account",
+    "noToken": "This invite link is incomplete. Open the link from your invite email again.",
+    "linkInvalid": "This link has expired or was already used. Ask a Super Admin for a new invite.",
+    "passwordStep": "Step 1 of 3: choose a password",
+    "password": "New password",
+    "confirm": "Repeat password",
+    "mismatch": "The passwords do not match.",
+    "policy": "At least 12 characters. Avoid common passwords and your email name.",
+    "qrStep": "Step 2 of 3: add Telalaki to your authenticator app",
+    "qrHelp": "Scan the QR code with an authenticator app (for example Google Authenticator or Microsoft Authenticator), then enter the 6-digit code it shows.",
+    "qrAlt": "QR code for your authenticator app",
+    "secretLabel": "Can't scan? Enter this key manually:",
+    "code": "Authentication code",
+    "codeInvalid": "The code is not correct. Check the time on your phone and try again.",
+    "codesStep": "Step 3 of 3: save your recovery codes",
+    "codesHelp": "Each code signs you in once if you lose your phone. They are shown only now: store them somewhere safe and offline.",
+    "copy": "Copy codes",
+    "copied": "Copied",
+    "download": "Download as text",
+    "saved": "I have saved my recovery codes",
+    "finish": "Go to sign in"
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "intro": "Enter your admin email. If the account exists, we send a reset link that works for 30 minutes.",
+    "submit": "Send reset link",
+    "sent": "If the account exists, a reset link is on its way. Check your email."
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "submit": "Set password",
+    "linkInvalid": "This reset link has expired or was already used. Request a new one."
+  },
+  "password": {
+    "tooShort": "at least 12 characters",
+    "problems": "The password does not meet the policy: {problems}."
+  },
+  "portal": {
+    "signedInAs": "Signed in as {name}",
+    "logout": "Sign out",
+    "roles": "Roles",
+    "allCities": "all cities",
+    "welcome": "Welcome, {name}",
+    "foundation": "This is an early development build. The screens in the menu are built in later milestones.",
+    "notBuilt": "This screen is not built yet.",
+    "denied": "Access denied",
+    "deniedBody": "Your role does not include access to this page. Ask a Super Admin if you need it.",
+    "idleTitle": "Are you still there?",
+    "idleBody": "You will be signed out in {seconds} seconds because of inactivity.",
+    "stay": "Stay signed in"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "liveMap": "Live map",
+    "trips": "Trips",
+    "customers": "Customers",
+    "drivers": "Drivers",
+    "vehicles": "Vehicles",
+    "support": "Support",
+    "finance": "Finance",
+    "pricing": "Pricing",
+    "promotions": "Promotions",
+    "reports": "Reports",
+    "configuration": "Configuration",
+    "adminUsers": "Admin users",
+    "audit": "Audit log"
+  }
+}

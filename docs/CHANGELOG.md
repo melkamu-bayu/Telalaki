@@ -1,5 +1,11 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.7 — 2026-12-05 — Milestone 2.5 records (CHANGELOG only)
+- Admin web sign-in (AS-01…03) follows DOC-07 §5.3 and DOC-18 §5 as written: BFF route handlers, session in an `HttpOnly`/`Secure`/`SameSite=Strict` cookie, custom header plus Origin check, nonce-based CSP.
+- Implementation note: the admin portal turns off Next.js Cache Components and partial prefetching, because a nonce-based CSP cannot apply to a prerendered page shell. Admin pages are rendered per request behind a session check in any case.
+- Deployment note for DOC-20: the API must trust `X-Forwarded-For` only from the admin-web pods, so per-IP sign-in limits see the browser's address.
+- Scope and requirements are unchanged.
+
 ## 1.2.6 — 2026-12-05 — Milestone 2.4 records (DOC-09, DOC-13, API inventory)
 - API-014 (app configuration) also returns the active cities, which the driver registration screen (DS-06) lists, and the current Terms of Service and Privacy Notice versions, which the profile screens send back as consent.
 - New system settings `legal.terms_version` and `legal.privacy_version` (DOC-13 §11). Profile creation accepts only the current versions (`LEGAL_VERSION_OUTDATED` otherwise). Until counsel approves the texts the versions are `draft-…`, which production refuses (`LEGAL_DOCUMENTS_NOT_PUBLISHED`), like placeholder prices (ADR-017).
