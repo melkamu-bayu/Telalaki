@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Request, status
 
-from telalaki.core.deps import DbSession, client_ip
+from telalaki.core.deps import DbSession, SettingsDep, client_ip
 from telalaki.core.errors import AppError
 from telalaki.modules.customers import service
 from telalaki.modules.customers.schemas import CustomerProfileIn, CustomerProfileOut
@@ -13,9 +13,15 @@ router = APIRouter(prefix="/customer", tags=["customer"])
 
 @router.post("/profile", status_code=status.HTTP_201_CREATED)
 async def create_profile(
-    body: CustomerProfileIn, principal: ActiveCustomer, session: DbSession, request: Request
+    body: CustomerProfileIn,
+    principal: ActiveCustomer,
+    session: DbSession,
+    request: Request,
+    settings: SettingsDep,
 ) -> CustomerProfileOut:
-    return await service.create_profile(session, principal.user_id, body, client_ip(request))
+    return await service.create_profile(
+        session, principal.user_id, body, client_ip(request), production=settings.is_production
+    )
 
 
 @router.get("/profile")

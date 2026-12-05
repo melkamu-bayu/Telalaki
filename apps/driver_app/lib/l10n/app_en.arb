@@ -1,9 +1,50 @@
 {
   "@@locale": "en",
   "appTitle": "Telalaki Driver",
-  "@appTitle": { "description": "Application name shown in the app bar and task switcher." },
+  "@appTitle": {
+    "description": "Application name shown in the app bar and task switcher."
+  },
   "homeHeading": "Deliver goods and earn",
-  "@homeHeading": { "description": "Main heading on the home screen." },
+  "@homeHeading": {
+    "description": "Main heading on the home screen."
+  },
   "foundationNotice": "This is an early development build. Going online is not available yet.",
-  "@foundationNotice": { "description": "Shown while the app is a development skeleton." }
+  "@foundationNotice": {
+    "description": "Shown while the app is a development skeleton."
+  },
+  "homeGreeting": "Hello, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "registrationReceived": "Your personal details are saved. Uploading your selfie, documents and vehicle comes in the next app update.",
+  "profileTitle": "Personal details",
+  "fullNameLabel": "Full name (as on your ID)",
+  "fullNameInvalid": "Enter 2–100 letters in Amharic or English.",
+  "dateOfBirthLabel": "Date of birth",
+  "dateOfBirthMissing": "Choose your date of birth.",
+  "tooYoung": "Drivers must be at least {years} years old.",
+  "@tooYoung": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "genderLabel": "Gender (optional)",
+  "genderFemale": "Female",
+  "genderMale": "Male",
+  "genderUndisclosed": "Prefer not to say",
+  "cityLabel": "City",
+  "cityMissing": "Choose your city.",
+  "emergencyNameLabel": "Emergency contact name",
+  "emergencyPhoneLabel": "Emergency contact phone",
+  "emergencyPhoneInvalid": "Enter an Ethiopian mobile number.",
+  "termsAgree": "I agree to the Terms of Service and Privacy Notice.",
+  "legalNotPublished": "Registration opens once the Terms of Service and Privacy Notice are published.",
+  "legalUpdated": "The Terms of Service or Privacy Notice changed. Please accept the current version.",
+  "continueButton": "Continue"
 }

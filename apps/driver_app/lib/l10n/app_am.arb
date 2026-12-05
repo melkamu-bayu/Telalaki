@@ -1,3 +1,27 @@
 {
-  "@@locale": "am"
+  "@@locale": "am",
+  "appTitle": "ተላላኪ ሹፌር",
+  "homeHeading": "ዕቃ በማድረስ ገቢ ያግኙ",
+  "foundationNotice": "ይህ የመጀመሪያ የሙከራ ስሪት ነው። መስመር ላይ መግባት ገና አይቻልም።",
+  "homeGreeting": "ሰላም፣ {name}",
+  "registrationReceived": "የግል መረጃዎ ተቀምጧል። የራስ ፎቶ፣ ሰነዶች እና የተሽከርካሪ መረጃ መጫን በሚቀጥለው የመተግበሪያ ዝማኔ ይመጣል።",
+  "profileTitle": "የግል መረጃ",
+  "fullNameLabel": "ሙሉ ስም (በመታወቂያዎ ላይ እንዳለው)",
+  "fullNameInvalid": "ከ2 እስከ 100 ፊደላት በአማርኛ ወይም በእንግሊዝኛ ያስገቡ።",
+  "dateOfBirthLabel": "የትውልድ ቀን",
+  "dateOfBirthMissing": "የትውልድ ቀንዎን ይምረጡ።",
+  "tooYoung": "ሹፌሮች ቢያንስ {years} ዓመት መሆን አለባቸው።",
+  "genderLabel": "ጾታ (አማራጭ)",
+  "genderFemale": "ሴት",
+  "genderMale": "ወንድ",
+  "genderUndisclosed": "መግለጽ አልፈልግም",
+  "cityLabel": "ከተማ",
+  "cityMissing": "ከተማዎን ይምረጡ።",
+  "emergencyNameLabel": "የአደጋ ጊዜ ተጠሪ ስም",
+  "emergencyPhoneLabel": "የአደጋ ጊዜ ተጠሪ ስልክ",
+  "emergencyPhoneInvalid": "የኢትዮጵያ ሞባይል ቁጥር ያስገቡ።",
+  "termsAgree": "በአገልግሎት ውሉ እና በግላዊነት ማስታወቂያው እስማማለሁ።",
+  "legalNotPublished": "የአገልግሎት ውሉ እና የግላዊነት ማስታወቂያው ሲታተሙ ምዝገባ ይጀምራል።",
+  "legalUpdated": "የአገልግሎት ውሉ ወይም የግላዊነት ማስታወቂያው ተቀይሯል። እባክዎ የአሁኑን ስሪት ይቀበሉ።",
+  "continueButton": "ቀጥል"
 }

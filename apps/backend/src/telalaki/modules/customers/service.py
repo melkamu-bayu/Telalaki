@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from telalaki.core.errors import AppError
 from telalaki.core.security.jwt import App
+from telalaki.modules.catalog.api import check_accepted_legal_versions
 from telalaki.modules.customers.models import Customer
 from telalaki.modules.customers.schemas import CustomerProfileIn, CustomerProfileOut
 from telalaki.modules.identity.api import (
@@ -43,10 +44,21 @@ async def get_profile(session: AsyncSession, user_id: uuid.UUID) -> CustomerProf
 
 
 async def create_profile(
-    session: AsyncSession, user_id: uuid.UUID, body: CustomerProfileIn, ip: str | None
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    body: CustomerProfileIn,
+    ip: str | None,
+    *,
+    production: bool,
 ) -> CustomerProfileOut:
     if await session.get(Customer, user_id) is not None:
         raise AppError(409, "PROFILE_ALREADY_EXISTS", "Profile already exists")
+    await check_accepted_legal_versions(
+        session,
+        terms=body.accepted_terms_version,
+        privacy=body.accepted_privacy_version,
+        production=production,
+    )
     try:
         await update_user_details(
             session, user_id, full_name=body.full_name, email=body.email, language=body.language

@@ -79,8 +79,8 @@ async def test_customer_registration_flow(env: AuthEnv) -> None:
                 "full_name": "Abebe Kebede",
                 "email": None,
                 "language": "en",
-                "accepted_terms_version": "2026-12",
-                "accepted_privacy_version": "2026-12",
+                "accepted_terms_version": "draft-2026-12",
+                "accepted_privacy_version": "draft-2026-12",
             },
         )
         assert r.status_code == 201, r.text
@@ -94,8 +94,8 @@ async def test_customer_registration_flow(env: AuthEnv) -> None:
             uuid.UUID(me["user"]["id"]),
         )
         assert [(r["document"], r["version"]) for r in consents] == [
-            ("PRIVACY", "2026-12"),
-            ("TERMS", "2026-12"),
+            ("PRIVACY", "draft-2026-12"),
+            ("TERMS", "draft-2026-12"),
         ]
         again = await c.post(
             "/v1/customer/profile",
@@ -415,8 +415,8 @@ async def test_driver_profile_rules(env: AuthEnv) -> None:
             "city_id": ADDIS_ABABA,
             "emergency_contact_name": "Tigist Alemu",
             "emergency_contact_phone": "0922000000",
-            "accepted_terms_version": "2026-12",
-            "accepted_privacy_version": "2026-12",
+            "accepted_terms_version": "draft-2026-12",
+            "accepted_privacy_version": "draft-2026-12",
         }
         young = {**base, "date_of_birth": str(today.replace(year=today.year - 20))}
         r = await c.post("/v1/driver/profile", headers=_auth(tokens), json=young)
@@ -503,3 +503,35 @@ async def test_login_code_cannot_confirm_deletion(env: AuthEnv) -> None:
             json={"challenge_id": login_challenge, "code": env.sms.last_code(phone)},
         )
         assert r.json()["code"] == "OTP_EXPIRED"
+
+
+# ------------------------------------------------------------------ app config and legal versions
+async def test_app_config_is_public(env: AuthEnv) -> None:
+    """API-014 (CS-01, DS-01, DS-06)."""
+    async with env.client() as c:
+        r = await c.get("/v1/catalog/app-config")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["min_supported_version"] == {"customer": "1.0.0", "driver": "1.0.0"}
+    assert [lang["code"] for lang in body["languages"]] == ["am", "en"]
+    assert {"id": ADDIS_ABABA, "name_en": "Addis Ababa", "name_am": "አዲስ አበባ"} in body["cities"]
+    # Drafts are shown outside production (the test environment), refused in production.
+    assert body["legal"] == {"terms_version": "draft-2026-12", "privacy_version": "draft-2026-12"}
+    assert r.headers["cache-control"] == "public, max-age=300"
+
+
+async def test_profile_requires_current_legal_versions(env: AuthEnv) -> None:
+    """FR-AUTH-04: consent counts only for the current published versions."""
+    async with env.client() as c:
+        tokens = await _login(env, c, env.phone())
+        r = await c.post(
+            "/v1/customer/profile",
+            headers=_auth(tokens),
+            json={
+                "full_name": "Abebe Kebede",
+                "accepted_terms_version": "draft-2026-12",
+                "accepted_privacy_version": "2020-01",
+            },
+        )
+    assert (r.status_code, r.json()["code"]) == (409, "LEGAL_VERSION_OUTDATED")
+    assert [e["field"] for e in r.json()["errors"]] == ["accepted_privacy_version"]

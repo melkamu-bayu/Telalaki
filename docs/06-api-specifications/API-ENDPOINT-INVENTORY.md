@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | API-INV |
-| Version | 1.2.5 |
+| Version | 1.2.6 |
 | Date | 2026-12-05 |
 | Owner | Backend/API Architect |
 | Conventions | DOC-10. Auth: **P** public, **C** customer token, **D** driver token, **A:perm** admin with permission, **W** webhook signature. **(I)** = Idempotency-Key required. |
@@ -24,7 +24,7 @@
 | API-011 | POST | /v1/me/phone-change/confirm | C/D | Confirm phone change | FR-AUTH-08 |
 | API-012 | POST | /v1/me/deletion-request/otp, then /v1/me/deletion-request | C/D | Request account deletion: send an SMS code to the account's phone, then confirm with it (TC-CUS-041); revokes all sessions | FR-AUTH-09 |
 | API-013 | POST | /v1/ws/ticket | C/D | One-time WebSocket ticket | FR-SYS-03 |
-| API-014 | GET | /v1/catalog/app-config | P | Min app version, support contacts, feature flags, languages | FR-SYS-14 |
+| API-014 | GET | /v1/catalog/app-config | P | Min app version, support contacts, feature flags, languages, active cities (driver registration) and current Terms/Privacy versions | FR-SYS-14 |
 | API-015 | GET | /v1/catalog/vehicle-categories | C/D | Active vehicle categories with capacity guide, cargo-space and class attributes, required documents/photos | FR-CUS-07, FR-DRV-03 |
 | API-016 | GET | /v1/catalog/cargo-categories | C | Cargo categories with requires-dimensions/photo flags | FR-CUS-05, FR-CUS-06 |
 | API-017 | GET | /v1/catalog/service-areas/check | C | Is point inside service area | FR-CUS-04 |

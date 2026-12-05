@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-13 |
-| Version | 1.2.0 |
+| Version | 1.2.6 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Frontend Web Architect / UI/UX Designer |
@@ -138,6 +138,7 @@ List by status/category/expiring documents; detail with photos gallery, document
 | `payments.primary_provider` | CHAPA | enum (CHAPA, TELEBIRR) |
 | `sms.primary_provider` / `sms.secondary_provider` | AFROMESSAGE / TBD | enum |
 | `support.phone`, `support.hours`, `emergency.numbers` | TBD | — |
+| `legal.terms_version`, `legal.privacy_version` | draft-2026-12 (until counsel approves the texts) | string; `draft…` refused in production |
 | `features.*` (helpers, promos, telebirr_direct, …) | per release | bool |
 Each change: reason required, audit entry, cache invalidation broadcast.
 

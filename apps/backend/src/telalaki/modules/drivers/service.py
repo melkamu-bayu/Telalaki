@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from telalaki.core.errors import AppError
 from telalaki.core.security.jwt import App
-from telalaki.modules.catalog.api import is_active_city
+from telalaki.modules.catalog.api import check_accepted_legal_versions, is_active_city
 from telalaki.modules.drivers.models import Driver
 from telalaki.modules.drivers.schemas import DriverProfileIn, DriverProfileOut
 from telalaki.modules.identity.api import (
@@ -70,9 +70,17 @@ async def create_profile(
     body: DriverProfileIn,
     ip: str | None,
     today: dt.date | None = None,
+    *,
+    production: bool,
 ) -> DriverProfileOut:
     if await session.get(Driver, user_id) is not None:
         raise AppError(409, "PROFILE_ALREADY_EXISTS", "Profile already exists")
+    await check_accepted_legal_versions(
+        session,
+        terms=body.accepted_terms_version,
+        privacy=body.accepted_privacy_version,
+        production=production,
+    )
     today = today or dt.datetime.now(ETHIOPIA_TZ).date()
     if body.date_of_birth > today or age_on(body.date_of_birth, today) < MIN_DRIVER_AGE_YEARS:
         raise _validation(

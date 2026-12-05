@@ -435,7 +435,10 @@ async def test_password_reset_flow(env: AdminEnv) -> None:
 
 async def test_forgot_password_for_unknown_email_looks_the_same(env: AdminEnv) -> None:
     async with env.client() as c:
-        r = await c.post("/v1/admin/auth/password/forgot", json={"email": "ghost@example.test"})
+        r = await c.post(
+            "/v1/admin/auth/password/forgot",
+            json={"email": f"ghost-{uuid.uuid4().hex[:8]}@example.test"},
+        )
     assert r.status_code == 202
     assert env.email.messages == []
 

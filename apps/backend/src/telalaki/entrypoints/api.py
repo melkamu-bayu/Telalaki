@@ -7,6 +7,7 @@ from telalaki.core.config import Settings, get_settings
 from telalaki.entrypoints import schema
 from telalaki.entrypoints.profiles import ModuleProfileDirectory
 from telalaki.modules.admin import api as admin
+from telalaki.modules.catalog import api as catalog
 from telalaki.modules.customers import api as customers
 from telalaki.modules.drivers import api as drivers
 from telalaki.modules.identity import api as identity
@@ -16,6 +17,7 @@ def mount_v1(app: FastAPI) -> None:
     """Customer/driver API under /v1 (DOC-10 §2)."""
     v1 = APIRouter(prefix="/v1")
     v1.include_router(identity.router)
+    v1.include_router(catalog.router)
     v1.include_router(customers.router)
     v1.include_router(drivers.router)
     app.include_router(v1)

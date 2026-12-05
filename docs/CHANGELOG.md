@@ -1,5 +1,12 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.6 — 2026-12-05 — Milestone 2.4 records (DOC-09, DOC-13, API inventory)
+- API-014 (app configuration) also returns the active cities, which the driver registration screen (DS-06) lists, and the current Terms of Service and Privacy Notice versions, which the profile screens send back as consent.
+- New system settings `legal.terms_version` and `legal.privacy_version` (DOC-13 §11). Profile creation accepts only the current versions (`LEGAL_VERSION_OUTDATED` otherwise). Until counsel approves the texts the versions are `draft-…`, which production refuses (`LEGAL_DOCUMENTS_NOT_PUBLISHED`), like placeholder prices (ADR-017).
+- DOC-09 §10 records migrations `0005` (role and permission seed, M2.3) and `0006` (`system_settings`).
+- The driver selfie (DS-06) moves to driver onboarding with the document uploads, which need the files API.
+- Scope and requirements are unchanged.
+
 ## 1.2.5 — 2026-12-05 — Milestone 2.3 records (API inventory)
 - API-202 is two calls: the invited admin first sets a password and receives a TOTP secret, then confirms a code and receives 10 one-time recovery codes.
 - New API-208 (`/auth/mfa/step-up`): the TOTP re-check that DOC-18 §3 requires before highly sensitive actions. In M2.3 it guards inviting, changing and MFA-resetting admins.

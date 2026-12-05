@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-09 |
-| Version | 1.2.4 |
+| Version | 1.2.6 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Database Architect |
@@ -167,6 +167,8 @@ Implementation record (changes to the reference schema are listed here):
 - **Addition:** `admin_recovery_codes` (`id`, `admin_user_id` → admin_users, `code_hash`, `used_at`, `created_at`; unique (`admin_user_id`, `code_hash`)).
 - **Seed (§12) in `0003`:** languages en/am, country ET and the city Addis Ababa (fixed id `01a24767-e9ef-72dd-8284-95d23f8c37f2`, centre 9.0300 N, 38.7400 E, approximate). The remaining §12 seeds come with the catalog and pricing migrations.
 - **Migration `0004` (Milestone 2.2), addition:** `user_consents` (`id`, `user_id` → users, `app` CUSTOMER/DRIVER, `document` TERMS/PRIVACY, `version` 1–32 chars, `accepted_at`, `ip_address`; unique (`user_id`, `app`, `document`, `version`)). `otp_challenges.purpose` gains `ACCOUNT_DELETION`: deletion requests are confirmed with an SMS code (TC-CUS-041).
+- **Migration `0005` (Milestone 2.3), seed:** the seven system roles and 35 permissions of DOC-18 §4 with their grants (`roles.is_system`). The seed is a frozen copy in the migration; a test checks it equals the code catalogue.
+- **Migration `0006` (Milestone 2.4):** `system_settings` as in the reference schema, seeded only with the keys the public app configuration reads (API-014): `app.min_supported_version.customer/driver` (1.0.0), `support.phone` (empty until decided) and two new keys, `legal.terms_version` and `legal.privacy_version` (`draft-2026-12`). Profile creation accepts consent only to the current versions; versions starting with `draft` are refused in production, like placeholder prices (ADR-017).
 - **Audit hash chain:** `row_hash = SHA-256(prev_hash ‖ canonical JSON of the entry)`, with sorted keys and UTC timestamps with microseconds. Appends are serialized with a transaction-scoped advisory lock. `prev_hash` is NULL for the first entry.
 
 ## 11. Backup and recovery

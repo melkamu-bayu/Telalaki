@@ -1,9 +1,33 @@
 {
   "@@locale": "en",
   "appTitle": "Telalaki",
-  "@appTitle": { "description": "Application name shown in the app bar and task switcher." },
+  "@appTitle": {
+    "description": "Application name shown in the app bar and task switcher."
+  },
   "homeHeading": "Send goods with the right vehicle",
-  "@homeHeading": { "description": "Main heading on the home screen." },
+  "@homeHeading": {
+    "description": "Main heading on the home screen."
+  },
   "foundationNotice": "This is an early development build. Booking is not available yet.",
-  "@foundationNotice": { "description": "Shown while the app is a development skeleton." }
+  "@foundationNotice": {
+    "description": "Shown while the app is a development skeleton."
+  },
+  "homeGreeting": "Hello, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTitle": "Your details",
+  "fullNameLabel": "Full name",
+  "fullNameInvalid": "Enter 2–100 letters in Amharic or English.",
+  "emailLabel": "Email (optional)",
+  "emailInvalid": "Enter a valid email address.",
+  "emailInUse": "This email is already used by another account.",
+  "termsAgree": "I agree to the Terms of Service and Privacy Notice.",
+  "legalNotPublished": "Registration opens once the Terms of Service and Privacy Notice are published.",
+  "legalUpdated": "The Terms of Service or Privacy Notice changed. Please accept the current version.",
+  "startButton": "Start"
 }

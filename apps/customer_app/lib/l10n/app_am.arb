@@ -1,4 +1,17 @@
 {
   "@@locale": "am",
-  "appTitle": "ተላላኪ"
+  "appTitle": "ተላላኪ",
+  "homeHeading": "ዕቃዎን በትክክለኛው ተሽከርካሪ ይላኩ",
+  "foundationNotice": "ይህ የመጀመሪያ የሙከራ ስሪት ነው። ማዘዝ ገና አይቻልም።",
+  "homeGreeting": "ሰላም፣ {name}",
+  "profileTitle": "የእርስዎ መረጃ",
+  "fullNameLabel": "ሙሉ ስም",
+  "fullNameInvalid": "ከ2 እስከ 100 ፊደላት በአማርኛ ወይም በእንግሊዝኛ ያስገቡ።",
+  "emailLabel": "ኢሜይል (አማራጭ)",
+  "emailInvalid": "ትክክለኛ የኢሜይል አድራሻ ያስገቡ።",
+  "emailInUse": "ይህ ኢሜይል በሌላ መለያ ጥቅም ላይ ውሏል።",
+  "termsAgree": "በአገልግሎት ውሉ እና በግላዊነት ማስታወቂያው እስማማለሁ።",
+  "legalNotPublished": "የአገልግሎት ውሉ እና የግላዊነት ማስታወቂያው ሲታተሙ ምዝገባ ይጀምራል።",
+  "legalUpdated": "የአገልግሎት ውሉ ወይም የግላዊነት ማስታወቂያው ተቀይሯል። እባክዎ የአሁኑን ስሪት ይቀበሉ።",
+  "startButton": "ጀምር"
 }
