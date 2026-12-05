@@ -1,4 +1,4 @@
-"""Public catalog responses (API-014)."""
+"""Catalog responses (API-014, API-016, API-017, API-029)."""
 
 import uuid
 
@@ -30,3 +30,50 @@ class AppConfigOut(BaseModel):
     cities: list[CityOut]  # active cities (driver registration, DS-06)
     legal: LegalOut
     features: dict[str, bool]  # clients must ignore unknown flags
+
+
+class CargoCategoryOut(BaseModel):
+    code: str
+    name_en: str
+    name_am: str
+    description_en: str | None
+    description_am: str | None
+    suggests_helpers: bool
+    requires_dimensions: bool  # items need length, width and height (fit rule F4)
+    requires_photo: bool  # the booking needs at least one photo (FR-CUS-06)
+    is_prohibited: bool  # shown as "not allowed", never bookable
+
+
+class CargoCategoriesOut(BaseModel):
+    items: list[CargoCategoryOut]
+
+
+class SizePresetOut(BaseModel):
+    code: str
+    length_cm: int
+    width_cm: int
+    height_cm: int
+    max_weight_g: int
+
+
+class ServiceTypeOut(BaseModel):
+    code: str
+    name_en: str
+    name_am: str
+    description_en: str | None
+    description_am: str | None
+    default_cargo_categories: list[str]
+    size_presets: list[SizePresetOut]
+    offers_helpers: bool
+    has_loading_step: bool
+
+
+class ServiceTypesOut(BaseModel):
+    city_id: uuid.UUID
+    items: list[ServiceTypeOut]
+
+
+class ServiceAreaCheckOut(BaseModel):
+    inside: bool
+    city_id: uuid.UUID | None
+    service_area_id: uuid.UUID | None

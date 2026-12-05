@@ -10,6 +10,7 @@ from telalaki.modules.admin import api as admin
 from telalaki.modules.catalog import api as catalog
 from telalaki.modules.customers import api as customers
 from telalaki.modules.drivers import api as drivers
+from telalaki.modules.fleet import api as fleet
 from telalaki.modules.identity import api as identity
 
 
@@ -18,6 +19,7 @@ def mount_v1(app: FastAPI) -> None:
     v1 = APIRouter(prefix="/v1")
     v1.include_router(identity.router)
     v1.include_router(catalog.router)
+    v1.include_router(fleet.router)
     v1.include_router(customers.router)
     v1.include_router(drivers.router)
     app.include_router(v1)

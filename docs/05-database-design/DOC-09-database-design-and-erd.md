@@ -169,6 +169,13 @@ Implementation record (changes to the reference schema are listed here):
 - **Migration `0004` (Milestone 2.2), addition:** `user_consents` (`id`, `user_id` → users, `app` CUSTOMER/DRIVER, `document` TERMS/PRIVACY, `version` 1–32 chars, `accepted_at`, `ip_address`; unique (`user_id`, `app`, `document`, `version`)). `otp_challenges.purpose` gains `ACCOUNT_DELETION`: deletion requests are confirmed with an SMS code (TC-CUS-041).
 - **Migration `0005` (Milestone 2.3), seed:** the seven system roles and 35 permissions of DOC-18 §4 with their grants (`roles.is_system`). The seed is a frozen copy in the migration; a test checks it equals the code catalogue.
 - **Migration `0006` (Milestone 2.4):** `system_settings` as in the reference schema, seeded only with the keys the public app configuration reads (API-014): `app.min_supported_version.customer/driver` (1.0.0), `support.phone` (empty until decided) and two new keys, `legal.terms_version` and `legal.privacy_version` (`draft-2026-12`). Profile creation accepts consent only to the current versions; versions starting with `draft` are refused in production, like placeholder prices (ADR-017).
+- **Migration `0007` (Milestone 3.1):** `service_areas`, `cargo_categories`, `service_types`, `city_service_types`, `vehicle_categories`, `city_vehicle_categories` and `vehicle_category_cargo_rules` as in the reference schema, seeded per §12 (all values **[PLACEHOLDER — NOT FOR PRODUCTION]**):
+  - vehicle categories with the documents and photos of DOC-15 §2; required licence classes stay empty until Q-02;
+  - the default fit matrix of DOC-15 §6.1, stored as one row per vehicle category × cargo category (prohibited categories never allowed);
+  - eight service types, all active in Addis Ababa, with default cargo categories and size presets (CR-001 §4 and §6). The preset dimensions live in the catalog code, not in a table;
+  - draft Amharic names for cargo categories and service types, written by the engineering team for translator review (ACT-04).
+  - **Environment-dependent seed:** MOTORCYCLE, SEDAN and SUV_WAGON are active in Addis Ababa only when the migration runs outside production (legal gates Q-17/Q-18). An approximate Addis Ababa service area is seeded only outside production; production gets its boundary from the admin portal (AS-18), so until then the service-area check answers "outside" everywhere.
+  - Not yet seeded: `fit.volume_fill_factor` and the free waiting minutes, which come with pricing (M4).
 - **Audit hash chain:** `row_hash = SHA-256(prev_hash ‖ canonical JSON of the entry)`, with sorted keys and UTC timestamps with microseconds. Appends are serialized with a transaction-scoped advisory lock. `prev_hash` is NULL for the first entry.
 
 ## 11. Backup and recovery

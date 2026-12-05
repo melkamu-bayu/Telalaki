@@ -25,9 +25,9 @@
 | API-012 | POST | /v1/me/deletion-request/otp, then /v1/me/deletion-request | C/D | Request account deletion: send an SMS code to the account's phone, then confirm with it (TC-CUS-041); revokes all sessions | FR-AUTH-09 |
 | API-013 | POST | /v1/ws/ticket | C/D | One-time WebSocket ticket | FR-SYS-03 |
 | API-014 | GET | /v1/catalog/app-config | P | Min app version, support contacts, feature flags, languages, active cities (driver registration) and current Terms/Privacy versions | FR-SYS-14 |
-| API-015 | GET | /v1/catalog/vehicle-categories | C/D | Active vehicle categories with capacity guide, cargo-space and class attributes, required documents/photos | FR-CUS-07, FR-DRV-03 |
+| API-015 | GET | /v1/catalog/vehicle-categories | C/D | Active vehicle categories of a city (`?city_id=`) with capacity guide, cargo-space and class attributes, required documents/photos and allowed cargo categories | FR-CUS-07, FR-DRV-03 |
 | API-016 | GET | /v1/catalog/cargo-categories | C | Cargo categories with requires-dimensions/photo flags | FR-CUS-05, FR-CUS-06 |
-| API-017 | GET | /v1/catalog/service-areas/check | C | Is point inside service area | FR-CUS-04 |
+| API-017 | GET | /v1/catalog/service-areas/check | C | Is point (`?lat=&lng=`) inside an active service area; returns `inside`, `city_id`, `service_area_id`; the point is not stored | FR-CUS-04 |
 | API-018 | GET | /v1/maps/places/autocomplete | C | Places autocomplete proxy (session token) | FR-CUS-03 |
 | API-019 | GET | /v1/maps/places/{place_id} | C | Place details (lat/lng) | FR-CUS-03 |
 | API-020 | GET | /v1/maps/reverse-geocode | C/D | Address text for pin | FR-CUS-03 |
@@ -39,7 +39,7 @@
 | API-026 | POST | /v1/notifications/read-all | C/D | Mark all read | FR-CUS-28 |
 | API-027 | GET | /healthz, /readyz | internal | Liveness/readiness | NFR-AVL |
 | API-028 | POST | /v1/analytics/events | C/D | Batched client analytics events | FR-SYS-13 |
-| API-029 | GET | /v1/catalog/service-types | C | Active service types for the city with defaults and size presets | FR-CUS-31, FR-CUS-32 |
+| API-029 | GET | /v1/catalog/service-types | C | Active service types for the city (`?city_id=`) with defaults and size presets | FR-CUS-31, FR-CUS-32 |
 
 ## 2. Customer
 | ID | Method | Path | Auth | Purpose | FR |

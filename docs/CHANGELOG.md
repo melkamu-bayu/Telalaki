@@ -1,5 +1,11 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.8 — 2026-12-05 — Milestone 3.1 records (DOC-09, API inventory)
+- DOC-09 §10 records migration `0007`: the catalog tables, vehicle categories and the fit matrix with their placeholder seed. Two seed items depend on the environment: the legally gated categories (Q-17/Q-18) and an approximate development-only service area. Production gets neither.
+- API inventory: API-015 and API-029 take `city_id`; API-017 describes its response. API-015 also returns the allowed cargo categories (fit rule F1).
+- Draft Amharic names for cargo categories and service types await translator review (ACT-04).
+- Scope and requirements are unchanged.
+
 ## 1.2.7 — 2026-12-05 — Milestone 2.5 records (CHANGELOG only)
 - Admin web sign-in (AS-01…03) follows DOC-07 §5.3 and DOC-18 §5 as written: BFF route handlers, session in an `HttpOnly`/`Secure`/`SameSite=Strict` cookie, custom header plus Origin check, nonce-based CSP.
 - Implementation note: the admin portal turns off Next.js Cache Components and partial prefetching, because a nonce-based CSP cannot apply to a prerendered page shell. Admin pages are rendered per request behind a session check in any case.
