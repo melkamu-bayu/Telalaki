@@ -9,20 +9,22 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH=/opt/venv/bin:$PATH
 WORKDIR /app
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
+# uv sync steps mount a BuildKit cache at /root/.cache/uv: rebuilds reuse downloaded packages,
+# and the cache never becomes part of an image (UV_LINK_MODE=copy).
 
 # ---- dependencies + project (no dev tools) ----
 FROM base AS builder
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
 COPY src ./src
-RUN uv sync --frozen --no-dev --no-editable
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-editable
 
 # ---- local development: dev tools, editable source mounted at /app/src, auto-reload ----
 FROM base AS dev
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project
 COPY src ./src
-RUN uv sync --frozen
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen
 COPY alembic.ini ./
 COPY migrations ./migrations
 CMD ["uvicorn", "telalaki.entrypoints.api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/src"]
