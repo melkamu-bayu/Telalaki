@@ -1,5 +1,32 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.0 — 2026-12-05 — Multi-vehicle goods marketplace (CR-001)
+Implements change request [CR-001](change-requests/CR-001-multi-vehicle-goods-marketplace.md), approved by the Project Owner on 2026-12-05.
+
+### Scope
+- Telalaki is repositioned as an on-demand, **multi-vehicle goods delivery and transportation marketplace** for individuals and businesses, for goods from a single document to furniture. It is explicitly not passenger ride-hailing (D-13).
+- Eight configurable **service types** and a **multi-item goods model** with size presets; weight stored in grams (D-14).
+- **Goods-to-vehicle fit rules F1–F7**, checked at quote time and at offer time against the driver's own vehicle (D-15, ADR-016).
+- Vehicle classes from motorcycle to medium truck. Pilot categories: motorcycle, sedan, SUV/wagon, cargo three-wheeler and pickup; trucks built but inactive; large trucks reserved (D-17).
+- Loading helpers move into the MVP for furniture, appliance and household-item jobs (D-17).
+- Merchant phasing: order reference at MVP, merchant accounts R1.2, merchant API R2 (D-18, ADR-018).
+
+### Pricing
+- Extended fare formula: weight and size surcharges, service-type adjustment, handling fees, floor-carry fee and an approved-fee catalogue (DOC-16).
+- New label **[PLACEHOLDER — NOT FOR PRODUCTION]**. All fare, fee and waiting values are placeholders; the system blocks placeholder prices in production (D-16, ADR-017). Commission 15 % and service fee 0 remain approved.
+
+### Corrections found in the Phase 0 development audit
+- Delivery code stored encrypted (for display to the customer) as well as hashed (for verification).
+- Public tracking link lifetime aligned: valid until 1 h after the trip ends.
+- Rating windows clarified: displayed average over the last 100 rated trips; performance thresholds over the last 50.
+- Payment-method switching aligned with DOC-16 §8.
+
+### Register
+- New assumptions A-19…A-21, decisions D-13…D-18, questions Q-17…Q-20, actions ACT-07…ACT-08. The fare part of Q-03 is reopened as Q-19.
+
+### Documents updated
+All documents are version 1.2.0. Content changes in: README files, REG-01, GLOSSARY, INDEX, DOC-01…DOC-25, DOC-27, DOC-28, `schema.sql` (72 tables, was 65), the API inventory (API-029, API-269, API-298, API-299 added), the test plans (TC-CUS-046…052, TC-DRV-046…049, TC-ADM-047…051, TC-MCH-006, TC-FIT-001…010, TC-PRC-005…007, TC-DB-008, TC-E2E-005/006), the ER diagram, the new ADR-016…018 and the regenerated RTM (120 FRs, no gaps). Version-only change: DOC-26.
+
 ## 1.1.0 — 2026-12-05 — Approved development baseline
 Approved by the Project Sponsor, who delegated the remaining decisions to the documentation team, to be made according to recognised standards.
 

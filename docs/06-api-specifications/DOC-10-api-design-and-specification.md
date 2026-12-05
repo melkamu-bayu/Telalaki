@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-10 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Backend/API Architect |
@@ -78,11 +78,11 @@ A customer token cannot call driver endpoints and vice-versa (`app` claim enforc
 | 401 | `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `OTP_INVALID`, `OTP_EXPIRED` |
 | 403 | `FORBIDDEN`, `ACCOUNT_SUSPENDED`, `DRIVER_NOT_ELIGIBLE` |
 | 404 | `NOT_FOUND` |
-| 409 | `QUOTE_EXPIRED`, `ACTIVE_TRIP_EXISTS`, `UNPAID_TRIP_EXISTS`, `OFFER_NO_LONGER_AVAILABLE`, `INVALID_STATE_TRANSITION`, `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED` |
-| 422 | `VALIDATION_ERROR`, `OUTSIDE_SERVICE_AREA`, `CAPACITY_EXCEEDED`, `PROMO_INVALID`, `DELIVERY_CODE_INVALID`, `GEOFENCE_VIOLATION` |
+| 409 | `PRICING_NOT_APPROVED` (publishing a placeholder rule set in production), `QUOTE_EXPIRED`, `ACTIVE_TRIP_EXISTS`, `UNPAID_TRIP_EXISTS`, `OFFER_NO_LONGER_AVAILABLE`, `INVALID_STATE_TRANSITION`, `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED` |
+| 422 | `VALIDATION_ERROR`, `OUTSIDE_SERVICE_AREA`, `SERVICE_TYPE_NOT_AVAILABLE`, `NO_SUITABLE_VEHICLE` (no active category passes the fit rules), `PHOTO_REQUIRED`, `PROMO_INVALID`, `DELIVERY_CODE_INVALID`, `GEOFENCE_VIOLATION` |
 | 426 | `APP_VERSION_UNSUPPORTED` |
 | 429 | `RATE_LIMITED` (+ `Retry-After`) |
-| 502/503/504 | `PROVIDER_UNAVAILABLE`, `SERVICE_UNAVAILABLE` |
+| 502/503/504 | `PROVIDER_UNAVAILABLE`, `SERVICE_UNAVAILABLE`, `PRICING_NOT_APPROVED` (503: production city has only placeholder prices, DOC-16 §17) |
 Stack traces are never returned.
 
 ## 7. Pagination, filtering, sorting
@@ -127,27 +127,41 @@ POST /v1/quotes
 {
   "pickup":  { "lat": 9.0108, "lng": 38.7613, "address_text": "Merkato, …", "landmark_note": "near Anwar mosque", "google_place_id": "…" },
   "dropoff": { "lat": 8.9806, "lng": 38.7578, "address_text": "Saris", "landmark_note": null },
-  "vehicle_category_ids": null,            // null = quote all suitable categories
-  "cargo": { "category_id": "…", "weight_kg": 1200, "quantity": 30, "length_cm": 120, "width_cm": 80, "height_cm": 60 },
+  "service_type": "FURNITURE",
+  "vehicle_category_ids": null,            // null = evaluate all active categories
+  "items": [
+    { "cargo_category_id": "…", "description": "3-seat sofa", "quantity": 1, "weight_per_piece_g": 60000,
+      "length_cm": 180, "width_cm": 85, "height_cm": 80, "two_person_lift": true },
+    { "cargo_category_id": "…", "description": "Refrigerator", "quantity": 1, "weight_per_piece_g": 70000,
+      "length_cm": 70, "width_cm": 70, "height_cm": 170, "keep_upright": true, "two_person_lift": true }
+  ],                                       // small goods may send "size_preset": "ENVELOPE" instead of dimensions
   "helpers_count": 2,
+  "floors": { "pickup": 0, "dropoff": 3 },
   "promo_code": "FIRST50"
 }
 → 200 {
   "route": { "distance_m": 9450, "duration_s": 1820, "polyline": "…" },
   "options": [
-    { "quote_id": "…", "vehicle_category": { "id": "…", "code": "LIGHT_TRUCK", "name": "Light truck" },
+    { "quote_id": "…", "vehicle_category": { "id": "…", "code": "PICKUP", "name": "Pickup" },
       "suitable": true, "recommended": true,
       "breakdown": [
-        { "code": "BASE_FARE", "label": "Base fare", "amount": { "amount": 40000, "currency": "ETB" } },
+        { "code": "BASE_FARE", "label": "Base fare", "amount": { "amount": 30000, "currency": "ETB" } },
         { "code": "DISTANCE", "label": "Distance (9.5 km)", "amount": {…} },
-        { "code": "CARGO_SURCHARGE", "label": "Construction materials +10%", "amount": {…} },
+        { "code": "SIZE_SURCHARGE", "label": "2 large items", "amount": {…} },
+        { "code": "CARGO_SURCHARGE", "label": "Furniture +5%", "amount": {…} },
+        { "code": "HANDLING", "label": "Keep upright", "amount": {…} },
         { "code": "HELPERS", "label": "2 helpers", "amount": {…} },
-        { "code": "PROMO", "label": "FIRST50", "amount": { "amount": -5000, "currency": "ETB" } }
+        { "code": "FLOOR_CARRY", "label": "3 floors without lift", "amount": {…} },
+        { "code": "PROMO", "label": "FIRST50", "amount": { "amount": -5000, "currency": "ETB" } },
+        { "code": "ROUNDING", "label": "Rounding", "amount": { "amount": -29, "currency": "ETB" } }
       ],
-      "total": { "amount": 128000, "currency": "ETB" },
+      "total": { "amount": 126200, "currency": "ETB" },
       "pickup_eta_s": 540, "expires_at": "2026-12-05T10:02:00Z" },
-    { "vehicle_category": { "code": "PICKUP" }, "suitable": false, "unsuitable_reason": "CAPACITY_EXCEEDED" }
-  ]
+    { "vehicle_category": { "code": "MOTORCYCLE" }, "suitable": false, "unsuitable_reasons": ["CATEGORY_NOT_ALLOWED"] },
+    { "vehicle_category": { "code": "CARGO_THREE_WHEELER" }, "suitable": false, "unsuitable_reasons": ["ITEM_TOO_LARGE"],
+      "unsuitable_detail": [ { "item_index": 1, "rule": "F4" } ] }
+  ],
+  "pricing_status": "PLACEHOLDER"            // PLACEHOLDER (non-production only) | APPROVED
 }
 ```
 
@@ -157,8 +171,10 @@ POST /v1/trips
 Idempotency-Key: 6f1c…
 { "quote_id": "…", "payment_method": "DIGITAL",
   "receiver": { "name": "Mulu", "phone": "+251922000111" },
-  "cargo": { "description": "30 bags of cement", "is_fragile": false, "keep_upright": false, "keep_dry": true,
-             "photo_file_ids": ["…"], "prohibited_goods_declared": true } }
+  "customer_order_reference": "SO-10482",          // optional (FR-CUS-33)
+  "cargo": { "description": "Living-room furniture", "photo_file_ids": ["…"],
+             "declared_value": null, "prohibited_goods_declared": true } }
+// Items, helpers and floors are taken from the quote; they cannot change after quoting.
 → 201 Trip
 ```
 
@@ -169,10 +185,16 @@ Idempotency-Key: 6f1c…
   "status_timeline": [ { "status": "SEARCHING", "at": "…" }, { "status": "DRIVER_ASSIGNED", "at": "…" } ],
   "pickup": { "lat": 9.0108, "lng": 38.7613, "address_text": "…", "landmark_note": "…" },
   "dropoff": { … },
-  "cargo": { "category": { "code": "CONSTRUCTION_MATERIALS", "name": "…" }, "description": "…", "weight_kg": 1200, "quantity": 30, "photos": [ { "url": "https://…signed", "stage": "BOOKING" } ] },
-  "vehicle_category": { "code": "LIGHT_TRUCK", "name": "…" },
+  "service_type": { "code": "FURNITURE", "name": "…" },
+  "customer_order_reference": "SO-10482",
+  "cargo": { "description": "…", "total_weight_g": 130000, "total_pieces": 2,
+             "items": [ { "line_no": 1, "category": { "code": "FURNITURE", "name": "…" }, "description": "3-seat sofa", "quantity": 1,
+                          "weight_per_piece_g": 60000, "dimensions_cm": [180, 85, 80], "two_person_lift": true } ],
+             "photos": [ { "url": "https://…signed", "stage": "BOOKING" } ] },
+  "helpers_count": 2,
+  "vehicle_category": { "code": "PICKUP", "name": "…" },
   "driver": { "id": "…", "first_name": "Abebe", "photo_url": "…", "rating": 4.8, "phone": "+2519…" },
-  "vehicle": { "make": "Isuzu", "model": "NPR", "colour": "White", "plate": "AA 3-B12345" },
+  "vehicle": { "make": "Toyota", "model": "Hilux", "colour": "White", "plate": "AA 3-B12345" },
   "receiver": { "name": "Mulu", "phone": "+251922000111" },
   "payment": { "method": "DIGITAL", "status": "NOT_DUE", "quoted_total": {…}, "final_total": null },
   "eta": { "to_pickup_s": 420 },
@@ -221,7 +243,7 @@ GET  /v1/payments/{payment_id}        → { "status": "SUCCEEDED", … }   // se
 |---|---|---|---|
 | C→S | `subscribe` | customer/admin | `{ "topic": "trip:{id}" }` or admin `{ "topic": "ops:city:{id}" }` (authorisation checked) |
 | C→S | `location.update` | driver | `{ "lat","lng","accuracy_m","speed_mps","heading_deg","recorded_at","is_mock","trip_id" }` (also accepts arrays up to 20) |
-| S→C | `offer.new` | driver | offer object (pickup area, distances, cargo summary, earning, `expires_at`) |
+| S→C | `offer.new` | driver | offer object (pickup area, distances, service type, item summary — pieces, total weight, largest item, heaviest piece, handling flags — helpers, order reference, `is_category_upgrade`, earning, `expires_at`) |
 | S→C | `offer.revoked` | driver | `{ "offer_id", "reason": "TAKEN\|CANCELLED\|EXPIRED" }` |
 | S→C | `trip.status` | customer/driver/admin | `{ "trip_id","status","at","allowed_actions" }` |
 | S→C | `trip.location` | customer/admin/public | `{ "trip_id","lat","lng","heading_deg","eta_s","recorded_at" }` (throttled to 1 msg / 3 s per subscriber) |

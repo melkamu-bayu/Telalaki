@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-12 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Mobile Application Architect / UI/UX Designer |
@@ -41,7 +41,7 @@
 | DS-11 | Review & submit | FR-DRV-04 |
 | DS-12 | Application status (pending / changes requested / rejected) | FR-DRV-04 |
 | DS-13 | Home (map, online toggle, today summary, eligibility blockers) | FR-DRV-05/06 |
-| DS-14 | Job offer (full screen) | FR-DRV-07/08 |
+| DS-14 | Job offer (full screen) | FR-DRV-07/08, FR-SYS-16 |
 | DS-15 | Trip — to pickup | FR-DRV-09, FR-DRV-16 |
 | DS-16 | Trip — at pickup / loading (waiting timer, cargo check, photos) | FR-DRV-10/13 |
 | DS-17 | Trip — in transit | FR-DRV-10 |
@@ -68,10 +68,10 @@ Fields: full name (as on ID), date of birth (date picker; age ≥ 21 [BASELINE])
 For each document: type selector, capture front/back with document frame overlay and glare/blur check (Laplacian variance threshold on device; warn if blurry), document number, expiry date (licence), licence class (select). Upload progress per file; resumable.
 
 ### DS-08 Vehicle details
-Category (cards with capacity guidance), make (list + other), model, year, colour (list), plate: region (list), code, number; capacity kg; cargo area L/W/H (optional); owner is me? (if no: owner name + authorisation letter in DS-09).
+Category (cards with illustration and capacity guidance: motorcycle, car, SUV/station wagon, cargo three-wheeler, pickup; trucks when active), make (list + other), model, year, colour (list), plate: region (list), code, number; load capacity kg; **measured cargo space L/W/H cm (mandatory)** with a class-specific measuring guide (carrier box inside; trunk with rear seat as used for deliveries; cabin with seats folded; bed length × width and safe load height); weather protection (closed box / cover); owner is me? (if no: owner name + authorisation letter in DS-09). Values above the category maximum are rejected with an explanation. **Telalaki jobs are goods only — never passengers** (shown in the driver terms).
 
 ### DS-09 Vehicle documents & photos
-Libre, insurance (expiry required), inspection certificate (expiry required), owner authorisation (conditional); photos FRONT, BACK, LEFT, RIGHT, CARGO_AREA with silhouette guides; plate must be visible in FRONT/BACK (verification officer checks).
+Documents and photos **required for the vehicle class** (from API-015, DOC-15 §2): e.g. libre, insurance (expiry required), inspection certificate (expiry required), owner authorisation (conditional). Photos with silhouette guides: FRONT and BACK always (plate visible); LEFT, RIGHT for cars, three-wheelers, pickups and trucks; CARGO_AREA (three-wheeler, pickup, trucks), TRUNK and INTERIOR_SEATS_FOLDED (car, SUV/wagon) or CARRIER_BOX (motorcycle). The verification officer checks the photos against the measured cargo space.
 
 ### DS-11 Review & submit
 Checklist with ✓/✗ per item; consent checkboxes: driver terms, privacy notice, **commission & payment terms** (plain-language summary showing commission %); Submit.
@@ -85,13 +85,13 @@ States: PENDING_REVIEW ("We review within 48 hours"), CHANGES_REQUESTED (list re
 - While online: persistent Android notification "Telalaki Driver — online"; connection indicator (green WS / amber push-only / red offline).
 
 ### DS-14 Job offer
-Full-screen, high-priority alert sound + vibration, shown over lock screen (full-screen intent permission where granted). Content: **net earning** (large), pickup distance & ETA, trip distance, pickup area → drop-off area (no exact address before accept), cargo category, weight, quantity, helpers, photos (thumbnails), payment method (cash/digital), countdown ring 20 s. Buttons: **Accept** (large, green), Decline (secondary, optional reason). If another driver took it: "Offer no longer available".
+Full-screen, high-priority alert sound + vibration, shown over lock screen (full-screen intent permission where granted). Content: **net earning** (large), pickup distance & ETA, trip distance, pickup area → drop-off area (no exact address before accept), **service type**, item summary (pieces, total weight, largest item L×W×H, heaviest piece, handling icons: fragile/upright/keep dry/two-person lift), helpers, photos (thumbnails), order reference (if any), payment method (cash/digital), "Larger vehicle — booked price" badge for a category upgrade, countdown ring 20 s. Offers are only sent for goods that fit the driver's registered vehicle. Buttons: **Accept** (large, green), Decline (secondary, optional reason). If another driver took it: "Offer no longer available".
 
 ### DS-15 To pickup
 Map with route; customer first name, call button; pickup address + landmark note; "Navigate" → Google Maps deep link (`google.navigation:q=lat,lng`); "I've arrived" (enabled within 300 m; otherwise "Arrived (GPS issue)" requires reason). Cancel (reasons: VEHICLE_BREAKDOWN, EMERGENCY, CUSTOMER_REQUESTED, OTHER) with warning about performance impact.
 
 ### DS-16 At pickup / loading
-Waiting timer (free time remaining, then accruing charge); cargo declaration card with photos for checking; buttons: "Start loading", "Picked up" (requires ≥ 1 photo, up to 5); "Cargo doesn't match" (proceed & report / cancel with reason); "Customer not here" (enabled after 15 min with call-attempt log via call button → no-show).
+Waiting timer (free time remaining, then accruing charge); **item checklist** (each line with quantity, size, weight and handling icons) and photos for checking; for service types without a loading step (e.g. Express) a single "Picked up" action records both events; buttons: "Start loading", "Picked up" (requires ≥ 1 photo, up to 5); "Cargo doesn't match" (proceed & report / cancel with reason); "Customer not here" (enabled after 15 min with call-attempt log via call button → no-show).
 
 ### DS-17 In transit
 Navigate to drop-off; receiver name + call; "I've arrived" (geofence); "Can't deliver" → DS-21; SOS button.

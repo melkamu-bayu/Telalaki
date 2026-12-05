@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | API-INV |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Owner | Backend/API Architect |
 | Conventions | DOC-10. Auth: **P** public, **C** customer token, **D** driver token, **A:perm** admin with permission, **W** webhook signature. **(I)** = Idempotency-Key required. |
@@ -25,8 +25,8 @@
 | API-012 | POST | /v1/me/deletion-request | C/D | Request account deletion | FR-AUTH-09 |
 | API-013 | POST | /v1/ws/ticket | C/D | One-time WebSocket ticket | FR-SYS-03 |
 | API-014 | GET | /v1/catalog/app-config | P | Min app version, support contacts, feature flags, languages | FR-SYS-14 |
-| API-015 | GET | /v1/catalog/vehicle-categories | C/D | Vehicle categories | FR-CUS-07 |
-| API-016 | GET | /v1/catalog/cargo-categories | C | Cargo categories | FR-CUS-05 |
+| API-015 | GET | /v1/catalog/vehicle-categories | C/D | Active vehicle categories with capacity guide, cargo-space and class attributes, required documents/photos | FR-CUS-07, FR-DRV-03 |
+| API-016 | GET | /v1/catalog/cargo-categories | C | Cargo categories with requires-dimensions/photo flags | FR-CUS-05, FR-CUS-06 |
 | API-017 | GET | /v1/catalog/service-areas/check | C | Is point inside service area | FR-CUS-04 |
 | API-018 | GET | /v1/maps/places/autocomplete | C | Places autocomplete proxy (session token) | FR-CUS-03 |
 | API-019 | GET | /v1/maps/places/{place_id} | C | Place details (lat/lng) | FR-CUS-03 |
@@ -39,6 +39,7 @@
 | API-026 | POST | /v1/notifications/read-all | C/D | Mark all read | FR-CUS-28 |
 | API-027 | GET | /healthz, /readyz | internal | Liveness/readiness | NFR-AVL |
 | API-028 | POST | /v1/analytics/events | C/D | Batched client analytics events | FR-SYS-13 |
+| API-029 | GET | /v1/catalog/service-types | C | Active service types for the city with defaults and size presets | FR-CUS-31, FR-CUS-32 |
 
 ## 2. Customer
 | ID | Method | Path | Auth | Purpose | FR |
@@ -50,10 +51,10 @@
 | API-034 | POST | /v1/customer/saved-places | C | Create | FR-CUS-02 |
 | API-035 | PATCH | /v1/customer/saved-places/{id} | C | Update | FR-CUS-02 |
 | API-036 | DELETE | /v1/customer/saved-places/{id} | C | Delete | FR-CUS-02 |
-| API-037 | POST | /v1/quotes | C | Price quote(s) incl. helpers | FR-CUS-07/08/10/12, FR-SYS-02 |
+| API-037 | POST | /v1/quotes | C | Quote per active category: fit result with reason codes, price breakdown (items, helpers, floors, fees) | FR-CUS-07/08/10/12, FR-CUS-31/32, FR-SYS-02, FR-SYS-16, FR-SYS-17 |
 | API-038 | POST | /v1/promotions/validate | C | Validate promo code | FR-CUS-12 |
-| API-039 | POST | /v1/trips | C (I) | Create booking (receiver, payment method) | FR-CUS-09/11/13/14, FR-SYS-01 |
-| API-040 | GET | /v1/trips | C | Booking history (filters) | FR-CUS-24 |
+| API-039 | POST | /v1/trips | C (I) | Create booking (receiver, payment method, order reference, booking photos) | FR-CUS-09/11/13/14, FR-CUS-33, FR-SYS-01 |
+| API-040 | GET | /v1/trips | C | Booking history (filters incl. order reference) | FR-CUS-24, FR-CUS-33 |
 | API-041 | GET | /v1/trips/{id} | C | Trip detail incl. allowed_actions, driver phone | FR-CUS-16/17/20 |
 | API-042 | GET | /v1/trips/{id}/cancellation-preview | C | Fee that would apply | FR-CUS-19 |
 | API-043 | POST | /v1/trips/{id}/cancel | C (I) | Cancel booking | FR-CUS-15/19 |
@@ -80,14 +81,14 @@
 | API-064 | GET | /v1/driver/documents | D | List documents | FR-DRV-02 |
 | API-065 | POST | /v1/driver/documents | D | Add/replace document | FR-DRV-02/21 |
 | API-066 | GET | /v1/driver/vehicles | D | List vehicles | FR-DRV-03 |
-| API-067 | POST | /v1/driver/vehicles | D | Register vehicle | FR-DRV-03 |
+| API-067 | POST | /v1/driver/vehicles | D | Register vehicle incl. measured cargo space and weather cover | FR-DRV-03 |
 | API-068 | PATCH | /v1/driver/vehicles/{id} | D | Update vehicle (may trigger re-approval) | FR-DRV-23 |
 | API-069 | POST | /v1/driver/vehicles/{id}/documents | D | Vehicle document | FR-DRV-03 |
 | API-070 | PUT | /v1/driver/vehicles/{id}/photos/{angle} | D | Vehicle photo | FR-DRV-03 |
 | API-071 | POST | /v1/driver/application/submit | D | Submit for review | FR-DRV-04 |
 | API-072 | POST | /v1/driver/availability | D | Go online/offline (eligibility check) | FR-DRV-05/06 |
 | API-073 | POST | /v1/driver/locations | D | Batch location upload (fallback) | FR-DRV-06 |
-| API-074 | GET | /v1/driver/offers/current | D | Current pending offer (recovery after reconnect) | FR-DRV-07 |
+| API-074 | GET | /v1/driver/offers/current | D | Current pending offer with item summary (recovery after reconnect) | FR-DRV-07, FR-SYS-16 |
 | API-075 | POST | /v1/driver/offers/{id}/accept | D (I) | Accept offer | FR-DRV-08 |
 | API-076 | POST | /v1/driver/offers/{id}/decline | D | Decline offer | FR-DRV-08 |
 | API-077 | GET | /v1/driver/trips/active | D | Active trip | FR-DRV-09 |
@@ -148,22 +149,23 @@
 | API-242 | POST | /vehicles/{id}/review | vehicles.verify | Approve/reject vehicle | FR-ADM-VEH-01 |
 | API-243 | POST | /vehicles/{id}/documents/{doc_id}/review | vehicles.verify | Review vehicle doc | FR-ADM-VEH-01 |
 | API-244 | POST | /vehicles/{id}/suspend | vehicles.verify | Suspend vehicle | FR-ADM-VEH-01 |
-| API-250 | GET | /trips | trips.view | List/filter | FR-ADM-TRP-01 |
+| API-250 | GET | /trips | trips.view | List/filter (incl. service type, vehicle category, order reference) | FR-ADM-TRP-01, FR-CUS-33 |
 | API-251 | GET | /trips/{id} | trips.view | Detail, timeline, proofs, payments | FR-ADM-TRP-01 |
 | API-252 | GET | /trips/{id}/track | trips.view | GPS track replay | FR-ADM-TRP-01 |
-| API-253 | POST | /trips/{id}/assign | trips.dispatch (I) | Manual assign/reassign | FR-ADM-TRP-02 |
+| API-253 | POST | /trips/{id}/assign | trips.dispatch (I) | Manual assign/reassign (fit-checked; F2–F7 override with reason, never F1) | FR-ADM-TRP-02, FR-SYS-16 |
 | API-254 | POST | /trips/{id}/cancel | trips.cancel (I) | Cancel with fee override | FR-ADM-TRP-03 |
 | API-255 | POST | /trips/{id}/pod-override | trips.pod_override (I) | Override POD | FR-ADM-TRP-04 |
 | API-256 | POST | /trips/{id}/adjustments | finance.adjust (I) | Fare adjustment (maker) | DOC-16 §4 |
 | API-260 | GET | /pricing/rule-sets | pricing.view | List versions | FR-ADM-PRC-01 |
 | API-261 | POST | /pricing/rule-sets | pricing.edit | Create draft (copy of active) | FR-ADM-PRC-01 |
 | API-262 | PUT | /pricing/rule-sets/{id} | pricing.edit | Edit draft rules (If-Match) | FR-ADM-PRC-01 |
-| API-263 | POST | /pricing/rule-sets/{id}/publish | pricing.approve | Schedule/activate (checker ≠ maker) | FR-ADM-PRC-01 |
-| API-264 | POST | /pricing/simulate | pricing.view | Price simulator | FR-ADM-PRC-06 |
+| API-263 | POST | /pricing/rule-sets/{id}/publish | pricing.approve | Schedule/activate (checker ≠ maker); placeholder sets refused in production | FR-ADM-PRC-01, FR-SYS-17 |
+| API-264 | POST | /pricing/simulate | pricing.view | Price simulator (service type, items, helpers; fit + fares, draft vs active) | FR-ADM-PRC-06 |
 | API-265 | GET/POST | /pricing/commission-rules | pricing.view / pricing.approve | Commission rules | FR-ADM-PRC-02 |
 | API-266 | GET/POST | /pricing/cancellation-fee-rules | pricing.view / pricing.edit | Cancellation fees | FR-ADM-PRC-03 |
 | API-267 | GET/POST/PATCH | /service-areas[/{id}] | config.service_areas | Service areas | FR-ADM-PRC-05 |
 | API-268 | GET/POST/PATCH | /promotions[/{id}] | promotions.manage | Promotions | FR-ADM-PRC-04 |
+| API-269 | GET/PUT | /pricing/rule-sets/{id}/fee-items | pricing.view / pricing.edit | Approved-fee catalogue and service-type adjustments of a draft rule set (If-Match) | FR-ADM-PRC-07, FR-ADM-PRC-01 |
 | API-270 | GET | /finance/payments | finance.view | Payments list | FR-ADM-FIN-01 |
 | API-271 | GET | /finance/payments/{id} | finance.view | Payment detail with attempts | FR-ADM-FIN-01 |
 | API-272 | POST | /finance/payments/{id}/verify | finance.view | Re-verify with provider | FR-SYS-05 |
@@ -180,12 +182,14 @@
 | API-283 | POST | /finance/payout-batches/{id}/execute | finance.payouts (I) | Execute | FR-ADM-FIN-04 |
 | API-290 | GET/POST/PATCH | /admin-users[/{id}] | admins.manage | Admin users | FR-ADM-CFG-01 |
 | API-291 | GET/POST/PATCH | /roles[/{id}] | admins.manage | Roles & permissions | FR-ADM-CFG-01 |
-| API-292 | GET/POST/PATCH | /vehicle-categories[/{id}] | config.catalog | Vehicle categories | FR-ADM-CFG-02 |
+| API-292 | GET/POST/PATCH | /vehicle-categories[/{id}] | config.catalog | Vehicle categories incl. class attributes and per-city activation | FR-ADM-CFG-02 |
 | API-293 | GET/POST/PATCH | /cargo-categories[/{id}] | config.catalog | Cargo categories | FR-ADM-CFG-03 |
 | API-294 | GET/POST/PATCH | /notification-templates[/{id}] | config.templates | Templates | FR-ADM-CFG-04 |
 | API-295 | POST | /notification-templates/{id}/preview | config.templates | Render preview | FR-ADM-CFG-04 |
 | API-296 | GET/PATCH | /settings | config.settings | System settings | FR-ADM-CFG-05 |
 | API-297 | GET | /integrations/status | config.settings | Provider health | FR-ADM-CFG-06 |
+| API-298 | GET/POST/PATCH | /service-types[/{id}] | config.catalog | Service types and per-city activation | FR-ADM-CFG-07 |
+| API-299 | GET/PUT | /fit-matrix | config.catalog | Vehicle-category × cargo-category allow matrix and fill factor (audited) | FR-ADM-CFG-08 |
 | API-300 | GET | /reports/{report_code} | reports.view | Report data | FR-ADM-RPT-01 |
 | API-301 | POST | /reports/{report_code}/export | reports.export | Async export | FR-ADM-FIN-05 |
 | API-310 | GET | /support/tickets | support.view | Tickets queue | FR-ADM-SUP-01 |

@@ -1,6 +1,6 @@
 # Telalaki — Documentation Index
 
-Version 1.1.0 · 2026-12-05 · Owner: Technical Documentation Specialist
+Version 1.2.0 · 2026-12-05 · Owner: Technical Documentation Specialist
 
 ## Core documents (DOC-01 … DOC-28)
 | ID | Document | Location | Owner | Status |
@@ -39,6 +39,7 @@ Version 1.1.0 · 2026-12-05 · Owner: Technical Documentation Specialist
 |---|---|
 | Master README | [README.md](README.md) |
 | Change log | [CHANGELOG.md](CHANGELOG.md) |
+| Change requests | [change-requests/CR-001-multi-vehicle-goods-marketplace.md](change-requests/CR-001-multi-vehicle-goods-marketplace.md) (approved, implemented in v1.2.0) |
 | Glossary | [GLOSSARY.md](GLOSSARY.md) |
 | Assumptions, decisions & open questions register (REG-01) | [01-project-overview/ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md](01-project-overview/ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md) |
 | System context diagram | [diagrams/system-context.md](diagrams/system-context.md) |
@@ -61,6 +62,7 @@ Version 1.1.0 · 2026-12-05 · Owner: Technical Documentation Specialist
 ```
 docs/
 ├── README.md · INDEX.md · GLOSSARY.md · CHANGELOG.md
+├── change-requests/         CR-001
 ├── 01-project-overview/      DOC-01, REG-01
 ├── 02-business-requirements/ DOC-02, DOC-15
 ├── 03-product-requirements/  DOC-03, DOC-04, DOC-05, DOC-06, DOC-16

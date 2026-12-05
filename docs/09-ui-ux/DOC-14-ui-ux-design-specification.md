@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-14 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — brand and palette approved (Q-13) |
 | Owner | UI/UX Designer |
@@ -68,7 +68,7 @@ Fonts: **Noto Sans Ethiopic** (Amharic) + **Noto Sans** (Latin) bundled for cons
 - Touch targets ≥ 48×48 dp (customer), primary actions ≥ 56 dp height (driver).
 
 ## 6. Iconography & imagery
-- Material Symbols Rounded (Apache 2.0) for UI icons; custom line illustrations for vehicle categories (top/side silhouettes showing size difference) and empty states.
+- Material Symbols Rounded (Apache 2.0) for UI icons; custom line illustrations for vehicle categories from motorcycle to truck (side silhouettes drawn to a common scale so size differences are obvious), for the eight **service tiles** (envelope, shopping bag, shop, sofa, refrigerator, home, warehouse, box) and for empty states. No passenger imagery: illustrations always show goods.
 - Vehicle images are **illustrations**, not brand photos; no third-party logos except payment-method marks used under provider brand guidelines.
 
 ## 7. Components (shared library)
@@ -79,7 +79,11 @@ Fonts: **Noto Sans Ethiopic** (Amharic) + **Noto Sans** (Latin) bundled for cons
 | OTP input | 6 boxes, autofill |
 | Select / bottom-sheet picker | Searchable lists for make/model/plate region |
 | Chip | Filter, choice, status (colour + icon) |
-| Card | Trip card, driver card, vehicle option card (image, capacity, price, ETA, disabled state with reason) |
+| Card | Trip card, driver card, vehicle option card (image, capacity guide, price, ETA, disabled state with plain-language reason and "Edit items" link) |
+| Service tile | Illustration + label (2 lines max in Amharic), 2×4 grid on Home; selected state |
+| Item line row / editor | Category icon, description, quantity, size (preset chip or L×W×H), weight, handling icons; edit sheet with preset chips and dimension fields; duplicate/delete |
+| Size preset chip | Envelope · Small box · Medium box · Large box with outline drawing and max size |
+| Handling icons | Fragile, Keep upright, Keep dry, Two-person lift — icon + label, used identically in customer and driver apps |
 | Price breakdown | Line items, divider, total emphasised |
 | Stepper / timeline | Trip status progression with timestamps |
 | Map components | Pickup/drop-off pins (distinct shapes A/B), driver marker with heading, route polyline, recentre FAB |
@@ -101,7 +105,7 @@ Fonts: **Noto Sans Ethiopic** (Amharic) + **Noto Sans** (Latin) bundled for cons
 | State | Pattern |
 |---|---|
 | Loading | Skeleton for > 300 ms loads; spinner only inside buttons |
-| Empty | Friendly illustration + explanation + primary action ("No trips yet — Book your first move") |
+| Empty | Friendly illustration + explanation + primary action ("No deliveries yet — Send your first delivery") |
 | Error | Plain-language message + retry; show `request_id` small for support; network errors distinct from server errors |
 | Offline | Top banner; cached content with "Last updated hh:mm"; queued actions indicated |
 | Success | Confirmation screen for money/booking; snackbar for minor saves |

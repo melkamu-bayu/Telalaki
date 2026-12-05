@@ -1,6 +1,8 @@
 -- =====================================================================
 -- Telalaki — Reference Database Schema (DOC-09 companion)
--- Version 1.0.0 · 2026-12-05 · PostgreSQL 16 + PostGIS 3.4
+-- Version 1.2.0 · 2026-12-05 · PostgreSQL 16 + PostGIS 3.4
+-- v1.2.0 (CR-001): service types, multi-item goods, vehicle classes and
+-- fit matrix, extended price rules, fee catalogue, placeholder guard.
 -- Status: DESIGN REFERENCE. Alembic migrations generated from the
 -- SQLAlchemy models are authoritative at implementation time; they must
 -- match this design or the change must be recorded in DOC-09 §10.
@@ -63,7 +65,26 @@ CREATE TABLE cargo_categories (
   description_am    TEXT,
   surcharge_bps     INTEGER NOT NULL DEFAULT 0 CHECK (surcharge_bps BETWEEN 0 AND 10000), -- basis points
   suggests_helpers  BOOLEAN NOT NULL DEFAULT FALSE,
+  requires_dimensions BOOLEAN NOT NULL DEFAULT FALSE, -- items must carry L×W×H (furniture, large appliances…)
+  requires_photo    BOOLEAN NOT NULL DEFAULT FALSE,   -- booking needs ≥ 1 photo (FR-CUS-06)
   is_prohibited     BOOLEAN NOT NULL DEFAULT FALSE, -- shown as "not allowed" for education
+  sort_order        INTEGER NOT NULL DEFAULT 0,
+  is_active         BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE service_types (                       -- v1.2.0, D-14
+  id                UUID PRIMARY KEY,
+  code              TEXT NOT NULL UNIQUE,          -- 'EXPRESS','SHOPPING','SHOP_TO_CUSTOMER','FURNITURE','APPLIANCE','HOUSEHOLD_ITEMS','BUSINESS','GENERAL'
+  name_en           TEXT NOT NULL,
+  name_am           TEXT NOT NULL,
+  description_en    TEXT,
+  description_am    TEXT,
+  icon_file_id      UUID,                          -- FK to files added after files table
+  default_cargo_category_codes TEXT[] NOT NULL DEFAULT '{}',
+  size_presets      TEXT[] NOT NULL DEFAULT '{}',  -- 'ENVELOPE','SMALL_BOX','MEDIUM_BOX','LARGE_BOX'
+  offers_helpers    BOOLEAN NOT NULL DEFAULT FALSE,
+  has_loading_step  BOOLEAN NOT NULL DEFAULT TRUE, -- FALSE: driver app merges START_LOADING + PICKED_UP
+  stuck_alert_minutes JSONB NOT NULL DEFAULT '{}'::jsonb,  -- {"DRIVER_ASSIGNED":45,"LOADING":90,"IN_TRANSIT":180}
   sort_order        INTEGER NOT NULL DEFAULT 0,
   is_active         BOOLEAN NOT NULL DEFAULT TRUE
 );
@@ -103,6 +124,8 @@ CREATE INDEX ix_files_owner ON files(owner_user_id);
 -- ---------------------------------------------------------------------
 -- identity
 -- ---------------------------------------------------------------------
+ALTER TABLE service_types ADD CONSTRAINT fk_service_types_icon FOREIGN KEY (icon_file_id) REFERENCES files(id);
+
 CREATE TABLE users (
   id               UUID PRIMARY KEY,
   phone_e164       TEXT NOT NULL UNIQUE CHECK (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
@@ -269,7 +292,11 @@ CREATE INDEX ix_saved_places_customer ON saved_places(customer_id);
 -- ---------------------------------------------------------------------
 CREATE TABLE vehicle_categories (
   id                UUID PRIMARY KEY,
-  code              TEXT NOT NULL UNIQUE,          -- 'THREE_WHEELER','PICKUP','LIGHT_TRUCK','MEDIUM_TRUCK','HEAVY_TRUCK'
+  code              TEXT NOT NULL UNIQUE,          -- 'MOTORCYCLE','SEDAN','SUV_WAGON','CARGO_THREE_WHEELER','PICKUP','TRUCK_SMALL','TRUCK_MEDIUM'
+  vehicle_class     TEXT NOT NULL CHECK (vehicle_class IN ('TWO_WHEELER','PASSENGER_CAR','SUV_WAGON','THREE_WHEELER',
+                      'PICKUP','TRUCK_SMALL','TRUCK_MEDIUM','TRUCK_LARGE')),
+  cargo_space_type  TEXT NOT NULL CHECK (cargo_space_type IN ('CARRIER_BOX','TRUNK_AND_SEAT','ENCLOSED_CABIN',
+                      'OPEN_BED','CLOSED_BOX','OPEN_OR_CLOSED')),
   name_en           TEXT NOT NULL,
   name_am           TEXT NOT NULL,
   description_en    TEXT,
@@ -280,7 +307,13 @@ CREATE TABLE vehicle_categories (
   max_length_cm     INTEGER NOT NULL,
   max_width_cm      INTEGER NOT NULL,
   max_height_cm     INTEGER NOT NULL,
-  max_helpers       SMALLINT NOT NULL DEFAULT 4,
+  max_load_height_cm INTEGER,                      -- open beds: usable load height (fit rule F4)
+  max_pieces        INTEGER CHECK (max_pieces > 0),              -- NULL = unlimited (F6)
+  max_single_item_weight_kg INTEGER CHECK (max_single_item_weight_kg > 0), -- NULL = capacity (F3)
+  is_weather_protected BOOLEAN NOT NULL DEFAULT FALSE,           -- F7 keep dry
+  max_helpers       SMALLINT NOT NULL DEFAULT 0,
+  required_documents TEXT[] NOT NULL DEFAULT '{}', -- vehicle doc types required for this class
+  required_photos   TEXT[] NOT NULL DEFAULT '{}',  -- vehicle_photos.angle values required
   required_licence_classes TEXT[] NOT NULL DEFAULT '{}', -- to be confirmed (Q-02)
   sort_order        INTEGER NOT NULL DEFAULT 0,
   is_active         BOOLEAN NOT NULL DEFAULT TRUE
@@ -289,6 +322,29 @@ CREATE TABLE vehicle_categories (
 -- ---------------------------------------------------------------------
 -- drivers
 -- ---------------------------------------------------------------------
+-- Activation of vehicle categories and service types per city (legal gates Q-17/Q-18, D-17)
+CREATE TABLE city_vehicle_categories (
+  city_id             UUID NOT NULL REFERENCES cities(id),
+  vehicle_category_id UUID NOT NULL REFERENCES vehicle_categories(id),
+  is_active           BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (city_id, vehicle_category_id)
+);
+CREATE TABLE city_service_types (
+  city_id         UUID NOT NULL REFERENCES cities(id),
+  service_type_id UUID NOT NULL REFERENCES service_types(id),
+  is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+  PRIMARY KEY (city_id, service_type_id)
+);
+-- Fit matrix, rule F1 (FR-ADM-CFG-08): which cargo categories a vehicle category may carry
+CREATE TABLE vehicle_category_cargo_rules (
+  vehicle_category_id UUID NOT NULL REFERENCES vehicle_categories(id),
+  cargo_category_id   UUID NOT NULL REFERENCES cargo_categories(id),
+  is_allowed          BOOLEAN NOT NULL,
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (vehicle_category_id, cargo_category_id)
+);
+
 CREATE TABLE drivers (
   user_id             UUID PRIMARY KEY REFERENCES users(id),
   city_id             UUID NOT NULL REFERENCES cities(id),
@@ -368,7 +424,11 @@ CREATE TABLE vehicles (
   owner_name         TEXT NOT NULL,
   owner_is_driver    BOOLEAN NOT NULL DEFAULT TRUE,
   capacity_kg        INTEGER NOT NULL CHECK (capacity_kg > 0),
-  cargo_length_cm    INTEGER, cargo_width_cm INTEGER, cargo_height_cm INTEGER,
+  -- measured cargo space, mandatory since v1.2.0 (fit rules at offer time); ≤ category maximums
+  cargo_length_cm    INTEGER NOT NULL CHECK (cargo_length_cm > 0),
+  cargo_width_cm     INTEGER NOT NULL CHECK (cargo_width_cm > 0),
+  cargo_height_cm    INTEGER NOT NULL CHECK (cargo_height_cm > 0),
+  has_weather_cover  BOOLEAN NOT NULL DEFAULT FALSE,   -- open bed with cover counts as weather-protected (F7)
   status             TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','APPROVED','REJECTED','SUSPENDED','RETIRED')),
   status_reason      TEXT,
   approved_by        UUID REFERENCES admin_users(id),
@@ -398,7 +458,8 @@ CREATE INDEX ix_vehicle_documents_expiry ON vehicle_documents(expires_on) WHERE 
 CREATE TABLE vehicle_photos (
   id         UUID PRIMARY KEY,
   vehicle_id UUID NOT NULL REFERENCES vehicles(id),
-  angle      TEXT NOT NULL CHECK (angle IN ('FRONT','BACK','LEFT','RIGHT','CARGO_AREA')),
+  angle      TEXT NOT NULL CHECK (angle IN ('FRONT','BACK','LEFT','RIGHT','CARGO_AREA','CARRIER_BOX','TRUNK',
+                 'INTERIOR_SEATS_FOLDED')),
   file_id    UUID NOT NULL REFERENCES files(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (vehicle_id, angle)
@@ -431,6 +492,7 @@ CREATE TABLE price_rule_sets (
   effective_from TIMESTAMPTZ,
   effective_to   TIMESTAMPTZ,
   notes          TEXT,
+  is_placeholder BOOLEAN NOT NULL DEFAULT TRUE,   -- D-16: blocked in production while TRUE (DOC-16 §17)
   created_by     UUID NOT NULL REFERENCES admin_users(id),
   approved_by    UUID REFERENCES admin_users(id),
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -446,13 +508,42 @@ CREATE TABLE price_rules (
   per_km_santim           BIGINT NOT NULL CHECK (per_km_santim >= 0),
   per_minute_santim       BIGINT NOT NULL DEFAULT 0,
   minimum_fare_santim     BIGINT NOT NULL CHECK (minimum_fare_santim >= 0),
-  free_waiting_minutes    SMALLINT NOT NULL DEFAULT 15,
+  included_weight_kg      INTEGER NOT NULL DEFAULT 0 CHECK (included_weight_kg >= 0),
+  per_extra_kg_santim     BIGINT NOT NULL DEFAULT 0 CHECK (per_extra_kg_santim >= 0),
+  oversize_threshold_cm   INTEGER CHECK (oversize_threshold_cm > 0),   -- NULL = no size surcharge
+  oversize_item_fee_santim BIGINT NOT NULL DEFAULT 0 CHECK (oversize_item_fee_santim >= 0),
+  handling_fees           JSONB NOT NULL DEFAULT '{}'::jsonb,         -- {"FRAGILE":2000,"KEEP_UPRIGHT":5000} santim
   waiting_per_minute_santim BIGINT NOT NULL DEFAULT 0,
   helper_fee_santim       BIGINT NOT NULL DEFAULT 0,
+  floor_fee_santim        BIGINT NOT NULL DEFAULT 0 CHECK (floor_fee_santim >= 0),
   night_surcharge_bps     INTEGER NOT NULL DEFAULT 0,
   night_start             TIME, night_end TIME,
   rounding_santim         INTEGER NOT NULL DEFAULT 100 CHECK (rounding_santim > 0),  -- round to 1 ETB
   UNIQUE (rule_set_id, vehicle_category_id)
+);
+
+-- Per service type, versioned with the rule set (reproducible fares, DOC-16 §1)
+CREATE TABLE price_service_adjustments (
+  rule_set_id           UUID NOT NULL REFERENCES price_rule_sets(id) ON DELETE CASCADE,
+  service_type_id       UUID NOT NULL REFERENCES service_types(id),
+  adjustment_bps        INTEGER NOT NULL DEFAULT 0 CHECK (adjustment_bps BETWEEN -5000 AND 10000),
+  free_wait_pickup_min  SMALLINT NOT NULL CHECK (free_wait_pickup_min BETWEEN 0 AND 240),
+  free_wait_dropoff_min SMALLINT NOT NULL CHECK (free_wait_dropoff_min BETWEEN 0 AND 240),
+  PRIMARY KEY (rule_set_id, service_type_id)
+);
+-- Approved-fee catalogue (FR-ADM-PRC-07), versioned with the rule set
+CREATE TABLE price_fee_items (
+  id                    UUID PRIMARY KEY,
+  rule_set_id           UUID NOT NULL REFERENCES price_rule_sets(id) ON DELETE CASCADE,
+  code                  TEXT NOT NULL CHECK (code ~ '^[A-Z][A-Z0-9_]{1,39}$'),
+  label_en              TEXT NOT NULL,
+  label_am              TEXT NOT NULL,
+  amount_santim         BIGINT NOT NULL CHECK (amount_santim >= 0),
+  vehicle_category_ids  UUID[],                    -- NULL = all categories
+  service_type_ids      UUID[],                    -- NULL = all service types
+  commission_applicable BOOLEAN NOT NULL DEFAULT TRUE,
+  is_active             BOOLEAN NOT NULL DEFAULT TRUE,
+  UNIQUE (rule_set_id, code)
 );
 
 CREATE TABLE commission_rules (
@@ -492,9 +583,13 @@ CREATE TABLE quotes (
   route_distance_m     INTEGER NOT NULL,
   route_duration_s     INTEGER NOT NULL,
   route_polyline       TEXT,
-  cargo_category_id    UUID NOT NULL REFERENCES cargo_categories(id),
-  weight_kg            INTEGER NOT NULL,
+  service_type_id      UUID NOT NULL REFERENCES service_types(id),
+  items                JSONB NOT NULL,             -- item lines snapshot (fit + pricing inputs)
+  total_weight_g       BIGINT NOT NULL CHECK (total_weight_g > 0),
+  total_pieces         INTEGER NOT NULL CHECK (total_pieces > 0),
   helpers_count        SMALLINT NOT NULL DEFAULT 0,
+  floors_pickup        SMALLINT NOT NULL DEFAULT 0 CHECK (floors_pickup BETWEEN 0 AND 50),
+  floors_dropoff       SMALLINT NOT NULL DEFAULT 0 CHECK (floors_dropoff BETWEEN 0 AND 50),
   promotion_id         UUID,
   breakdown            JSONB NOT NULL,             -- line items (DOC-16 §3)
   subtotal_santim      BIGINT NOT NULL,
@@ -547,7 +642,9 @@ CREATE TABLE trips (
   vehicle_id            UUID REFERENCES vehicles(id),
   city_id               UUID NOT NULL REFERENCES cities(id),
   vehicle_category_id   UUID NOT NULL REFERENCES vehicle_categories(id),
+  service_type_id       UUID NOT NULL REFERENCES service_types(id),
   quote_id              UUID NOT NULL UNIQUE REFERENCES quotes(id),
+  customer_order_reference TEXT CHECK (customer_order_reference ~ '^[A-Za-z0-9 _/#-]{1,64}$'),  -- FR-CUS-33
   status                TEXT NOT NULL CHECK (status IN ('SEARCHING','DRIVER_ASSIGNED','ARRIVED_AT_PICKUP','LOADING',
                           'IN_TRANSIT','ARRIVED_AT_DROPOFF','DELIVERED','COMPLETED','CANCELLED','NO_DRIVER_FOUND',
                           'DELIVERY_FAILED','RETURNING','RETURNED')),
@@ -559,10 +656,15 @@ CREATE TABLE trips (
                           'REFUNDED','PARTIALLY_REFUNDED','WAIVED')),
   receiver_name         TEXT NOT NULL,
   receiver_phone        TEXT NOT NULL,
-  delivery_code_hash    TEXT NOT NULL,              -- HMAC of 4-digit code
+  delivery_code_hash    TEXT NOT NULL,              -- HMAC of 4-digit code (verification)
+  delivery_code_encrypted TEXT NOT NULL,            -- envelope-encrypted code for display to the customer (DOC-18 §6)
   delivery_code_attempts SMALLINT NOT NULL DEFAULT 0,
   tracking_token_hash   TEXT NOT NULL UNIQUE,       -- public tracking link token
   helpers_count         SMALLINT NOT NULL DEFAULT 0,
+  floors_pickup         SMALLINT NOT NULL DEFAULT 0,
+  floors_dropoff        SMALLINT NOT NULL DEFAULT 0,
+  fit_override_by       UUID REFERENCES admin_users(id),   -- admin override of F2–F7 (never F1), DOC-15 §6
+  fit_override_reason   TEXT,
   promotion_id          UUID REFERENCES promotions(id),
   -- money snapshot (santim)
   quoted_total_santim   BIGINT NOT NULL,
@@ -594,6 +696,7 @@ CREATE INDEX ix_trips_customer ON trips(customer_id, requested_at DESC);
 CREATE INDEX ix_trips_driver ON trips(driver_id, requested_at DESC);
 CREATE INDEX ix_trips_status ON trips(status) WHERE status NOT IN ('COMPLETED','CANCELLED','NO_DRIVER_FOUND','RETURNED');
 CREATE INDEX ix_trips_city_requested ON trips(city_id, requested_at DESC);
+CREATE INDEX ix_trips_order_reference ON trips(customer_order_reference) WHERE customer_order_reference IS NOT NULL;
 CREATE INDEX ix_trips_payment_pending ON trips(customer_id) WHERE payment_status IN ('PENDING','FAILED');
 -- One active trip per customer (MVP rule FR-CUS-14)
 CREATE UNIQUE INDEX ux_trips_one_active_per_customer ON trips(customer_id)
@@ -616,19 +719,37 @@ CREATE TABLE trip_stops (
 );
 CREATE INDEX ix_trip_stops_location ON trip_stops USING GIST (location);
 
+-- Booking-level goods declaration (1:1); item lines in trip_items (v1.2.0)
 CREATE TABLE trip_cargo (
   trip_id           UUID PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
+  description       TEXT CHECK (char_length(description) <= 500),
+  total_weight_g    BIGINT NOT NULL CHECK (total_weight_g BETWEEN 1 AND 40000000),
+  total_pieces      INTEGER NOT NULL CHECK (total_pieces >= 1),
+  declared_value_santim BIGINT CHECK (declared_value_santim BETWEEN 0 AND 20000000),  -- max 200,000 ETB (Q-05)
+  prohibited_goods_declared BOOLEAN NOT NULL CHECK (prohibited_goods_declared = TRUE)
+);
+
+CREATE TABLE trip_items (
+  id                UUID PRIMARY KEY,
+  trip_id           UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  line_no           SMALLINT NOT NULL CHECK (line_no BETWEEN 1 AND 20),
   cargo_category_id UUID NOT NULL REFERENCES cargo_categories(id),
-  description       TEXT NOT NULL CHECK (char_length(description) BETWEEN 5 AND 500),
-  weight_kg         INTEGER NOT NULL CHECK (weight_kg BETWEEN 1 AND 40000),
-  quantity          INTEGER NOT NULL CHECK (quantity >= 1),
-  length_cm INTEGER, width_cm INTEGER, height_cm INTEGER,
+  description       TEXT NOT NULL CHECK (char_length(description) BETWEEN 2 AND 120),
+  quantity          INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 999),
+  weight_per_piece_g INTEGER NOT NULL CHECK (weight_per_piece_g BETWEEN 1 AND 40000000),
+  size_preset       TEXT CHECK (size_preset IN ('ENVELOPE','SMALL_BOX','MEDIUM_BOX','LARGE_BOX')),
+  length_cm         INTEGER CHECK (length_cm BETWEEN 1 AND 2000),
+  width_cm          INTEGER CHECK (width_cm BETWEEN 1 AND 2000),
+  height_cm         INTEGER CHECK (height_cm BETWEEN 1 AND 2000),
   is_fragile        BOOLEAN NOT NULL DEFAULT FALSE,
   keep_upright      BOOLEAN NOT NULL DEFAULT FALSE,
   keep_dry          BOOLEAN NOT NULL DEFAULT FALSE,
-  declared_value_santim BIGINT,
-  prohibited_goods_declared BOOLEAN NOT NULL CHECK (prohibited_goods_declared = TRUE)
+  two_person_lift   BOOLEAN NOT NULL DEFAULT FALSE,
+  UNIQUE (trip_id, line_no),
+  CHECK ((length_cm IS NULL) = (width_cm IS NULL) AND (width_cm IS NULL) = (height_cm IS NULL)),
+  CHECK (size_preset IS NOT NULL OR length_cm IS NOT NULL OR weight_per_piece_g <= 500)  -- tiny items may omit size
 );
+CREATE INDEX ix_trip_items_trip ON trip_items(trip_id);
 
 CREATE TABLE trip_cargo_photos (
   trip_id  UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
@@ -684,6 +805,7 @@ CREATE TABLE trip_offers (
   pickup_distance_m INTEGER NOT NULL,
   pickup_eta_s     INTEGER,
   driver_earning_santim BIGINT NOT NULL,
+  is_category_upgrade BOOLEAN NOT NULL DEFAULT FALSE,   -- offered to a larger category at the booked price (D-15)
   status           TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','ACCEPTED','DECLINED','EXPIRED','CANCELLED')),
   decline_reason   TEXT,
   sent_at          TIMESTAMPTZ NOT NULL DEFAULT now(),

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-01 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Product Manager |
@@ -18,16 +18,18 @@ This charter authorises the Telalaki project, defines its scope and objectives, 
 > **Name change.** The project was originally specified as "DRY-Cargo". It is now named **Telalaki** (ተላላኪ). All documents, package identifiers and domains use the new name. See A-01, Q-13.
 
 ## 2. Background
-In Ethiopian cities, finding a truck, pickup or three-wheeler to move goods typically relies on street-side brokers, informal vehicle parks and phone calls. Prices are negotiated ad hoc, vehicle suitability is unknown in advance, and there is no tracking or proof of delivery. **[CONFIRMED]** The brief positions Telalaki as an "Uber-like" experience for goods transport.
+In Ethiopian cities, sending goods typically relies on personal contacts, street-side brokers, informal vehicle parks and phone calls. This applies to a document across town, a supermarket order to a hotel, a sofa from a furniture shop to a home, or stock between shops. Prices are negotiated ad hoc, vehicle suitability is unknown in advance, and there is no tracking or proof of delivery. Shops and other businesses have no simple, reliable way to deliver to their customers. **[CONFIRMED]** The brief positions Telalaki as an "Uber-like" experience for goods.
+
+> **Scope (D-13, v1.2.0).** Telalaki is an on-demand, **multi-vehicle goods delivery and transportation marketplace**. It serves individuals and businesses (supermarkets, retail shops, furniture stores, hotels and other merchants), for goods from a single document to furniture and household items. Vehicles range from motorcycles and ordinary passenger cars (when the goods fit safely inside) to SUVs/station wagons, cargo three-wheelers, pickups and, later, trucks. **Telalaki is not a passenger ride-hailing platform.**
 
 ## 3. Vision and mission
-- **Vision:** Make moving goods in Ethiopia as simple, transparent and trusted as hailing a ride.
-- **Mission:** Connect customers with verified drivers of suitable vehicles, with upfront prices, live tracking, digital proof of delivery and flexible payment.
+- **Vision:** Make moving any goods in Ethiopia, from a document to a sofa, as simple, transparent and trusted as tapping a button.
+- **Mission:** Connect people and businesses with the right vehicle to move their goods from any pickup location to any destination, with upfront prices, live tracking, digital proof of delivery and flexible payment.
 
 ## 4. Business objectives **[CONFIRMED]**
 | ID | Objective | Measurable target (pilot, 6 months after launch) **[PROPOSED]** |
 |---|---|---|
-| OBJ-1 | Simplify finding cargo transport | Median booking creation time < 3 min |
+| OBJ-1 | Simplify sending goods with the right vehicle | Median booking creation time < 3 min (express < 2 min) |
 | OBJ-2 | Connect customers with available drivers | Match rate ≥ 80 % of requests in service area |
 | OBJ-3 | Real-time tracking | ≥ 95 % of active trips with location update ≤ 30 s old |
 | OBJ-4 | Transparent pricing | ≥ 90 % of trips charged exactly the upfront price |
@@ -49,13 +51,17 @@ In Ethiopian cities, finding a truck, pickup or three-wheeler to move goods typi
 8. Operational manuals and user manuals — DOC-23…DOC-25.
 
 ### 5.2 Out of scope for MVP (see DOC-28)
-Scheduled and multi-stop bookings, corporate accounts and invoicing, fleet-owner portal, cargo insurance product, refrigerated/hazardous cargo, intercity/long-haul freight, bidding/negotiation, in-app chat (MVP uses phone call), public website beyond a landing page.
+**Passenger transport of any kind (permanently out of scope)**, scheduled and multi-stop bookings, merchant accounts (R1.2) and merchant API (R2), corporate accounts and invoicing (R3), fleet-owner portal, cargo insurance product, refrigerated/hazardous cargo, full household moves needing trucks (trucks are built but activated later), intercity/long-haul freight, bidding/negotiation, in-app chat (MVP uses phone call), public website beyond a landing page.
+
+### 5.3 Service types and vehicles at MVP (D-14, D-17)
+Service types: express delivery, shopping delivery, shop to customer, furniture, appliances, selected household items, business-to-business and other eligible goods. Pilot vehicle categories: motorcycle (legal gate Q-18), sedan and SUV/station wagon (legal gate Q-17), cargo three-wheeler and pickup. Small and medium trucks are built and activated by configuration later; large commercial vehicles are a future expansion.
 
 ## 6. Stakeholders
 | Stakeholder | Interest | Involvement |
 |---|---|---|
 | Project Sponsor / Founders | Business success, funding | Approves D-xx, phase gates |
-| Customers (individuals, SMEs) | Fast, fair, safe transport | Pilot users, UAT |
+| Customers (individuals, SMEs) | Fast, fair, safe delivery of goods | Pilot users, UAT |
+| Merchants (supermarkets, retail shops, furniture stores, hotels) | Reliable delivery to their customers, order references, history and reports | Pilot users via customer accounts; merchant accounts R1.2 (D-18) |
 | Drivers / owner-operators | Income, fair commission, quick payouts | Pilot users, UAT |
 | Operations & support staff | Efficient tools | Admin users, UAT |
 | Finance | Correct money flows, reconciliation | Approves pricing/commission |
@@ -96,13 +102,13 @@ The 28 documents DOC-01…DOC-28 and supporting artefacts listed in `docs/INDEX.
 - **Document control:** Semantic versioning per document; status values: Draft → In review → Approved → Superseded. Documents live in Git; changes via pull request with one technical and one business reviewer.
 
 ## 12. Assumptions and open items
-See `ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md` (A-01…A-18; D-01…D-12 approved; Q-01…Q-16 resolved except the external confirmations Q-01, Q-02, Q-04, Q-06).
+See `ASSUMPTIONS-DECISIONS-OPEN-QUESTIONS.md` (A-01…A-21; D-01…D-18 approved; Q-01…Q-16 resolved except the external confirmations Q-01, Q-02, Q-04, Q-06).
 
 ## 13. Approval
 | Role | Decision | Date |
 |---|---|---|
 | Project Sponsor | Approved the documentation package and delegated decisions D-01…D-12 and the resolution of internal questions to the documentation team, to be made according to recognised standards | 2026-12-05 |
-| Documentation team (Solution Architect, Product Manager) | Decisions D-01…D-12 approved; Q-03, Q-05, Q-07…Q-16 resolved (REG-01 §3–§4) | 2026-12-05 |
+| Documentation team (Solution Architect, Product Manager) | Decisions D-01…D-18 approved (D-13…D-18 via CR-001); Q-03, Q-05, Q-07…Q-16 resolved (REG-01 §3–§4) | 2026-12-05 |
 
 Signature table for the company's formal records:
 

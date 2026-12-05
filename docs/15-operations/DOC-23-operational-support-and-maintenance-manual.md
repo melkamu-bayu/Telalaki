@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-23 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — contact list completed in Phase 8 |
 | Owner | Operations Lead (business ops) & DevOps Engineer (technical ops) |
@@ -69,6 +69,7 @@ Support hours (Q-09 resolved): 06:00–22:00 EAT daily for L1/L2 via in-app tick
 | DR drill | Twice yearly |
 | Penetration test | Annually + major changes |
 | Pricing & settings review with business | Monthly |
+| Fit-rule review (driver refusals for "goods do not fit", fill factor, fit matrix) | Monthly |
 | Translation review of new strings | Each release |
 | Capacity review | Monthly in year 1 |
 

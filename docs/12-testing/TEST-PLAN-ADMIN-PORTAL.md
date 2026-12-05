@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | TP-ADM |
-| Version | 1.1.0 · 2026-12-05 |
+| Version | 1.2.0 · 2026-12-05 |
 | Owner | QA Engineer |
-| Scope | DOC-13 screens AS-01…AS-34; FR-ADM; RBAC |
+| Scope | DOC-13 screens AS-01…AS-37; FR-ADM; RBAC |
 | Environment | Staging; Chrome, Edge, Firefox, Safari (latest 2) |
 
 Status for all cases: **Not run**.
@@ -58,3 +58,8 @@ Status for all cases: **Not run**.
 | TC-ADM-044 | Payments list & re-verify | Pending payment | Filter; open detail; Re-verify | Attempts listed (redacted); status refreshed from provider | P2 | FR-ADM-FIN-01 |
 | TC-ADM-045 | Vehicle category management | config.catalog | Add category with bilingual names, capacity | Appears in apps; matching uses new capacity | P2 | FR-ADM-CFG-02 |
 | TC-ADM-046 | Integrations status page | config.settings | Open page | Health and mode shown; no secret values exposed in UI or API response | P2 | FR-ADM-CFG-06 |
+| TC-ADM-047 | Service types | config.catalog | Edit EXPRESS presets; deactivate BUSINESS for the city | Apps show changes after cache refresh; audit entries | P2 | FR-ADM-CFG-07 |
+| TC-ADM-048 | Fit matrix | config.catalog | Disallow GROCERIES on MOTORCYCLE with reason | New quotes mark MOTORCYCLE `CATEGORY_NOT_ALLOWED` for groceries; audit entry | P1 | FR-ADM-CFG-08 |
+| TC-ADM-049 | Approved-fee catalogue | pricing.edit + other admin with pricing.approve | Add fee item to draft rule set; publish | Fee appears as a named line in quotes and receipts only after publish; maker ≠ checker | P2 | FR-ADM-PRC-07 |
+| TC-ADM-050 | Placeholder guard | Production-mode test environment | Try to publish a placeholder rule set; mark a set approved without reason | Publish refused `PRICING_NOT_APPROVED`; approval requires reason and different checker; banner shown while placeholder active | P1 | FR-SYS-17, FR-ADM-PRC-01 |
+| TC-ADM-051 | Manual assign respects fit | FURNITURE trip SEARCHING; motorcycle and pickup drivers nearby | Open assign dialog; try motorcycle; assign pickup with override of F5 | Motorcycle cannot be assigned (F1); F5 override needs reason, audited and flagged | P1 | FR-ADM-TRP-02, FR-SYS-16 |

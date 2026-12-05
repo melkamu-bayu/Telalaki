@@ -3,13 +3,13 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-15 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Business Analyst / Solution Architect |
 | Related | DOC-05 (FR), DOC-16 (money rules), DOC-10 (API), `diagrams/*-journey.md` |
 
-All timing values are **[BASELINE]** system settings (DOC-13 §11).
+All timing values are **[BASELINE]** system settings (DOC-13 §11). From v1.2.0, waiting and stuck-trip times are set **per service type** and are [PLACEHOLDER — NOT FOR PRODUCTION] until pilot calibration. Telalaki carries **goods only**, never passengers (D-13).
 
 ## Table of contents
 1. Customer registration · 2. Driver registration and verification · 3. Trip status model · 4. Vehicle approval · 5. Transport request and price calculation · 6. Driver matching · 7. Driver acceptance · 8. Pickup and cargo loading · 9. Transport tracking · 10. Delivery confirmation · 11. Payment processing · 12. Earnings and commission · 13. Driver payout · 14. Cancellation and refund · 15. Delivery failure and return · 16. Exception scenarios · 17. Complaints and disputes · 18. Incident (damage/loss) handling · 19. Driver suspension and performance management · 20. Document expiry
@@ -54,6 +54,13 @@ flowchart TD
 Driver statuses: `REGISTERED → PENDING_REVIEW → (CHANGES_REQUESTED ↔ PENDING_REVIEW) → ACTIVE | REJECTED`; `ACTIVE ↔ SUSPENDED`; `ACTIVE/SUSPENDED → DEACTIVATED`. Review SLA 48 h (OBJ-7). Optional in-person verification (vehicle inspection at hub) is a configurable checklist item.
 
 **Mandatory documents [DECISION; configurable — legal confirmation Q-02 before pilot; police clearance optional per Q-12]:** national ID or passport; driving licence of a class valid for the vehicle category; vehicle libre; valid insurance certificate; valid annual inspection certificate; owner authorisation letter if owner ≠ driver. Optional: TIN certificate, police clearance, operator licence.
+
+**Per vehicle class (v1.2.0):** the required documents and photos are configured per vehicle category (`required_documents`, `required_photos`):
+- **Motorcycle:** driving licence of the motorcycle class, libre, insurance; photos FRONT, BACK and CARRIER_BOX (closed box mandatory).
+- **Sedan and SUV/wagon:** licence, libre, insurance, inspection; photos FRONT, BACK, LEFT, RIGHT, TRUNK and INTERIOR_SEATS_FOLDED.
+- **Cargo three-wheeler, pickup and trucks:** as listed above, with CARGO_AREA.
+
+Passenger cars and motorcycles are activated per city only after the legal gates Q-17/Q-18.
 
 ## 3. Trip status model (authoritative)
 ```mermaid
@@ -103,7 +110,7 @@ Transition guards (enforced in `bookings` service): role permission, current sta
 
 ## 4. Vehicle approval
 1. Driver submits vehicle + documents + photos.
-2. Verification officer checks: plate matches libre; category matches vehicle type and declared capacity (≤ category max); insurance and inspection valid ≥ 30 days; photos clear and match colour/plate; owner authorisation if owner ≠ driver; plate not active on another driver (DB unique).
+2. Verification officer checks: plate matches libre; category matches vehicle type and declared capacity (≤ category max); **measured cargo space L×W×H and weather protection plausible from the photos and ≤ category maximums** (these values drive the fit rules at offer time); insurance and inspection valid ≥ 30 days; photos clear and match colour/plate; owner authorisation if owner ≠ driver; plate not active on another driver (DB unique).
 3. Approve → `APPROVED` (driver may set as active vehicle) / Reject with reason codes (`BLURRY_IMAGE`, `EXPIRED`, `MISMATCH`, `INVALID_CATEGORY`, `SUSPECTED_FRAUD`, `OTHER`).
 4. Changes to plate/category/capacity create a re-approval; old approved data remains active until decision (FR-DRV-23).
 
@@ -117,13 +124,13 @@ sequenceDiagram
     participant G as Google Routes
     C->>App: Set pickup & drop-off (search / pin / saved)
     App->>API: service-area check
-    C->>App: Cargo details, photos, helpers, receiver
+    C->>App: Service type, item lines (presets or dimensions), photos, helpers, receiver, order reference
     App->>API: POST /quotes
-    API->>API: validate inputs, service area, capacity per category
+    API->>API: validate inputs, service area, fit rules F1–F7 per active category (§6.1)
     API->>G: computeRoutes(pickup, dropoff)
     G-->>API: distance, duration, polyline
     API->>API: pricing engine per suitable category (DOC-16 §3) + promo
-    API-->>App: options with totals, breakdown, expiry 10 min
+    API-->>App: options: suitable with totals, breakdown, expiry 10 min; unsuitable with reason code
     C->>App: Choose category & payment method → Confirm
     App->>API: POST /trips (Idempotency-Key)
     API->>API: checks: quote valid & unused, no active/unpaid trip, customer ACTIVE
@@ -134,7 +141,7 @@ sequenceDiagram
 ## 6. Driver matching (D-08)
 **Candidate filter** (Redis + DB):
 1. Online (heartbeat < 60 s), status `ACTIVE`, `current_trip_id IS NULL`, no pending offer.
-2. Active vehicle `APPROVED`, category **equal** to booked category (MVP; "upgrade to larger category" is a later option).
+2. Active vehicle `APPROVED`, category **equal** to the booked category, and the **driver's own vehicle passes fit rules F1–F7** (§6.1) with its registered cargo space and capacity. Optional **category upgrade** (`dispatch.allow_category_upgrade`, default **off**): after round 1 fails, drivers of a larger suitable category may receive the offer at the **booked price**, with their earning shown.
 3. Wallet above blocking limit; no expired mandatory document.
 4. Within radius of pickup: round 1 = 3 km, round 2 = 6 km, round 3 = 10 km.
 5. Not previously offered this trip; not blocked by this customer (post-MVP).
@@ -157,7 +164,40 @@ flowchart TD
     D -- decline / timeout --> M[Record outcome → next candidate] --> H
     D -- accept but trip no longer available --> V[Reply OFFER_NO_LONGER_AVAILABLE]
 ```
-Admin can manually assign at any time during SEARCHING (FR-ADM-TRP-02); manual assignment sends a mandatory-acknowledge notification to the driver.
+Admin can manually assign at any time during SEARCHING (FR-ADM-TRP-02); manual assignment sends a mandatory-acknowledge notification to the driver. The manual-assign list shows only drivers whose vehicle passes the fit rules. An admin may override F2–F7 with a mandatory reason, for example when the driver confirms extra capacity; the override is audited and flagged on the trip. **F1 (category not allowed) can never be overridden**, so a motorcycle can never be assigned furniture.
+
+Per-class search radii: `dispatch.radii_km` may hold overrides per vehicle class (e.g. motorcycles 2 → 4 → 7 km [PLACEHOLDER]). Route distance and ETA for motorcycles use the Google Routes `TWO_WHEELER` travel mode if supported for Ethiopia [TO VERIFY, DOC-17 §2], otherwise `DRIVE`.
+
+### 6.1 Goods-to-vehicle fit rules (D-15)
+The rules are evaluated by the server only:
+- **at quote time**, against each active vehicle category's maximums
+- **at offer and assignment time**, against the candidate driver's own registered vehicle (cargo space L×W×H, capacity, weather protection)
+
+A category or vehicle is suitable only if **all** rules pass. Results are returned with reason codes and shown to customers in plain language.
+
+| Rule | Check | Reason code |
+|---|---|---|
+| F1 Category allowed | Every item's cargo category is allowed for the vehicle category (fit matrix, FR-ADM-CFG-08) | `CATEGORY_NOT_ALLOWED` |
+| F2 Total weight | Σ(weight per piece × quantity) ≤ capacity | `WEIGHT_EXCEEDED` |
+| F3 Single item weight | Heaviest piece ≤ `max_single_item_weight_kg` | `ITEM_TOO_HEAVY` |
+| F4 Item dimensions | Each item fits the cargo space with rotation allowed (item dimensions sorted descending ≤ space dimensions sorted descending). If **keep upright**, the item's height must be ≤ the space height and its footprint must fit length × width. Open beds use `max_load_height_cm` as the height. | `ITEM_TOO_LARGE` |
+| F5 Total volume | Σ(item volume × quantity) ≤ cargo volume × fill factor (`fit.volume_fill_factor`, 0.6 [PLACEHOLDER]) | `VOLUME_EXCEEDED` |
+| F6 Pieces | Σ quantity ≤ `max_pieces` | `TOO_MANY_PIECES` |
+| F7 Handling | **Keep dry** needs a weather-protected space or a declared cover; **two-person lift** needs helpers ≥ 1 or the customer's confirmation that two people load at both ends | `HANDLING_NOT_SUPPORTED` |
+
+Items without entered dimensions use their size preset; an item of a category flagged `requires_dimensions` cannot be quoted without dimensions. F5 is a conservative heuristic, not three-dimensional packing. The safety nets are:
+- mandatory photos for large goods (FR-CUS-06)
+- the driver's check at pickup with `CARGO_MISMATCH` and no penalty (§8)
+- re-pricing exception E3 (DOC-16 §4)
+
+**Default fit matrix (F1) [seed; editable in Admin]:**
+
+| Cargo category | Motorcycle | Sedan | SUV/wagon | Three-wheeler | Pickup | Trucks |
+|---|---|---|---|---|---|---|
+| DOCUMENTS, SMALL_PARCEL, GROCERIES, RETAIL_GOODS, SMALL_ELECTRONICS | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| BUSINESS_STOCK, GENERAL, HOUSEHOLD_ITEMS | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| LARGE_APPLIANCE, FURNITURE | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| CONSTRUCTION_MATERIALS | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
 
 ## 7. Driver acceptance
 1. Driver taps Accept → `POST /driver/offers/{id}/accept`.
@@ -168,7 +208,7 @@ Admin can manually assign at any time during SEARCHING (FR-ADM-TRP-02); manual a
 ## 8. Pickup confirmation and cargo loading
 1. `ARRIVED_AT_PICKUP` allowed within 300 m of pickup (override with reason if GPS poor). Customer notified "Driver has arrived".
 2. Free waiting starts (DOC-16 §5).
-3. Driver checks cargo against declaration. If mismatch (heavier, different category, prohibited): driver may (a) proceed and report mismatch → ops adjustment (DOC-16 E3), or (b) cancel with reason `CARGO_MISMATCH` / `PROHIBITED_GOODS` → no driver penalty; customer fee per ops review.
+3. Driver checks the goods against the item list (pieces, approximate size and weight, handling flags, photos). If mismatch (more or larger pieces, heavier, different category, does not fit the vehicle, prohibited): driver may (a) proceed and report mismatch → ops adjustment (DOC-16 E3), or (b) cancel with reason `CARGO_MISMATCH` / `PROHIBITED_GOODS` → no driver penalty; customer fee per ops review.
 4. `START_LOADING` → `LOADING`.
 5. `PICKED_UP` requires ≥ 1 photo of loaded cargo (max 5) → `IN_TRANSIT`; customer notified with ETA.
 

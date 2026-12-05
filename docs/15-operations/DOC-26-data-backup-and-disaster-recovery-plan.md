@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-26 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Cloud & DevOps Engineer |

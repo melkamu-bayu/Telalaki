@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-18 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — §11 items marked [TO VERIFY] require legal confirmation before pilot |
 | Owner | Cybersecurity Specialist |
@@ -93,7 +93,7 @@ Confidentiality of personal, location and financial data; integrity of trips, pr
 ## 6. Transport & data encryption
 - TLS 1.2+ (prefer 1.3), modern cipher suites, certificates via cert-manager (ACME) or provider CA; internal service traffic within cluster encrypted where crossing nodes/sites (WireGuard/mesh or TLS to DB and Redis).
 - At rest: encrypted volumes (LUKS or provider disk encryption, AES-256) for DB, Redis persistence, object storage (SSE); backups encrypted (pgBackRest AES-256-CBC with separate key).
-- **Field-level encryption** (AES-256-GCM via envelope encryption with a KMS/Vault transit key) for: national ID numbers, payout account numbers, admin TOTP secrets.
+- **Field-level encryption** (AES-256-GCM via envelope encryption with a KMS/Vault transit key) for: national ID numbers, payout account numbers, admin TOTP secrets, and the **trip delivery code** (encrypted copy for display to the customer; verification uses a separate HMAC, attempts limited — FR-DRV-12). The code is deleted from the trip when it reaches a terminal status.
 - Mobile: no sensitive data cached unencrypted; screenshots of OTP and payment screens blocked via `FLAG_SECURE` (customer payment, driver wallet).
 - Certificate pinning not used at MVP (DOC-04 §3.4); reconsider after launch.
 
@@ -145,8 +145,10 @@ Pre-signed URLs scoped to exact key, content type and max size; allowed MIME (JP
 | L10 | Cybercrime & lawful requests | Procedure for law-enforcement data requests (logging, legal review before disclosure). | [TO VERIFY] | Legal |
 | L11 | Business licence | Trade licence category for the operating company; foreign-ownership limits if any investor is foreign (logistics sector rules have changed recently). | [TO VERIFY] | Legal |
 | L12 | App stores | Google Play policies: data safety form, location permission declarations, financial features. | [CONFIRMED] policy existence; details checked at submission | Mobile lead |
+| L13 | Passenger cars and SUVs carrying goods for hire (Q-17) | Whether privately registered cars/SUVs may carry third-party goods for payment; plate/code class, insurance cover for commercial goods carriage. Until answered, SEDAN and SUV_WAGON are inactive in production (D-17). | [TO VERIFY] | Legal |
+| L14 | Motorcycle couriers (Q-18) | Rules on commercial use of motorcycles in Addis Ababa (including any restrictions on motorcycle operation in the city), licence class, insurance. Until answered, MOTORCYCLE is inactive in production (D-17). | [TO VERIFY] | Legal |
 
-**Launch gate:** L1–L5, L7, L8, L11 must be resolved (written legal opinion) before pilot (DOC-21 Phase 8).
+**Launch gate:** L1–L5, L7, L8, L11 must be resolved (written legal opinion) before pilot (DOC-21 Phase 8). L13 and L14 gate only the activation of the affected vehicle categories, not the pilot.
 
 ## 12. Secrets, infrastructure & access management
 - Secrets in Vault or provider secret manager → synced to Kubernetes via External Secrets; never in Git, images or CI logs (secret scanning gate: gitleaks).

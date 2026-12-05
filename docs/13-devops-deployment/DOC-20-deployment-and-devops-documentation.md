@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-20 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — provider-independent; hosting provider selected via RFP (D-03, ACT-03) |
 | Owner | Cloud & DevOps Engineer |
@@ -72,7 +72,7 @@ Mobile pipeline: analyze → test → golden tests → build signed AAB (per fla
 ## 7. Environment variables (12-factor; secrets via secret manager)
 | Variable | Example / note | Secret |
 |---|---|---|
-| `TELALAKI_ENV` | `production` | – |
+| `TELALAKI_ENV` | `local` / `test` / `staging` / `production`. `production` enables the placeholder price guard (ADR-017), which no other variable can disable | – |
 | `TELALAKI_PROCESS` | `api` | – |
 | `DATABASE_URL` | `postgresql+asyncpg://…` | ✓ |
 | `DATABASE_REPLICA_URL` | read replica | ✓ |

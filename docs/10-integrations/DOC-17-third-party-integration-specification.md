@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-17 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — items marked [TO VERIFY] are confirmed in provider sandbox/contract in Phase 6 |
 | Owner | Solution Architect / Backend Architect |
@@ -25,6 +25,7 @@
 |---|---|
 | Purpose | Map display (apps, admin), place search, reverse geocoding, route distance/duration for pricing, ETA, polyline display |
 | APIs | Maps SDK for Android / iOS (apps), Maps JavaScript API (admin, public tracking page), Places API (New) Autocomplete + Place Details (via backend proxy), Geocoding API (reverse), Routes API `computeRoutes` (quotes, ETA) and `computeRouteMatrix` (pickup ETA for top candidates, optional) |
+| Travel mode per vehicle class | `DRIVE` for all classes at MVP. Two-wheeler routing (`TWO_WHEELER`) for motorcycles **[TO VERIFY]** — availability and quality in Ethiopia to be tested in Phase 6; until verified, motorcycle quotes use `DRIVE` distance (fare basis) and ETA. |
 | Authentication | API keys: (a) Android key restricted by package name + SHA-1 (`et.telalaki.customer`, `et.telalaki.driver`); (b) web key restricted by HTTP referrer (`admin.telalaki.et`, `track.telalaki.et`); (c) server key restricted by egress IP, only Places/Geocoding/Routes enabled |
 | Cost control | Places Autocomplete with **session tokens**; cache reverse-geocode results by rounded coordinate (≈ 11 m, 7 days); one `computeRoutes` call per quote request (all categories share the route); ETA during trip computed from straight-line distance + average speed, refreshed with Routes at most every 2 min per active trip; driver navigation via **deep link to the Google Maps app** (no Navigation SDK); daily quota caps and budget alerts in Google Cloud console |
 | Costs to investigate | Current per-SKU pricing and monthly free usage caps for each API above; Navigation SDK licensing if ever needed |
