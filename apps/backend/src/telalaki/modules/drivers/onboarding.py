@@ -241,6 +241,11 @@ async def onboarding(session: AsyncSession, user_id: uuid.UUID, today: dt.date) 
     if vehicle is None:
         items.append(ChecklistItem(key="VEHICLE", required=True, status="MISSING"))
     else:
+        vehicle_reason = (
+            fleet.split_reason(vehicle.status_reason)
+            if vehicle.status == "REJECTED"
+            else (None, None)
+        )
         items.append(
             ChecklistItem(
                 key="VEHICLE",
@@ -248,7 +253,8 @@ async def onboarding(session: AsyncSession, user_id: uuid.UUID, today: dt.date) 
                 status={"APPROVED": "APPROVED", "REJECTED": "REJECTED"}.get(
                     vehicle.status, "PENDING"
                 ),
-                rejection_note=vehicle.status_reason if vehicle.status == "REJECTED" else None,
+                rejection_code=vehicle_reason[0],
+                rejection_note=vehicle_reason[1],
             )
         )
         category = await fleet.vehicle_category(session, vehicle)

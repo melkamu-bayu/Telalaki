@@ -1,5 +1,11 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.11 — 2026-12-05 — Milestone 3.4 records (API inventory)
+- API inventory: API-023 (staff file links), API-230…238, API-240…244, API-292, API-293, API-298 and API-299 describe the built behaviour.
+- Rejections of documents, vehicles and applications use the DOC-15 §4 reason codes; drivers' and vehicles' `status_reason` is stored as `CODE` or `CODE: note`.
+- Not built yet: national ID numbers read by the officer (they need field-level encryption, DOC-18 §6, which waits for the key provider decision), the duplicate-check panel for ID numbers, re-approval of changes to an approved vehicle (FR-DRV-23), the fit-matrix fill factor (pricing, M4), notifications for review decisions (notifications module) and the API-239 performance KPIs (trips).
+- Scope and requirements are unchanged.
+
 ## 1.2.10 — 2026-12-05 — Milestone 3.3 records (DOC-09, API inventory)
 - DOC-09 §10 records migration `0008` (driver documents, status history, vehicles, vehicle documents and photos) with two lookup indexes, and the rule that identity document numbers are read from the images instead of being stored in plain text.
 - API inventory: API-062…071 describe the built behaviour. One vehicle per driver at MVP. Changing an approved vehicle (FR-DRV-23) comes with vehicle review (M3.4).

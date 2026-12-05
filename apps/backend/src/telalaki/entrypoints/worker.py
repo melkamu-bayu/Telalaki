@@ -11,6 +11,7 @@ from celery import Celery
 from telalaki.core import db
 from telalaki.core.config import Settings, get_settings
 from telalaki.integrations.storage import storage_from_settings
+from telalaki.modules.drivers.api import end_due_suspensions
 from telalaki.modules.media.api import purge_stale_uploads
 
 QUEUES = ("default", "dispatch", "notifications", "payments", "reports")
@@ -35,6 +36,11 @@ def create_celery() -> Celery:
         beat_schedule={
             # DOC-17 §8: uploads never attached are deleted after 24 h.
             "media-purge-stale-uploads": {"task": "media.purge_stale_uploads", "schedule": 3600},
+            # TC-ADM-015: temporary driver suspensions end by themselves.
+            "drivers-end-due-suspensions": {
+                "task": "drivers.end_due_suspensions",
+                "schedule": 300,
+            },
         },
     )
 
@@ -46,7 +52,20 @@ def create_celery() -> Celery:
     def purge_uploads() -> int:
         return asyncio.run(_purge_uploads(settings))
 
+    @celery.task(name="drivers.end_due_suspensions")  # type: ignore[untyped-decorator]
+    def end_suspensions() -> int:
+        return asyncio.run(_end_suspensions(settings))
+
     return celery
+
+
+async def _end_suspensions(settings: Settings) -> int:
+    engine = db.create_engine(settings.database_url.get_secret_value())
+    try:
+        async with db.create_session_factory(engine)() as session:
+            return await end_due_suspensions(session)
+    finally:
+        await engine.dispose()
 
 
 async def _purge_uploads(settings: Settings) -> int:

@@ -11,6 +11,7 @@ from telalaki.modules.identity.deps import (
     PrincipalDep,
     build_identity_static,
 )
+from telalaki.modules.identity.directory import user_search, users_by_id
 from telalaki.modules.identity.profiles import PROFILE_REQUIRED, ProfileDirectory, ProfileState
 from telalaki.modules.identity.router import router
 from telalaki.modules.identity.schemas import Language
@@ -37,4 +38,6 @@ __all__ = [
     "record_consents",
     "router",
     "update_user_details",
+    "user_search",
+    "users_by_id",
 ]

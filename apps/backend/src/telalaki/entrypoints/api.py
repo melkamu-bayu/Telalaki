@@ -46,3 +46,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 def mount_admin(app: FastAPI) -> None:
     """Admin API under /v1/admin, called by the admin web BFF (DOC-10 §3)."""
     app.include_router(admin.router)
+    app.include_router(drivers.admin_router)
+    app.include_router(fleet.admin_router)

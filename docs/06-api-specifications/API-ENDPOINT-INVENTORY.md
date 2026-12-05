@@ -33,7 +33,7 @@
 | API-020 | GET | /v1/maps/reverse-geocode | C/D | Address text for pin | FR-CUS-03 |
 | API-021 | POST | /v1/files/upload-url | C/D | Pre-signed PUT URL (10 min) bound to key, content type, size and SHA-256; purposes and types per app (DOC-18 §7) | FR-SYS-10, FR-CUS-06 |
 | API-022 | POST | /v1/files/{id}/complete | C/D | Confirm upload: server checks size and hash, ClamAV scan, magic bytes, image re-encoding; answers `CLEAN` or a rejection at once | FR-SYS-10, FR-CUS-06 |
-| API-023 | GET | /v1/files/{id}/download-url | C/D/A | Signed download URL (5 min, authorised owners/parties only; PDFs as attachment). M3.2: owner only; admin access with the review endpoints | FR-SYS-10 |
+| API-023 | GET | /v1/files/{id}/download-url | C/D/A | Signed download URL (5 min, authorised owners/parties only; PDFs as attachment). M3.2: owner only. M3.4: staff get 5-minute signed links inside the review detail answers (API-231, API-241); national ID and passport images only with `pii.view_restricted`, each view audited | FR-SYS-10 |
 | API-024 | GET | /v1/notifications | C/D | Inbox | FR-CUS-28 |
 | API-025 | POST | /v1/notifications/{id}/read | C/D | Mark read | FR-CUS-28 |
 | API-026 | POST | /v1/notifications/read-all | C/D | Mark all read | FR-CUS-28 |
@@ -135,21 +135,21 @@
 | API-221 | GET | /customers/{id} | customers.view | Profile + history | FR-ADM-CUS-01 |
 | API-222 | POST | /customers/{id}/suspend | customers.suspend | Suspend | FR-ADM-CUS-02 |
 | API-223 | POST | /customers/{id}/reactivate | customers.suspend | Reactivate | FR-ADM-CUS-02 |
-| API-230 | GET | /drivers | drivers.view | List/search (incl. application queue via status filter) | FR-ADM-DRV-01 |
-| API-231 | GET | /drivers/{id} | drivers.view | Driver detail | FR-ADM-DRV-01 |
-| API-232 | POST | /drivers/{id}/documents/{doc_id}/review | drivers.verify | Approve/reject document | FR-ADM-DRV-01 |
-| API-233 | POST | /drivers/{id}/approve | drivers.approve | Approve application | FR-ADM-DRV-02 |
-| API-234 | POST | /drivers/{id}/reject | drivers.approve | Reject application | FR-ADM-DRV-02 |
-| API-235 | POST | /drivers/{id}/request-changes | drivers.verify | Request resubmission | FR-ADM-DRV-01 |
-| API-236 | POST | /drivers/{id}/suspend | drivers.suspend | Suspend | FR-ADM-DRV-03 |
-| API-237 | POST | /drivers/{id}/reactivate | drivers.suspend | Reactivate | FR-ADM-DRV-03 |
-| API-238 | POST | /drivers/{id}/deactivate | drivers.suspend | Deactivate | FR-ADM-DRV-03 |
+| API-230 | GET | /drivers | drivers.view | List/search (incl. application queue via status filter). M3.4: `status`, `city_id`, `q` (phone or name), `limit`/`offset`; `PENDING_REVIEW` oldest submission first with 48 h SLA due time; phones masked; city-scoped grants see their cities only | FR-ADM-DRV-01 |
+| API-231 | GET | /drivers/{id} | drivers.view | Driver detail: profile, documents (superseded included) with file links, vehicles, checklist, `can_approve`, status history | FR-ADM-DRV-01 |
+| API-232 | POST | /drivers/{id}/documents/{doc_id}/review | drivers.verify | Approve/reject document with reason code (`BLURRY_IMAGE`, `EXPIRED`, `MISMATCH`, `INVALID_CATEGORY`, `SUSPECTED_FRAUD`, `OTHER` + note); officer confirms expiry, licence number and class; approving a renewal supersedes the older approved document | FR-ADM-DRV-01 |
+| API-233 | POST | /drivers/{id}/approve | drivers.approve | Approve application (`PENDING_REVIEW` → `ACTIVE`; `409 APPLICATION_NOT_READY` lists open items; sets the active vehicle) | FR-ADM-DRV-02 |
+| API-234 | POST | /drivers/{id}/reject | drivers.approve | Reject application with reason code; the vehicle stops holding its plate | FR-ADM-DRV-02 |
+| API-235 | POST | /drivers/{id}/request-changes | drivers.verify | Request resubmission (`PENDING_REVIEW` → `CHANGES_REQUESTED`; at least one item must be rejected) | FR-ADM-DRV-01 |
+| API-236 | POST | /drivers/{id}/suspend | drivers.suspend | Suspend (temporary with `until`, or indefinite) with reason; `409 DRIVER_ON_TRIP`; temporary suspensions end automatically (5-minute scheduler job) | FR-ADM-DRV-03 |
+| API-237 | POST | /drivers/{id}/reactivate | drivers.suspend | Reactivate with reason | FR-ADM-DRV-03 |
+| API-238 | POST | /drivers/{id}/deactivate | drivers.suspend | Deactivate with reason; the driver's vehicles are retired | FR-ADM-DRV-03 |
 | API-239 | GET | /drivers/{id}/performance | drivers.view | KPIs | FR-ADM-DRV-04 |
-| API-240 | GET | /vehicles | vehicles.view | List | FR-ADM-VEH-01 |
-| API-241 | GET | /vehicles/{id} | vehicles.view | Detail | FR-ADM-VEH-01 |
-| API-242 | POST | /vehicles/{id}/review | vehicles.verify | Approve/reject vehicle | FR-ADM-VEH-01 |
-| API-243 | POST | /vehicles/{id}/documents/{doc_id}/review | vehicles.verify | Review vehicle doc | FR-ADM-VEH-01 |
-| API-244 | POST | /vehicles/{id}/suspend | vehicles.verify | Suspend vehicle | FR-ADM-VEH-01 |
+| API-240 | GET | /vehicles | vehicles.view | List: `status`, `category_code`, `plate`, `expiring_within_days`, `driver_id` | FR-ADM-VEH-01 |
+| API-241 | GET | /vehicles/{id} | vehicles.view | Detail with documents and photos (signed links) | FR-ADM-VEH-01 |
+| API-242 | POST | /vehicles/{id}/review | vehicles.verify | Approve/reject vehicle; approval needs required documents approved, insurance and inspection valid ≥ 30 days, required photos; officer may correct capacity and cargo space within category maximums; approving also lifts a suspension | FR-ADM-VEH-01 |
+| API-243 | POST | /vehicles/{id}/documents/{doc_id}/review | vehicles.verify | Review vehicle doc (as API-232) | FR-ADM-VEH-01 |
+| API-244 | POST | /vehicles/{id}/suspend | vehicles.verify | Suspend vehicle with reason (approved vehicles; lifted by API-242) | FR-ADM-VEH-01 |
 | API-250 | GET | /trips | trips.view | List/filter (incl. service type, vehicle category, order reference) | FR-ADM-TRP-01, FR-CUS-33 |
 | API-251 | GET | /trips/{id} | trips.view | Detail, timeline, proofs, payments | FR-ADM-TRP-01 |
 | API-252 | GET | /trips/{id}/track | trips.view | GPS track replay | FR-ADM-TRP-01 |
@@ -184,14 +184,14 @@
 | API-290 | GET/POST/PATCH | /admin-users[/{id}] | admins.manage | Admin users | FR-ADM-CFG-01 |
 | API-289 | POST | /admin-users/{id}/mfa-reset | admins.manage | Reset another admin's MFA with a reason; the admin re-enrols via a new invite | FR-AUTH-07 |
 | API-291 | GET/POST/PATCH | /roles[/{id}] | admins.manage | Roles & permissions | FR-ADM-CFG-01 |
-| API-292 | GET/POST/PATCH | /vehicle-categories[/{id}] | config.catalog | Vehicle categories incl. class attributes and per-city activation | FR-ADM-CFG-02 |
-| API-293 | GET/POST/PATCH | /cargo-categories[/{id}] | config.catalog | Cargo categories | FR-ADM-CFG-03 |
+| API-292 | GET/POST/PATCH | /vehicle-categories[/{id}] | config.catalog | Vehicle categories incl. class attributes and per-city activation (`cities`: city id → active); audited; definitions need an unscoped grant, city-scoped grants may only switch their cities | FR-ADM-CFG-02 |
+| API-293 | GET/POST/PATCH | /cargo-categories[/{id}] | config.catalog | Cargo categories; audited; new categories travel in no vehicle until the fit matrix allows them | FR-ADM-CFG-03 |
 | API-294 | GET/POST/PATCH | /notification-templates[/{id}] | config.templates | Templates | FR-ADM-CFG-04 |
 | API-295 | POST | /notification-templates/{id}/preview | config.templates | Render preview | FR-ADM-CFG-04 |
 | API-296 | GET/PATCH | /settings | config.settings | System settings | FR-ADM-CFG-05 |
 | API-297 | GET | /integrations/status | config.settings | Provider health | FR-ADM-CFG-06 |
-| API-298 | GET/POST/PATCH | /service-types[/{id}] | config.catalog | Service types and per-city activation | FR-ADM-CFG-07 |
-| API-299 | GET/PUT | /fit-matrix | config.catalog | Vehicle-category × cargo-category allow matrix and fill factor (audited) | FR-ADM-CFG-08 |
+| API-298 | GET/POST/PATCH | /service-types[/{id}] | config.catalog | Service types and per-city activation; default cargo must be bookable, presets known, stuck-alert minutes per trip status; audited | FR-ADM-CFG-07 |
+| API-299 | GET/PUT | /fit-matrix | config.catalog | Vehicle-category × cargo-category allow matrix and fill factor (audited). M3.4: whole matrix with a required reason; prohibited cargo cannot be allowed; the fill factor comes with pricing (M4) | FR-ADM-CFG-08 |
 | API-300 | GET | /reports/{report_code} | reports.view | Report data | FR-ADM-RPT-01 |
 | API-301 | POST | /reports/{report_code}/export | reports.export | Async export | FR-ADM-FIN-05 |
 | API-310 | GET | /support/tickets | support.view | Tickets queue | FR-ADM-SUP-01 |

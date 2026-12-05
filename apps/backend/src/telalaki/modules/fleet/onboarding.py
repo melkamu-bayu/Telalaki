@@ -187,7 +187,7 @@ async def _category_for_city(
     return category
 
 
-def _check_limits(vehicle: Vehicle, category: VehicleCategory) -> None:
+def check_limits(vehicle: Vehicle, category: VehicleCategory) -> None:
     """FR-DRV-03: capacity and measured cargo space must not exceed the category maximums.
     Open beds use the safe load height (fit rule F4)."""
     height_limit = category.max_load_height_cm or category.max_height_cm
@@ -275,7 +275,7 @@ async def register_vehicle(
         has_weather_cover=body.has_weather_cover,
     )
     _check_plate_shape(vehicle)
-    _check_limits(vehicle, category)
+    check_limits(vehicle, category)
     await _check_plate(session, vehicle)
     session.add(vehicle)
     await _flush_plate(session)
@@ -337,7 +337,7 @@ async def update_vehicle(
     elif "owner_is_driver" in changes:
         raise _validation("owner_name", "required", "Enter the owner's name as on the libre.")
     _check_plate_shape(vehicle)
-    _check_limits(vehicle, category)
+    check_limits(vehicle, category)
     await _check_plate(session, vehicle)
     _back_to_review(vehicle)
     await _flush_plate(session)

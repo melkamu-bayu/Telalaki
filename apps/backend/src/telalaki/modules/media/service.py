@@ -308,3 +308,34 @@ async def release_file(session: AsyncSession, file_id: uuid.UUID) -> None:
     f = await session.get(File, file_id, with_for_update=True)
     if f is not None and f.status == "ATTACHED":
         f.status = "UPLOADED"
+
+
+async def review_urls(
+    session: AsyncSession, static: MediaStatic, file_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, DownloadUrlOut]:
+    """Signed view links for staff review (API-023 for admins).
+
+    The caller has already checked the staff member's permission for the record the files
+    belong to. Only clean files that are attached to a record are served.
+    """
+    storage = static.storage
+    if storage is None or not file_ids:
+        return {}
+    rows = await session.scalars(
+        select(File).where(
+            File.id.in_(file_ids), File.status == "ATTACHED", File.scan_status == "CLEAN"
+        )
+    )
+    expires = dt.datetime.now(dt.UTC) + dt.timedelta(seconds=DOWNLOAD_URL_TTL_S)
+    return {
+        f.id: DownloadUrlOut(
+            url=storage.presign_get(
+                f.storage_key,
+                content_type=f.content_type,
+                attachment=f.content_type == PDF,
+                expires_s=DOWNLOAD_URL_TTL_S,
+            ),
+            expires_at=expires,
+        )
+        for f in rows
+    }

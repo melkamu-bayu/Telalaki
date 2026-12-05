@@ -25,3 +25,11 @@ def media_service(request: Request, redis: RedisDep) -> MediaService:
 
 
 MediaServiceDep = Annotated[MediaService, Depends(media_service)]
+
+
+def media_static(request: Request) -> MediaStatic:
+    static: MediaStatic = request.app.state.media_static
+    return static
+
+
+MediaStaticDep = Annotated[MediaStatic, Depends(media_static)]

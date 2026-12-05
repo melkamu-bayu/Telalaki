@@ -3,6 +3,7 @@
 Other modules import only from this file.
 """
 
+from telalaki.modules.fleet.admin_router import router as admin_router
 from telalaki.modules.fleet.onboarding import (
     DriverContext,
     add_vehicle_document,
@@ -25,26 +26,77 @@ from telalaki.modules.fleet.onboarding_schemas import (
     VehiclePhotoIn,
     VehiclesOut,
 )
+from telalaki.modules.fleet.review import (
+    approved_vehicle,
+    category_of,
+    close_vehicles,
+    review_vehicle,
+    suspend_vehicle,
+    vehicle_detail,
+    vehicle_owner,
+    vehicles_of,
+)
+from telalaki.modules.fleet.review import (
+    list_vehicles as admin_list_vehicles,
+)
+from telalaki.modules.fleet.review import (
+    review_document as review_vehicle_document,
+)
+from telalaki.modules.fleet.review_schemas import (
+    AdminVehicleDetailOut,
+    AdminVehicleOut,
+    AdminVehiclesOut,
+    DocumentReviewIn,
+    ReasonCode,
+    ReasonIn,
+    ReviewDocumentOut,
+    VehicleReviewIn,
+    VehicleStatusFilter,
+    format_reason,
+    split_reason,
+)
 from telalaki.modules.fleet.router import router
 
 __all__ = [
+    "AdminVehicleDetailOut",
+    "AdminVehicleOut",
+    "AdminVehiclesOut",
+    "DocumentReviewIn",
     "DriverContext",
     "PhotoAngle",
+    "ReasonCode",
+    "ReasonIn",
+    "ReviewDocumentOut",
     "VehicleDocumentIn",
     "VehicleIn",
     "VehicleOut",
     "VehiclePatch",
     "VehiclePhotoIn",
+    "VehicleReviewIn",
+    "VehicleStatusFilter",
     "VehiclesOut",
     "add_vehicle_document",
+    "admin_list_vehicles",
+    "admin_router",
+    "approved_vehicle",
+    "category_of",
+    "close_vehicles",
     "current_documents",
+    "format_reason",
     "list_vehicles",
     "onboarding_vehicle",
     "photos",
     "put_vehicle_photo",
     "register_vehicle",
     "required_documents",
+    "review_vehicle",
+    "review_vehicle_document",
     "router",
+    "split_reason",
+    "suspend_vehicle",
     "update_vehicle",
     "vehicle_category",
+    "vehicle_detail",
+    "vehicle_owner",
+    "vehicles_of",
 ]
