@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | TP-DRV |
-| Version | 1.1.0 · 2026-12-05 |
+| Version | 1.2.0 · 2026-12-05 |
 | Owner | QA Engineer |
 | Scope | DOC-12 screens DS-01…DS-31; FR-DRV; matching/tracking behaviour |
 | Environment | Staging, real Android devices + emulators, GPX route replay, Chapa test mode |
@@ -15,7 +15,7 @@ Status for all cases: **Not run**.
 | TC-DRV-001 | Driver registration & profile | New phone | OTP → personal details → live selfie | Profile saved; status REGISTERED; selfie only via camera | P1 | FR-DRV-01 |
 | TC-DRV-002 | Age validation | — | DOB giving age 19 | Error; cannot continue | P2 | FR-DRV-01 |
 | TC-DRV-003 | Upload ID & licence with blur check | — | Capture blurry image | Blur warning; retake possible; clear image accepted | P2 | FR-DRV-02 |
-| TC-DRV-004 | Register vehicle & photos | — | Enter vehicle, 4 angle photos + cargo area, docs | All saved; missing items flagged in checklist | P1 | FR-DRV-03 |
+| TC-DRV-004 | Register vehicle & photos | Category PICKUP | Enter vehicle incl. measured cargo space; FRONT/BACK/LEFT/RIGHT + CARGO_AREA photos; docs | All saved; missing items flagged in checklist | P1 | FR-DRV-03 |
 | TC-DRV-005 | Duplicate plate | Plate active on another driver | Register same plate | Error "plate already registered"; support link | P1 | FR-DRV-03 |
 | TC-DRV-006 | Submit application | All items complete | Submit | Status PENDING_REVIEW; SMS + push; read-only | P1 | FR-DRV-04 |
 | TC-DRV-007 | Changes requested & resubmit | Officer rejects licence photo | Open app | Rejected item with reason; re-upload; resubmit → PENDING_REVIEW | P1 | FR-DRV-04 |
@@ -57,3 +57,7 @@ Status for all cases: **Not run**.
 | TC-DRV-043 | Amharic default & layout | Language am | Navigate all screens | No clipped/overflow text; numbers & currency formatted | P1 | NFR-L10N-01 |
 | TC-DRV-044 | Rate customer & job history | Trip completed | Rate customer 4 stars; open Jobs | Rating saved once; job listed with earning; performance screen updated | P2 | FR-DRV-20 |
 | TC-DRV-045 | Vehicle change requires re-approval | Approved vehicle | Change plate | New data PENDING; old approved data still active; admin review switches | P3 | FR-DRV-23 |
+| TC-DRV-046 | Class-specific onboarding | Category MOTORCYCLE (active in test) | Open vehicle documents & photos | Required list = class configuration (e.g. CARRIER_BOX photo, motorcycle licence class); CARGO_AREA not requested | P1 | FR-DRV-03 |
+| TC-DRV-047 | Cargo space above category maximum | Category SEDAN | Enter cargo space 150×100×80 cm | Rejected with explanation of the category maximum | P2 | FR-DRV-03 |
+| TC-DRV-048 | Offer item summary | Online, FURNITURE booking that fits | Receive offer | Service type, pieces, total weight, largest item, heaviest piece, handling icons and helpers shown | P1 | FR-DRV-07 |
+| TC-DRV-049 | Express single pickup action | EXPRESS trip, at pickup | Tap "Picked up" with photo | START_LOADING and PICKED_UP both recorded in order; status IN_TRANSIT | P2 | FR-DRV-10 |

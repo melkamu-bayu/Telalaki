@@ -1,21 +1,32 @@
 # Telalaki — Glossary of Business and Technical Terms
 
-Version 1.1.0 · 2026-12-05 · Amharic equivalents are **drafts** for translator review (DOC-14 §10).
+Version 1.2.0 · 2026-12-05 · Amharic equivalents are **drafts** for translator review (DOC-14 §10).
 
 ## Business terms
 | Term | Amharic (draft) | Definition |
 |---|---|---|
 | Telalaki | ተላላኪ | Product and brand name of the platform (formerly "DRY-Cargo"). |
-| Customer | ደንበኛ | Person or business that books transport of goods. |
+| Customer | ደንበኛ | Person or business that books delivery or transport of goods. |
+| Merchant | *(translator to provide, ACT-04)* | Business customer (supermarket, retail shop, furniture store, hotel…). Uses a normal customer account at MVP; dedicated merchant accounts from R1.2 (D-18). |
+| Order reference | *(translator to provide, ACT-04)* | Optional reference (≤ 64 characters) a customer or merchant attaches to a booking, e.g. a shop's own order number. |
 | Driver | አሽከርካሪ | Verified person who operates a registered vehicle and performs trips. |
 | Receiver | ተቀባይ | Person who receives the goods at drop-off; may not have the app. |
 | Vehicle owner | የተሽከርካሪ ባለቤት | Legal owner shown on the libre; may differ from the driver. |
-| Trip / booking | ጉዞ / ትዕዛዝ | One transport job from pickup to drop-off; identified by reference `TL-YYMMDD-NNNNN`. |
+| Trip / booking / delivery | ጉዞ / ትዕዛዝ | One delivery job from pickup to drop-off; identified by reference `TL-YYMMDD-NNNNN`. **Trip** is the internal and API name; customer-facing copy says **delivery** or **order**. |
 | Pickup / drop-off | መጫኛ / ማውረጃ | Start and end locations of a trip. |
 | Landmark note | የመለያ ምልክት ማስታወሻ | Free-text directions supplementing a map pin. |
-| Vehicle category | የተሽከርካሪ ዓይነት | Class of vehicle (three-wheeler, pickup, light/medium/heavy truck) with capacity limits. |
+| Vehicle category | የተሽከርካሪ ዓይነት | Bookable vehicle type (motorcycle, sedan, SUV/wagon, cargo three-wheeler, pickup, small/medium truck) with capacity limits and cargo-space attributes. |
+| Vehicle class | *(translator to provide, ACT-04)* | Technical grouping of vehicle categories (TWO_WHEELER, PASSENGER_CAR, SUV_WAGON, THREE_WHEELER, PICKUP, TRUCK_SMALL, TRUCK_MEDIUM, TRUCK_LARGE) that drives required documents, photos and default rules. |
+| Service type | *(translator to provide, ACT-04)* | Customer's entry point describing the job (express, shopping, shop to customer, furniture, appliance, household items, business, other goods). Sets defaults, never hard rules. |
+| Item line | *(translator to provide, ACT-04)* | One kind of goods in a booking: category, description, quantity, weight per piece, dimensions and handling flags. |
+| Size preset | *(translator to provide, ACT-04)* | Predefined item size (envelope, small/medium/large box) that fills dimensions and maximum weight. |
+| Fit rules | *(translator to provide, ACT-04)* | Server checks F1–F7 deciding whether goods fit a vehicle category or a specific vehicle safely (DOC-15 §6.1). |
+| Cargo space | *(translator to provide, ACT-04)* | Usable load space of a vehicle (carrier box, trunk and rear seat, enclosed cabin, open bed or closed box) with its dimensions. |
 | Cargo category | የጭነት ዓይነት | Class of goods affecting handling and price surcharge. |
 | Helper | ረዳት (ጫኝ) | Loader/unloader requested with the trip. |
+| Floor-carry fee | *(translator to provide, ACT-04)* | Fee for carrying goods up or down floors without a lift (per floor). |
+| Handling fee | *(translator to provide, ACT-04)* | Fee for special handling (e.g. fragile, keep upright) as configured per vehicle category. |
+| Placeholder price | *(translator to provide, ACT-04)* | Development/test price with no commercial meaning; blocked in production (D-16). |
 | Quote | የዋጋ ግምት | Server-calculated price offer valid for a limited time. |
 | Upfront price | ቅድመ ዋጋ | Price shown and locked before booking. |
 | Fare (F) | ታሪፍ | Transport fare incl. helpers, waiting and approved adjustments, before discount. |

@@ -19,6 +19,9 @@ erDiagram
     drivers ||--o{ vehicles : registers
     drivers |o--o| vehicles : "active_vehicle_id"
     vehicle_categories ||--o{ vehicles : classifies
+    vehicle_categories ||--o{ city_vehicle_categories : "active in"
+    vehicle_categories ||--o{ vehicle_category_cargo_rules : "fit matrix"
+    cargo_categories ||--o{ vehicle_category_cargo_rules : "allowed on"
     vehicles ||--o{ vehicle_documents : has
     vehicles ||--o{ vehicle_photos : has
     drivers ||--o{ driver_performance_daily : "aggregated"
@@ -46,7 +49,13 @@ erDiagram
         text status }
     vehicle_categories { uuid id PK
         text code UK
-        int max_weight_kg }
+        text vehicle_class
+        text cargo_space_type
+        int max_weight_kg
+        int max_pieces }
+    vehicle_category_cargo_rules { uuid vehicle_category_id PK,FK
+        uuid cargo_category_id PK,FK
+        bool is_allowed }
     driver_documents { uuid id PK
         uuid driver_id FK
         text doc_type
@@ -73,7 +82,12 @@ erDiagram
     trips ||--o{ driver_assignments : assigned
     trips ||--o{ trip_location_points : tracked
     drivers ||--|| driver_locations : "latest position"
-    cargo_categories ||--o{ trip_cargo : classifies
+    trips ||--|{ trip_items : contains
+    cargo_categories ||--o{ trip_items : classifies
+    service_types ||--o{ trips : "booked as"
+    service_types ||--o{ city_service_types : "active in"
+    price_rule_sets ||--o{ price_service_adjustments : "per service type"
+    price_rule_sets ||--o{ price_fee_items : "fee catalogue"
     price_rule_sets ||--|{ price_rules : contains
     price_rule_sets ||--o{ quotes : "priced by"
     commission_rules ||--o{ quotes : applies
@@ -98,8 +112,20 @@ erDiagram
         timestamptz expires_at }
     quotes { uuid id PK
         uuid rule_set_id FK
+        uuid service_type_id FK
+        jsonb items
         bigint total_santim
         timestamptz expires_at }
+    trip_items { uuid id PK
+        uuid trip_id FK
+        uuid cargo_category_id FK
+        int quantity
+        int weight_per_piece_g
+        bool keep_upright }
+    price_rule_sets { uuid id PK
+        int version
+        text status
+        bool is_placeholder }
 ```
 
 ## 3. Payments and ledger

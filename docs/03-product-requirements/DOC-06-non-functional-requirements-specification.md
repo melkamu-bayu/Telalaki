@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-06 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Solution Architect |
@@ -20,6 +20,8 @@ Targets marked **[LT]** must be validated by load testing (DOC-19 §8) before la
 | Peak booking requests per minute | 20 | 200 | 2,000 |
 | Location updates per second (peak) | 15 | 150–300 | 2,000 |
 | Concurrent WebSocket connections | 400 | 4,000 | 30,000 |
+
+> **v1.2.0 (CR-001):** small-goods deliveries (Express, Shopping, shop-to-customer) are expected to raise trip counts compared with a cargo-only service. The figures above stay the planning baseline; the load test (DOC-19 §8) uses a mix of 60 % small-goods and 40 % large-goods trips [ASSUMPTION], and a quote with 20 item lines evaluated against all active categories must meet the quote latency target. Figures are revised after the pilot.
 
 ## 2. Performance
 | ID | Requirement | Target |

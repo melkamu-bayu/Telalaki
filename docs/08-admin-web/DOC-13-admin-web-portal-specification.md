@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-13 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Frontend Web Architect / UI/UX Designer |
@@ -34,11 +34,11 @@
 | AS-10 | Driver detail (profile, docs, vehicle, trips, ratings, performance, wallet, history) | drivers.view | FR-ADM-DRV-03/04 |
 | AS-11 | Vehicles list | vehicles.view | FR-ADM-VEH-01 |
 | AS-12 | Vehicle detail & review | vehicles.verify | FR-ADM-VEH-01 |
-| AS-13 | Trips list | trips.view | FR-ADM-TRP-01 |
+| AS-13 | Trips list | trips.view | FR-ADM-TRP-01, FR-CUS-33 |
 | AS-14 | Trip detail (timeline, map replay, offers, proofs, payments, tickets, audit) | trips.view | FR-ADM-TRP-01…04, FR-SYS-01/04 |
-| AS-15 | Price rule sets (list, draft editor, publish) | pricing.view/edit/approve | FR-ADM-PRC-01 |
+| AS-15 | Price rule sets (list, draft editor incl. service-type adjustments, publish; placeholder status and banner) | pricing.view/edit/approve | FR-ADM-PRC-01, FR-SYS-17 |
 | AS-16 | Commission & cancellation rules | pricing.* | FR-ADM-PRC-02/03 |
-| AS-17 | Price simulator | pricing.view | FR-ADM-PRC-06, FR-SYS-02 |
+| AS-17 | Price simulator | pricing.view | FR-ADM-PRC-06, FR-SYS-02, FR-SYS-16 |
 | AS-18 | Service areas (map polygon editor) | config.service_areas | FR-ADM-PRC-05 |
 | AS-19 | Promotions | promotions.manage | FR-ADM-PRC-04 |
 | AS-20 | Payments & transactions | finance.view | FR-ADM-FIN-01 |
@@ -56,6 +56,9 @@
 | AS-32 | System settings | config.settings | FR-ADM-CFG-05, FR-SYS-08/14 |
 | AS-33 | Integrations status | config.settings | FR-ADM-CFG-06 |
 | AS-34 | Audit log | audit.view | FR-ADM-AUD-01, FR-SYS-09 |
+| AS-35 | Service types (defaults, per-city activation) | config.catalog | FR-ADM-CFG-07 |
+| AS-36 | Fit matrix (vehicle × cargo categories, fill factor) | config.catalog | FR-ADM-CFG-08, FR-SYS-16 |
+| AS-37 | Approved-fee catalogue (per draft rule set) | pricing.view/edit | FR-ADM-PRC-07 |
 
 ## 3. Common patterns
 - **Data tables:** server-side pagination/sort/filter, column chooser, saved filters, CSV export (permission `reports.export`), row click → detail. PII masked in lists (phone `+251 91•• ••4567`); full value on detail with audit of view for restricted data (ID images, payout accounts).
@@ -71,7 +74,7 @@ KPI cards (period selector): registered customers, registered drivers (active / 
 Filters: status, registration date, city, has unpaid balance, search (name/phone). Detail tabs: Profile, Trips, Payments & balance, Ratings given/received, Tickets, Audit. Actions: suspend/reactivate (reason), resend tracking SMS, initiate support ticket.
 
 ## 6. Drivers & verification (AS-08/09/10)
-**Application review (AS-09):** left = checklist of documents/photos with status; centre = document viewer (zoom, rotate, compare front/back, side-by-side with selfie); right = extracted data form (doc number, expiry, licence class) the officer confirms/edits; per item Approve / Reject (reason code + note). Footer actions: Request changes, Reject application, Approve driver (enabled only when all mandatory items approved and vehicle approved). Duplicate check panel: same ID number / plate / phone / face (manual) across drivers.
+**Application review (AS-09):** left = checklist of documents/photos with status; centre = document viewer (zoom, rotate, compare front/back, side-by-side with selfie); right = extracted data form (doc number, expiry, licence class) the officer confirms/edits; per item Approve / Reject (reason code + note). Footer actions: Request changes, Reject application, Approve driver (enabled only when all mandatory items approved and vehicle approved). The vehicle panel shows the class-specific required documents and photos and the declared cargo space next to the cargo-space photos for the officer to confirm or correct. Duplicate check panel: same ID number / plate / phone / face (manual) across drivers.
 **Driver detail (AS-10):** status timeline, performance KPIs vs thresholds, trips, ratings (with hide abusive), wallet & statement, payout methods (masked), documents with expiry, actions: suspend (temporary/indefinite), reactivate, deactivate, force offline, send message.
 
 ## 7. Vehicles (AS-11/12)
@@ -79,14 +82,15 @@ List by status/category/expiring documents; detail with photos gallery, document
 
 ## 8. Trips & live operations (AS-05/13/14)
 - **Live map (AS-05):** online drivers (colour by status: idle/offered/on trip), active trips with route lines, filters by category/status, click → mini card with actions (call, open trip). Alerts list docked right. Updates via admin WS topic `ops:city:{id}`.
-- **Trip list (AS-13):** filters status, date range, category, payment method/status, driver, customer, reference.
+- **Trip list (AS-13):** filters status, date range, service type, vehicle category, payment method/status, driver, customer, trip reference, order reference.
 - **Trip detail (AS-14):** header (reference, status chip, quick actions per permission: Assign/Reassign, Cancel, POD override, Adjustment, Open ticket); tabs: Timeline (status history with actor, time, location, offline flag), Map (planned route vs GPS track replay with time slider, deviation highlights), Offers (candidates, scores, outcomes), Cargo & photos (booking/pickup/delivery), Proofs, Money (quote breakdown, final fare, ledger postings, payments & attempts, refunds), Tickets & incidents, Audit.
-- **Manual assign dialog:** nearby eligible drivers list (distance, ETA, rating, status) with search by phone/plate; reason required.
+- **Manual assign dialog:** nearby eligible drivers **whose vehicle passes the fit rules** (distance, ETA, rating, status, vehicle cargo space) with search by phone/plate; reason required. Drivers failing F2–F7 are listed separately with the failed rule; assigning one requires an override reason (audited, flagged on the trip). F1 failures cannot be assigned.
 
 ## 9. Pricing (AS-15…19)
-- Rule sets: list versions (Active, Scheduled, Draft, Retired); "Create draft from active"; editor grid (rows = vehicle categories, columns = parameters) with validation ranges; diff view vs active; "Submit for approval" (maker) → "Publish now / schedule at" (checker, different admin).
+- **Placeholder status:** every rule set shows `PLACEHOLDER` or `APPROVED`. A persistent red banner "Placeholder prices — not for production" appears on all pricing screens while the active set is a placeholder. In production, publishing a placeholder set is refused (DOC-16 §17). Marking a set approved requires `pricing.approve`, a reason referencing the Owner's approval, and a different checker.
+- Rule sets: list versions (Active, Scheduled, Draft, Retired); "Create draft from active"; editor grid (rows = vehicle categories, columns = parameters incl. included weight, per extra kg, oversize threshold and fee, handling fees, helper fee, floor fee, waiting rate) with validation ranges; second grid per service type (price adjustment %, free waiting pickup/drop-off); approved-fee catalogue tab (AS-37); diff view vs active; "Submit for approval" (maker) → "Publish now / schedule at" (checker, different admin).
 - Commission/cancellation rules: same maker-checker pattern with effective date.
-- Simulator: pick two points on map + category + cargo + helpers + promo → shows breakdown with draft vs active rules.
+- Simulator: pick two points on map + service type + item lines + helpers + floors + promo → shows fit result per category (with reason codes) and breakdown with draft vs active rules.
 - Service areas: polygon draw/edit on map, list, activate/deactivate; warning when deactivating an area with active trips.
 - Promotions: CRUD, usage stats, deactivate.
 
@@ -116,7 +120,12 @@ List by status/category/expiring documents; detail with photos gallery, document
 | `trip.quote_ttl_seconds` | 600 | 120–1800 |
 | `trip.incident_report_window_hours` | 72 | 24–168 |
 | `trip.delivery_code_max_attempts` | 5 | 3–10 |
-| `trip.stuck_alert_minutes` | {DRIVER_ASSIGNED: 45, LOADING: 90, IN_TRANSIT: 180} | — |
+| `trip.stuck_alert_minutes` | Default for service types without own values: {DRIVER_ASSIGNED: 45, LOADING: 90, IN_TRANSIT: 180}; overridden per service type (AS-35) | — |
+| `fit.volume_fill_factor` | 0.6 [PLACEHOLDER] | 0.3–1.0 |
+| `dispatch.allow_category_upgrade` | false | bool |
+| `dispatch.radii_km_by_class` | {} (empty = use `dispatch.radii_km`); e.g. {TWO_WHEELER: [2, 4, 7]} [PLACEHOLDER] | 1–30 each |
+| `booking.max_item_lines` | 20 [PLACEHOLDER] | 1–50 |
+| `features.floor_carry` | true | bool |
 | `payments.unpaid_grace_hours` | 24 | 1–168 |
 | `wallet.warning_limit_santim` | −150000 | — |
 | `wallet.blocking_limit_santim` | −200000 | — |
@@ -132,7 +141,7 @@ List by status/category/expiring documents; detail with photos gallery, document
 | `features.*` (helpers, promos, telebirr_direct, …) | per release | bool |
 Each change: reason required, audit entry, cache invalidation broadcast.
 
-Categories, templates (with variable list, live preview per language, test-send to own phone), admin users (invite by email → set password → enrol MFA), roles (permission matrix editor; system roles locked), integrations status (last success/failure, error rate, sandbox/live mode indicator; no secrets).
+Service types (AS-35: defaults, presets, helpers offered, loading step, stuck thresholds, per-city activation), fit matrix (AS-36: grid of vehicle categories × cargo categories with ✓/✗, change reason required), vehicle categories (class attributes, required documents/photos, per-city activation with a warning when activating MOTORCYCLE/SEDAN/SUV_WAGON in production before Q-17/Q-18 are closed), cargo categories, templates (with variable list, live preview per language, test-send to own phone), admin users (invite by email → set password → enrol MFA), roles (permission matrix editor; system roles locked), integrations status (last success/failure, error rate, sandbox/live mode indicator; no secrets).
 
 ## 12. Reports (AS-25)
 | Report | Key measures | Dimensions |

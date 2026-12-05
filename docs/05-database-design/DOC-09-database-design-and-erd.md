@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-09 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Database Architect |
-| Artefacts | `schema.sql` (reference DDL, 66 tables, syntax-validated on PostgreSQL 16), `../diagrams/database-erd.md` |
+| Artefacts | `schema.sql` (reference DDL, 72 tables plus partitions; v1.2.0 parsed with the PostgreSQL 16 parser — full execution on PostgreSQL 16 + PostGIS is a Milestone 1 acceptance check), `../diagrams/database-erd.md` |
 
 ## Table of contents
 1. Design principles · 2. ERD · 3. Table catalogue · 4. Keys and relationships · 5. Key integrity rules · 6. Indexing strategy · 7. Data validation rules · 8. Partitioning and retention · 9. Access control in the database · 10. Migration strategy · 11. Backup and recovery · 12. Seed data
@@ -32,7 +32,9 @@ See `../diagrams/database-erd.md` (4 domain views).
 | countries | catalog | Country-level settings: currency, phone prefix/regex, timezone, default language. |
 | cities | catalog | Operating cities with centre point. |
 | service_areas | catalog | Polygons where bookings are allowed. |
-| cargo_categories | catalog | Cargo types with surcharge (basis points) and flags; bilingual names. |
+| cargo_categories | catalog | Cargo types with surcharge (basis points) and flags (suggests helpers, requires dimensions, requires photo, prohibited); bilingual names. |
+| service_types | catalog | Customer entry points (EXPRESS…GENERAL) with defaults: cargo categories, size presets, helpers offered, loading step, stuck-trip thresholds (v1.2.0). |
+| city_service_types | catalog | Service-type activation per city. |
 | system_settings | catalog | Typed key/value business configuration with validation ranges (DOC-13 §11 lists keys). |
 | files | media | Metadata of every uploaded object; scan and lifecycle status. |
 | users | identity | One row per phone number (person). Customer and driver profiles hang off it. |
@@ -44,22 +46,27 @@ See `../diagrams/database-erd.md` (4 domain views).
 | roles, permissions, role_permissions, admin_user_roles | admin | RBAC; role grants may be city-scoped. |
 | customers | customers | Customer profile, status, aggregates. |
 | saved_places | customers | Customer saved locations with landmark notes. |
-| vehicle_categories | fleet | Vehicle classes and capacity limits used for matching and UI. |
+| vehicle_categories | fleet | Bookable vehicle types with vehicle class, cargo-space type, capacity and dimension limits, piece and single-item limits, weather protection, max helpers, required documents and photos. |
+| city_vehicle_categories | fleet | Vehicle-category activation per city (legal gates Q-17/Q-18). |
+| vehicle_category_cargo_rules | fleet | Fit matrix (rule F1): cargo categories each vehicle category may carry. |
 | drivers | drivers | Driver profile, verification status, online flag, current trip, aggregates. |
 | driver_documents | drivers | ID, licence and other documents with review status and expiry. |
 | driver_status_history | drivers | Every driver status change with actor and reason. |
 | driver_performance_daily | drivers | Daily KPIs per driver for performance management. |
-| vehicles | fleet | Registered vehicles, plate, capacity, approval status. |
+| vehicles | fleet | Registered vehicles, plate, capacity, **measured cargo space (mandatory)**, weather cover, approval status. |
 | vehicle_documents | fleet | Libre, insurance, inspection, owner authorisation. |
 | vehicle_photos | fleet | Required angle photos. |
-| price_rule_sets / price_rules | pricing | Versioned fare parameters per city and vehicle category. |
+| price_rule_sets / price_rules | pricing | Versioned fare parameters per city and vehicle category (incl. weight, size, handling, helper, floor and waiting rates); rule sets flagged `is_placeholder` (D-16). |
+| price_service_adjustments | pricing | Per rule set and service type: price adjustment and free waiting minutes (versioned). |
+| price_fee_items | pricing | Approved-fee catalogue per rule set (FR-ADM-PRC-07). |
 | commission_rules | pricing | Versioned commission and service fee. |
 | cancellation_fee_rules | pricing | Cancellation fee parameters per scenario. |
 | quotes | pricing | Immutable quote with inputs, rule versions and breakdown. |
 | promotions / promotion_redemptions | promotions | Promo definitions and per-trip reservation/redemption. |
 | trips | bookings | The booking/trip aggregate root: status, parties, money snapshot, timeline. |
 | trip_stops | bookings | Pickup/drop-off/return points (supports future multi-stop). |
-| trip_cargo | bookings | Cargo declaration (1:1 with trip). |
+| trip_cargo | bookings | Booking-level goods declaration (1:1 with trip): description, totals, declared value, prohibited-goods declaration. |
+| trip_items | bookings | Item lines (1–20 per trip): cargo category, quantity, weight per piece (g), size preset or dimensions, handling flags. |
 | trip_cargo_photos | bookings | Photos at booking, pickup, delivery, incident stages. |
 | trip_status_history | bookings | Append-only state transitions incl. offline client time and idempotency key. |
 | trip_proofs | bookings | Proof of pickup/delivery (method, location, override). |
@@ -86,6 +93,9 @@ See `../diagrams/database-erd.md` (4 domain views).
 | trips → quotes (1:1) | `trips.quote_id UNIQUE`; a quote can create at most one trip. |
 | drivers.current_trip_id | `UNIQUE` partial index → a trip has at most one driver pointing to it; combined with conditional update guarantees one active trip per driver. |
 | trips one active per customer | Partial unique index `ux_trips_one_active_per_customer` (MVP rule). |
+| trips → service_types | Every trip has one service type; quotes store the item snapshot used for fit and pricing. |
+| price_rule_sets → price_service_adjustments / price_fee_items | Versioned together with the rule set, so a fare is always reproducible from the quote's rule-set version. |
+| vehicles cargo space ≤ category limits | Checked by the `fleet` service at registration and at approval. |
 | trip_offers one pending per driver | Partial unique index prevents concurrent offers to the same driver. |
 | driver_assignments one active per trip | Partial unique index on `trip_id WHERE ended_at IS NULL`. |
 | payments one success per trip | Partial unique index prevents double charge. |
@@ -97,6 +107,8 @@ See `../diagrams/database-erd.md` (4 domain views).
 2. Assignment uses: `UPDATE trips SET status='DRIVER_ASSIGNED', driver_id=:d, version=version+1 WHERE id=:t AND status='SEARCHING' AND version=:v` and `UPDATE drivers SET current_trip_id=:t WHERE user_id=:d AND current_trip_id IS NULL` in one transaction; zero rows affected → offer rejected as "no longer available".
 3. Driver eligibility (FR-DRV-05) is evaluated in SQL + Redis at offer time and again at acceptance.
 4. Approved documents whose `expires_on < today` are set to `EXPIRED` by the daily job; mandatory document expiry blocks going online.
+5. The **delivery code** is stored twice: an HMAC for verification and an envelope-encrypted copy for display to the customer during the trip (DOC-18 §6). The plain code is never logged.
+6. A rule set with `is_placeholder = true` can never become `ACTIVE` in production (enforced in the `pricing` service and tested, DOC-16 §17).
 
 ## 6. Indexing strategy
 | Access pattern | Index |
@@ -111,6 +123,8 @@ See `../diagrams/database-erd.md` (4 domain views).
 | Admin search by name/phone | `pg_trgm` GIN on `users.full_name`, B-tree on `phone_e164` (add in migration 0002) |
 | Ledger statements | `ix_ledger_entries_account (account_id, created_at DESC)` |
 | Outbox polling | Partial `ix_outbox_unprocessed` |
+| Order-reference search (admin) | Partial `ix_trips_order_reference` |
+| Items per trip | `ix_trip_items_trip` |
 | Audit lookup | `(entity_type, entity_id, occurred_at)` and `(actor_id, occurred_at)` |
 Rules: every FK used in joins gets an index; review `pg_stat_statements` weekly during pilot; no index added without a query plan justification.
 
@@ -143,15 +157,22 @@ Summary (full plan DOC-26): pgBackRest full daily + continuous WAL archiving to 
 
 ## 12. Seed data (migration `0001_seed`)
 - languages: en, am · country ET (ETB, +251, `^\+251[79]\d{8}$`, Africa/Addis_Ababa) · city Addis Ababa.
-- vehicle_categories **[BASELINE — validate with market survey]**:
+- vehicle_categories [PLACEHOLDER — NOT FOR PRODUCTION]. Capacities are replaced by field measurements (Q-20, ACT-07). Amharic names are drafts for translators (ACT-04).
 
-| Code | Name (en / am) | Max kg | Max m³ |
-|---|---|---|---|
-| THREE_WHEELER | Cargo three-wheeler / የጭነት ባጃጅ | 500 | 2.0 |
-| PICKUP | Pickup / ፒክአፕ | 1,000 | 3.5 |
-| LIGHT_TRUCK | Light truck (≈3.5 t) / አነስተኛ የጭነት መኪና | 3,500 | 12 |
-| MEDIUM_TRUCK | Medium truck (≈7 t) / መካከለኛ የጭነት መኪና | 7,000 | 25 |
-| HEAVY_TRUCK | Heavy truck (≈15 t) / ከባድ የጭነት መኪና | 15,000 | 40 |
+| Code | Name (en / am draft) | Class | Cargo space | Max kg | Max m³ | Max item L×W×H cm | Load height cm | Max pieces | Max single item kg | Weather-protected | Max helpers |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| MOTORCYCLE | Motorcycle courier / ሞተር ሳይክል | TWO_WHEELER | CARRIER_BOX | 15 | 0.08 | 50×40×40 | — | 3 | 10 | Yes | 0 |
+| SEDAN | Car (sedan/hatchback) / *(translator)* | PASSENGER_CAR | TRUNK_AND_SEAT | 150 | 0.45 | 100×80×45 | — | 10 | 40 | Yes | 0 |
+| SUV_WAGON | SUV / station wagon / *(translator)* | SUV_WAGON | ENCLOSED_CABIN | 250 | 1.2 | 160×100×80 | — | 20 | 70 | Yes | 2 |
+| CARGO_THREE_WHEELER | Cargo three-wheeler / የጭነት ባጃጅ | THREE_WHEELER | OPEN_OR_CLOSED | 500 | 2.0 | 180×130×120 | 120 | 40 | 150 | No (per vehicle) | 2 |
+| PICKUP | Pickup / ፒክአፕ | PICKUP | OPEN_BED | 1,000 | 3.5 | 190×150×150 | 180 | 60 | 300 | No (per vehicle) | 4 |
+| TRUCK_SMALL | Small truck (≈3.5 t) / አነስተኛ የጭነት መኪና | TRUCK_SMALL | OPEN_OR_CLOSED | 3,500 | 12 | 400×200×200 | — | — | — | No (per vehicle) | 4 |
+| TRUCK_MEDIUM | Medium truck (≈7 t) / መካከለኛ የጭነት መኪና | TRUCK_MEDIUM | OPEN_OR_CLOSED | 7,000 | 25 | 550×230×230 | — | — | — | No (per vehicle) | 6 |
 
-- cargo_categories [BASELINE]: GENERAL, HOUSEHOLD_MOVING, FURNITURE, CONSTRUCTION_MATERIALS, ELECTRONICS_APPLIANCES, FOOD_NON_PERISHABLE, AGRICULTURAL_PRODUCE, FRAGILE; prohibited (educational, not bookable): HAZARDOUS, WEAPONS, LIVE_ANIMALS, ILLEGAL_GOODS (final list: REG-01 Q-10 resolution).
+- city_vehicle_categories (Addis Ababa): CARGO_THREE_WHEELER and PICKUP active. MOTORCYCLE (Q-18), SEDAN and SUV_WAGON (Q-17) are active in non-production environments and **inactive in production** until the legal gate closes. TRUCK_SMALL and TRUCK_MEDIUM are inactive. TRUCK_LARGE is a reserved class only (no category seeded). Required documents and photos per class: DOC-15 §2.
+- cargo_categories [PLACEHOLDER — NOT FOR PRODUCTION] surcharges: DOCUMENTS, SMALL_PARCEL, GROCERIES, RETAIL_GOODS, SMALL_ELECTRONICS, BUSINESS_STOCK, GENERAL (0 %); HOUSEHOLD_ITEMS (0 %, requires dimensions); FURNITURE and LARGE_APPLIANCE (5 %, requires dimensions and photo, suggests helpers); CONSTRUCTION_MATERIALS (10 %). Prohibited (educational, not bookable): HAZARDOUS, WEAPONS, LIVE_ANIMALS, ILLEGAL_GOODS (final list: REG-01 Q-10 resolution).
+- vehicle_category_cargo_rules: the default fit matrix in DOC-15 §6.1.
+- service_types (all active in Addis Ababa): EXPRESS and SHOPPING (no loading step, no helpers), SHOP_TO_CUSTOMER, FURNITURE, APPLIANCE and HOUSEHOLD_ITEMS (helpers offered), BUSINESS, GENERAL. Free waiting minutes per service type are in `price_service_adjustments` (CR-001 §4 values) [PLACEHOLDER — NOT FOR PRODUCTION].
+- Size presets [PLACEHOLDER — NOT FOR PRODUCTION]: ENVELOPE 35×25×2 cm ≤ 0.5 kg · SMALL_BOX 30×30×30 cm ≤ 5 kg · MEDIUM_BOX 50×40×40 cm ≤ 15 kg · LARGE_BOX 80×60×60 cm ≤ 30 kg.
+- price_rule_sets v1 for Addis Ababa: `is_placeholder = true`, values from DOC-16 §15.
 - roles & permissions per DOC-18 §4; system_settings defaults per DOC-13 §11.

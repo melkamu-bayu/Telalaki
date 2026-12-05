@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-07 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved (D-01, D-02, D-03) |
 | Owner | Solution Architect |
@@ -95,12 +95,13 @@ See `diagrams/component-architecture.md`.
 | `admin` | admin_users, admin_sessions, roles, permissions, role_permissions, admin_user_roles | Admin auth, MFA, RBAC |
 | `customers` | customers, saved_places | Customer profile |
 | `drivers` | drivers, driver_documents, driver_status_history, driver_performance_daily | Onboarding, verification, status, performance |
-| `fleet` | vehicles, vehicle_categories, vehicle_documents, vehicle_photos | Vehicles and categories |
-| `catalog` | countries, cities, service_areas, cargo_categories, system_settings, languages | Reference data & configuration |
-| `pricing` | price_rule_sets, price_rules, commission_rules, cancellation_fee_rules, quotes | Quotes & fares |
+| `fleet` | vehicles, vehicle_categories, city_vehicle_categories, vehicle_category_cargo_rules, vehicle_documents, vehicle_photos | Vehicles, categories, fit matrix; **fit engine** (rules F1–F7, pure domain functions used by pricing, dispatch and admin) |
+| `catalog` | countries, cities, service_areas, cargo_categories, service_types, city_service_types, system_settings, languages | Reference data & configuration |
+| `pricing` | price_rule_sets, price_rules, price_service_adjustments, price_fee_items, commission_rules, cancellation_fee_rules, quotes | Quotes & fares; placeholder guard (ADR-017) |
 | `promotions` | promotions, promotion_redemptions | Promo validation & redemption |
-| `bookings` | trips, trip_stops, trip_cargo, trip_cargo_photos, trip_status_history, trip_proofs | Trip lifecycle/state machine |
-| `dispatch` | trip_offers, driver_assignments | Matching, offers |
+| `bookings` | trips, trip_stops, trip_cargo, trip_items, trip_cargo_photos, trip_status_history, trip_proofs | Trip lifecycle/state machine |
+| `dispatch` | trip_offers, driver_assignments | Matching (incl. own-vehicle fit and optional category upgrade), offers |
+| `merchants` *(reserved, R1.2 — ADR-018)* | — (no tables in MVP) | Business accounts; MVP keeps only `customer_order_reference` on trips |
 | `tracking` | driver_locations (latest), trip_location_points | Location ingest, streaming |
 | `payments` | payments, payment_attempts, refunds, provider_webhook_events | Provider integration |
 | `ledger` | ledger_accounts (driver wallets are ledger accounts), ledger_transactions, ledger_entries, payout_methods, payouts, payout_batches | Money movement, commissions, earnings |

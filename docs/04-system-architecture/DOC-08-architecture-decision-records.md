@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-08 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — all ADRs Accepted 2026-12-05 |
 | Owner | Solution Architect |
@@ -27,6 +27,9 @@ Format: Context → Decision → Alternatives → Consequences. New ADRs are app
 | ADR-013 | Phone-OTP authentication with JWT access + rotating refresh tokens | Accepted |
 | ADR-014 | Transactional outbox for domain events | Accepted |
 | ADR-015 | UUIDv7 identifiers and integer-santim money | Accepted |
+| ADR-016 | Goods-to-vehicle fit engine as a pure domain service | Accepted (CR-001) |
+| ADR-017 | Placeholder price guard enforced in code | Accepted (CR-001) |
+| ADR-018 | Merchant model: order reference now, accounts later | Accepted (CR-001) |
 
 ---
 
@@ -114,3 +117,22 @@ Format: Context → Decision → Alternatives → Consequences. New ADRs are app
 **Status:** Accepted (2026-12-05).  
 **Decision.** Primary keys UUIDv7; human-friendly references for trips (`TL-YYMMDD-XXXXX`) and tickets. Money as BIGINT santim with `currency` char(3).
 **Consequences.** + No floating-point errors; + sortable IDs.
+
+## ADR-016 — Goods-to-vehicle fit engine as a pure domain service
+**Status:** Accepted (2026-12-05, CR-001).
+**Context.** With vehicles from motorcycles to trucks, a wrong match (furniture offered to a motorcycle) wastes trips and harms trust. The same decision is needed in quoting, dispatch, manual assignment and the admin simulator.
+**Decision.** One deterministic function `evaluate_fit(items, capacity, handling) → (ok, reasons[])` in the `fleet` module, implementing rules F1–F7 (DOC-15 §6.1), with no I/O. It is called with **category limits** at quote time and with the **driver's registered vehicle** at offer time. Limits and the fill factor come from configuration; results carry stable reason codes.
+**Alternatives.** Rules spread across modules (rejected: drift); a rules engine/DSL (rejected: unnecessary for seven rules); ML-based fitting (future, needs data).
+**Consequences.** + Fully unit- and property-testable (TC-FIT); + consistent explanations for customers, drivers and admins; − volumetric check is an approximation (fill factor), tuned from pilot data.
+
+## ADR-017 — Placeholder price guard enforced in code
+**Status:** Accepted (2026-12-05, CR-001).
+**Context.** Prices are not yet approved (Q-19). Placeholder values must never reach real customers by accident.
+**Decision.** Rule sets carry `is_placeholder` (default true). When `TELALAKI_ENV=production`, the `pricing` service refuses to publish placeholder sets and refuses quotes from them (`PRICING_NOT_APPROVED`). There is **no setting or flag** to switch the guard off; clearing the placeholder status needs `pricing.approve`, a reason and a different checker, and is audited.
+**Consequences.** + Safe by default; + test environments keep working with placeholders; − production go-live requires the Owner-approved price list (DOC-16 §17).
+
+## ADR-018 — Merchant model: order reference now, accounts later
+**Status:** Accepted (2026-12-05, CR-001).
+**Context.** Shops and supermarkets are target customers, but full merchant features would delay the MVP.
+**Decision.** MVP: merchants book as customers; trips store an optional `customer_order_reference`. R1.2: a `merchants` module with business accounts and staff users, linked to customers by a nullable FK (additive migration). R2: merchant API and webhooks. R3: monthly invoicing. No merchant tables are created in the MVP.
+**Consequences.** + MVP not delayed; + no destructive change later; − businesses share a personal login until R1.2.

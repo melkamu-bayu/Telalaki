@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | TC-PLT |
-| Version | 1.1.0 · 2026-12-05 |
+| Version | 1.2.0 · 2026-12-05 |
 | Owner | QA Engineer / Backend leads |
 
 Status for all cases: **Not run**.
@@ -30,6 +30,7 @@ Status for all cases: **Not run**.
 | TC-DB-003 | One successful payment per trip | Insert second SUCCEEDED | Unique violation | P1 | FR-SYS-05 |
 | TC-DB-004 | Maker ≠ checker | Approve refund by requester | Check violation | P1 | FR-ADM-FIN-02 |
 | TC-DB-005 | Ledger balance invariant | Insert unbalanced transaction | Rejected by constraint trigger | P1 | NFR-DATA-03 |
+| TC-DB-008 | Item and order-reference constraints | Insert item line 21; dimension partially set; order reference with `;` | Each rejected by a check constraint | P2 | FR-CUS-05, FR-CUS-33 |
 | TC-DB-006 | Partition maintenance | Run job | Next 3 monthly partitions exist | P2 | DOC-09 §8 |
 | TC-DB-007 | Backup restore | Restore last night's backup + WAL to timestamp | Data consistent to target time; RPO ≤ 5 min | P1 | NFR-DR-01 |
 
@@ -58,11 +59,26 @@ Status for all cases: **Not run**.
 ## Matching (TC-MCH)
 | ID | Scenario | Expected | Priority | Req |
 |---|---|---|---|---|
-| TC-MCH-001 | Only eligible drivers offered (status, category, wallet, docs, busy) | Ineligible never receive offers | P1 | FR-SYS-01 |
+| TC-MCH-001 | Only eligible drivers offered (status, category, own-vehicle fit, wallet, docs, busy) | Ineligible never receive offers | P1 | FR-SYS-01, FR-SYS-16 |
 | TC-MCH-002 | Radius expansion | Offers proceed 3 → 6 → 10 km | P1 | FR-SYS-01 |
 | TC-MCH-003 | No driver found after max time | NO_DRIVER_FOUND within 5 min | P1 | FR-SYS-01 |
 | TC-MCH-004 | Score ordering | Highest score offered first | P2 | FR-SYS-01 |
 | TC-MCH-005 | Driver cancellation re-dispatch | Trip back to SEARCHING; cancelled driver excluded | P1 | FR-SYS-01 |
+| TC-MCH-006 | Category upgrade | Off: only booked category offered. On: after round 1 fails, larger suitable category offered at booked price with `is_category_upgrade` | P2 | FR-SYS-01, FR-SYS-16 |
+
+## Goods-to-vehicle fit (TC-FIT)
+| ID | Scenario | Expected | Priority | Req |
+|---|---|---|---|---|
+| TC-FIT-001 | F1 category not allowed (FURNITURE on SEDAN) | `CATEGORY_NOT_ALLOWED`; never overridable | P1 | FR-SYS-16 |
+| TC-FIT-002 | F2 total weight above capacity (boundary: equal passes, +1 g fails) | `WEIGHT_EXCEEDED` | P1 | FR-SYS-16 |
+| TC-FIT-003 | F3 heaviest piece above single-item limit | `ITEM_TOO_HEAVY` | P1 | FR-SYS-16 |
+| TC-FIT-004 | F4 rotation allowed vs keep upright (item 40×50×45 in 50×40×40 box passes only when rotation allowed) | Rotated fit passes; upright with height > space height fails `ITEM_TOO_LARGE`; open bed uses load height | P1 | FR-SYS-16 |
+| TC-FIT-005 | F5 volume with fill factor (DOC-16 §14.2: 2.057 ≤ 2.10 m³ passes; add one 0.05 m³ box fails) | `VOLUME_EXCEEDED` at the boundary | P1 | FR-SYS-16 |
+| TC-FIT-006 | F6 pieces above `max_pieces` | `TOO_MANY_PIECES` | P2 | FR-SYS-16 |
+| TC-FIT-007 | F7 keep dry on open bed without cover | `HANDLING_NOT_SUPPORTED`; passes with `has_weather_cover` | P1 | FR-SYS-16 |
+| TC-FIT-008 | Property test: a vehicle within its category limits never passes goods its category fails | Holds for 10,000 random item sets | P1 | FR-SYS-16 |
+| TC-FIT-009 | Offer-time check uses the driver's own vehicle | Pickup with registered bed 150 cm does not receive a 180 cm sofa although the category does | P1 | FR-SYS-16, FR-SYS-01 |
+| TC-FIT-010 | Reason codes complete and localized | Every failed rule returns its code; apps show en/am text | P2 | FR-SYS-16, FR-SYS-12 |
 
 ## Security (TC-SEC)
 | ID | Scenario | Expected | Priority | Req |
@@ -95,14 +111,19 @@ Status for all cases: **Not run**.
 | TC-E2E-002 | Full cash trip with commission settlement via top-up | Wallet negative then settled | P1 | BR-22 |
 | TC-E2E-003 | Delivery failed → return → completed | Return fare charged; statuses correct | P1 | FR-DRV-14 |
 | TC-E2E-004 | Incident → refund (driver fault) → driver wallet debit | Ledger & notifications correct | P2 | FR-ADM-SUP-02 |
+| TC-E2E-005 | Express envelope by motorcycle, cash, with order reference | Fit, offer, single pickup action, delivery code, cash settlement; reference on receipt | P1 | BR-24, BR-25 |
+| TC-E2E-006 | Furniture by pickup with 2 helpers and floor carry, digital | Fit excludes small vehicles; fare equals DOC-16 §14.2; ledger balanced | P1 | BR-02, BR-20, BR-26 |
 
 ## Pricing engine & jobs (TC-PRC, TC-JOB, TC-RPT)
 | ID | Scenario | Preconditions | Steps | Expected results | Priority | Req |
 |---|---|---|---|---|---|---|
-| TC-PRC-001 | Worked example reproduction | Baseline rules loaded | Quote DOC-16 §14 inputs | Every line and total equal the documented values | P1 | FR-SYS-02 |
+| TC-PRC-001 | Worked example B reproduction | Placeholder rule set v1 loaded | Quote DOC-16 §14.2 inputs | Every line, total, K, E and platform revenue equal the documented values | P1 | FR-SYS-02 |
 | TC-PRC-002 | Breakdown sums to total (property test) | — | 10,000 random valid inputs | Σ lines = total; no negative totals; rounding ≤ 1 ETB | P1 | FR-SYS-02 |
 | TC-PRC-003 | Rule version immutability | Quote created on v1 | Publish v2; complete trip | Trip priced with v1 | P1 | FR-SYS-02 |
 | TC-PRC-004 | Routes API down fallback | Mock failure | Request quote | Straight-line × 1.35 with `distance_source=ESTIMATED` | P2 | FR-SYS-02 |
+| TC-PRC-005 | Worked example A reproduction | Placeholder rule set v1 loaded | Quote DOC-16 §14.1 inputs | Every line and total equal the documented values (negative rounding to platform revenue) | P1 | FR-SYS-02 |
+| TC-PRC-006 | Placeholder guard | `TELALAKI_ENV=production`; active set placeholder | Publish placeholder set; request quote | Publish 409 and quote 503 `PRICING_NOT_APPROVED`; no configuration switch disables the guard | P1 | FR-SYS-17 |
+| TC-PRC-007 | Service-type adjustments and fees are versioned | Quote on v1 | Publish v2 with new adjustment and fee item; complete trip | Trip priced with v1 adjustment and fees | P1 | FR-SYS-02, FR-ADM-PRC-07 |
 | TC-JOB-001 | Scheduler single instance | 2 scheduler pods | Run 10 min | Each periodic job executes once per schedule | P1 | FR-SYS-07 |
 | TC-JOB-002 | Unpaid trip reminders | Delivered unpaid trip | Advance time 1 h, 6 h, 23 h | Reminders sent per DOC-16 §8 | P2 | FR-SYS-07 |
 | TC-JOB-003 | Retention purge | Data older than retention | Run purge | Only eligible data purged/anonymised; ledger untouched | P2 | FR-SYS-07, FR-AUTH-09 |

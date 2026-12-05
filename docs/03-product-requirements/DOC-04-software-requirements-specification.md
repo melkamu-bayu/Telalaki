@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-04 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Solution Architect / Business Analyst |
@@ -29,7 +29,7 @@ Telalaki is a new, self-contained system integrating with external services. See
 ### 2.2 User classes
 | Class | Interface | Frequency | Technical skill |
 |---|---|---|---|
-| Customer | Customer App, SMS, public tracking page | Occasional to weekly | Low–medium |
+| Customer (individual or business, e.g. supermarket, shop, furniture store, hotel) | Customer App, SMS, public tracking page | Occasional to daily | Low–medium |
 | Receiver | SMS, public tracking page | Per trip | Low |
 | Driver | Driver App | Daily, hours online | Low–medium; Amharic-preferring |
 | Admin staff (7 roles) | Admin Portal | Daily | Medium |
@@ -48,7 +48,7 @@ Telalaki is a new, self-contained system integrating with external services. See
 - Third-party SDKs in mobile apps limited to: Google Maps, Firebase Cloud Messaging, Firebase Crashlytics **or** Sentry (choose one, ADR-010), payment SDKs where required.
 
 ### 2.5 Assumptions and dependencies
-A-01…A-18 in REG-01.
+A-01…A-21 in REG-01; scope and goods-to-vehicle matching per D-13…D-18 (CR-001).
 
 ## 3. External interface requirements
 ### 3.1 User interfaces
@@ -85,8 +85,10 @@ DOC-09 and `diagrams/database-erd.md`.
 |---|---|---|
 | Restricted | ID/licence images, payout account numbers, OTP hashes, tokens | Encrypted at rest + field-level encryption for account numbers; access via RBAC + audit |
 | Confidential | Names, phones, precise GPS history, addresses, payments | Encrypted at rest; RBAC; masked in lists |
-| Internal | Pricing rules, aggregated reports | RBAC |
-| Public | Vehicle category names, public tracking page data (plate, approximate ETA) | — |
+| Internal | Pricing rules (incl. placeholder status), fit matrix, aggregated reports | RBAC |
+| Public | Vehicle category and service type names, capacity guides, public tracking page data (plate, approximate ETA) | — |
+
+Customer order references (FR-CUS-33) are Confidential: a business's order number can identify its customer.
 
 ### 5.3 Retention [DECISION Q-11 — baseline adopted; legal confirmation of periods before pilot]
 | Data | Retention |

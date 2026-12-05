@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-25 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — screenshots to be added after UI freeze |
 | Owner | Technical Documentation Specialist / Operations Lead |
@@ -29,7 +29,7 @@ Sidebar sections appear according to your role (DOC-18 §4). Use global search f
 2. For each document: check readability, name consistency across documents, validity dates, licence class vs vehicle category, photo matches selfie.
 3. Confirm extracted fields (document number, expiry).
 4. Approve or reject each item with a reason code; add a helpful note in plain language (the driver sees it).
-5. Review the vehicle (plate vs libre, photos, category, capacity, insurance and inspection validity).
+5. Review the vehicle (plate vs libre, photos required for its class, category, capacity, **declared cargo space against the cargo-space photos** — correct it if needed, insurance and inspection validity).
 6. When all mandatory items are approved, click **Approve driver**. Use **Request changes** for fixable issues and **Reject** only for ineligible or fraudulent applications.
 7. Check the duplicates panel for re-used IDs, plates or phones.
 
@@ -62,7 +62,8 @@ Sidebar sections appear according to your role (DOC-18 §4). Use global search f
 
 ### 9. Pricing and promotions (Ops Manager = maker, Finance = checker)
 1. Create a draft rule set from the active version.
-2. Edit parameters; use the **Simulator** to compare typical trips (short/medium/long per category).
+2. Edit parameters (per vehicle category, per service type, fee catalogue); use the **Simulator** to compare typical deliveries per service type (envelope by motorcycle, shopping by car, furniture by pickup).
+   - Prices marked **PLACEHOLDER** are examples only. They cannot be published in production. Marking a rule set approved requires the Owner's written price approval and is done by Finance (checker).
 3. Submit; the checker reviews the diff and publishes now or schedules.
 4. Promotions: set clear limits (total, per user, dates, categories); monitor usage.
 

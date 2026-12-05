@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-19 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | QA & Test Automation Engineer |
@@ -52,7 +52,7 @@ GPS simulation: recorded GPX routes in Addis Ababa replayed by a driver-simulato
 Severity: Critical (data loss, money error, security, total outage), High (major feature broken, no workaround), Medium (workaround exists), Low (cosmetic). Priority set by PM. SLA to fix before release: Critical/High mandatory. Every money-related defect requires a regression test.
 
 ## 7. Test types in detail
-- **Unit:** pricing formula examples (DOC-16 §14), rounding properties, cancellation scenarios, state machine allowed/forbidden transitions (table-driven, all 13 statuses × events), ledger balancing, matching scoring and filters, OTP limits.
+- **Unit:** pricing formula examples (DOC-16 §14.1 and §14.2), goods-to-vehicle fit rules F1–F7 (table-driven, boundaries, reason codes, TC-FIT), placeholder guard, rounding properties, cancellation scenarios, state machine allowed/forbidden transitions (table-driven, all 13 statuses × events), ledger balancing, matching scoring and filters, OTP limits.
 - **Integration:** assignment race (concurrent accept from 2 drivers → exactly one wins), idempotent trip creation, outbox delivery, webhook dedupe, offline event replay order, partitions.
 - **API:** schema validation, error formats, auth and object-level authorisation (IDOR tests: user A cannot read user B's trip/files), rate limits.
 - **Mobile:** form validation, permission flows, offline banners, deep links, Amharic rendering (no clipping), font scaling 200 %, low-end performance profile.
@@ -75,7 +75,7 @@ Severity: Critical (data loss, money error, security, total outage), High (major
 Tools: k6 (HTTP + WebSocket), driver simulator for location streams, Grafana dashboards for analysis. Results documented with environment sizing; capacity model updated.
 
 ## 9. User acceptance testing
-- Participants: 10 customers, 15 drivers (mix of vehicle categories), 5 ops/finance staff.
+- Participants: 10 customers (incl. at least 3 merchants: supermarket, retail shop, furniture store), 15 drivers (mix of the pilot vehicle categories: motorcycle, car, SUV/wagon, cargo three-wheeler, pickup), 5 ops/finance staff.
 - Scenarios: scripted (from test plans P1 cases) + free use in a closed pilot area for 2 weeks.
 - Acceptance: all P1 business scenarios accepted; satisfaction ≥ 4/5; critical feedback triaged.
 - Sign-off by Sponsor, PM, Ops Manager, Finance.

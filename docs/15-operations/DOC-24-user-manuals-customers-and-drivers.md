@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-24 |
-| Version | 1.1.0 (English master; Amharic translation to be produced professionally before pilot) |
+| Version | 1.2.0 (English master; Amharic translation to be produced professionally before pilot) |
 | Date | 2026-12-05 |
 | Status | Approved — screenshots to be added after UI freeze |
 | Owner | Technical Documentation Specialist / Operations |
@@ -20,11 +20,12 @@
 3. Enter your mobile number and the 6-digit code we send by SMS.
 4. Enter your name and accept the Terms and Privacy Notice.
 
-### A2. Booking a vehicle
+### A2. Sending goods
+0. **What are you sending?** Tap a tile on the home screen — Express (documents, small parcels), Shopping, From a shop, Furniture, Appliance, Household items, Business goods or Other goods.
 1. **Pickup:** search for a place, drag the map pin to the exact spot, or choose a saved place. Add a landmark note (e.g., "green gate next to the pharmacy") — drivers rely on it.
 2. **Drop-off:** same as pickup.
-3. **Your goods:** choose the cargo type, describe it, enter approximate weight and number of pieces, add photos (recommended) and tick special handling if needed. Confirm the goods are not on the prohibited list.
-4. **Vehicle:** Telalaki shows vehicles that can carry your goods and the **total price before you book**. Tap "Price details" to see how it is calculated. Add helpers if you need help loading.
+3. **Your goods:** add one line per kind of item — for example "Envelope", "3 medium boxes" or "Sofa 180 × 85 × 80 cm". Choose a size (Envelope, Small box, Medium box, Large box) or enter the measurements, the weight per piece, and special handling (fragile, keep upright, keep dry, needs two people). For furniture and large appliances, a photo is required. Confirm the goods are not on the prohibited list.
+4. **Vehicle:** Telalaki shows only vehicles that can carry your goods safely — from motorcycle to pickup — and the **total price before you book**. A greyed-out vehicle tells you why it doesn't fit. Tap "Price details" to see how the price is calculated. For large goods, add helpers and the number of floors without a lift. Shops can add their own **order number**.
 5. **Receiver & payment:** tell us who will receive the goods (they get an SMS) and choose **Cash** or **Digital** (telebirr, CBE Birr, cards via Chapa). You pay **after delivery**.
 6. Tap **Book now**.
 
@@ -67,7 +68,7 @@ Android smartphone with mobile data and GPS; valid national ID or passport; driv
 1. Install **Telalaki Driver**, choose language, verify your phone.
 2. Fill in personal details and take a **live selfie**.
 3. Photograph your documents clearly (no glare, all corners visible).
-4. Add your vehicle, plate number and capacity; take photos of front, back, both sides and the cargo area.
+4. Add your vehicle type, plate number and load capacity, and **measure your cargo space** (the app shows how for your vehicle type). Take the photos the app asks for — they depend on your vehicle (for example the carrier box for a motorcycle, the trunk for a car, the cargo bed for a pickup). Telalaki jobs are for goods only — never passengers.
 5. Review and **Submit**. We review within [48 hours]. If something needs fixing, the app tells you exactly what.
 
 ### B3. Going online
@@ -75,7 +76,7 @@ Tap **Go online**. Keep the app open in the background; Telalaki shows a notific
 Tip: open Settings → Battery guide to stop your phone from closing Telalaki in the background.
 
 ### B4. Accepting jobs
-A job offer shows your **earning**, distance to pickup, trip distance, cargo type and weight, and payment type. You have [20] seconds to accept. Missing [3] offers in a row sets you offline.
+A job offer shows your **earning**, distance to pickup, trip distance, the type of delivery, the items (number of pieces, total weight, largest item, handling needs), helpers, and payment type. You only receive jobs whose goods fit your registered vehicle; if the goods at pickup differ from the booking, you may refuse without penalty. You have [20] seconds to accept. Missing [3] offers in a row sets you offline.
 
 ### B5. Doing the trip
 1. Tap **Navigate** to open Google Maps to the pickup.
