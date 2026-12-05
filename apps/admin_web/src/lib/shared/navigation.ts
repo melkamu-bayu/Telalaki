@@ -20,6 +20,7 @@ export const SECTIONS: readonly Section[] = [
   { slug: "pricing", permission: "pricing.view", key: "pricing" },
   { slug: "promotions", permission: "promotions.manage", key: "promotions" },
   { slug: "reports", permission: "reports.view", key: "reports" },
+  { slug: "catalog", permission: "config.catalog", key: "catalog" },
   { slug: "configuration", permission: "config.settings", key: "configuration" },
   { slug: "admin-users", permission: "admins.manage", key: "adminUsers" },
   { slug: "audit", permission: "audit.view", key: "audit" },

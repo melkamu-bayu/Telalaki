@@ -4,6 +4,8 @@ import "server-only";
  * BFF configuration from server-only environment variables (DOC-20 §7).
  * - ADMIN_API_URL: backend base URL as seen from this server (never exposed to browsers).
  * - ADMIN_WEB_ORIGIN: the portal's public origin, used for the CSRF Origin check.
+ * - ADMIN_MEDIA_ORIGIN (optional): object-store origin of signed review images, allowed by the CSP
+ *   in src/proxy.ts.
  * Production refuses to run with missing values or a non-https origin.
  */
 export type BffConfig = { apiUrl: string; origin: string };

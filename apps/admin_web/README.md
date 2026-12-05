@@ -33,6 +33,7 @@ carry a nonce, and every admin page is rendered per request anyway.
 |---|---|
 | `ADMIN_API_URL` | Backend base URL from this server, e.g. `http://api:8000`. Default `http://localhost:8000` in development. |
 | `ADMIN_WEB_ORIGIN` | The portal's public origin for the CSRF check. Must be `https://` in staging and production. |
+| `ADMIN_MEDIA_ORIGIN` | Optional. Origin of the object store serving signed review images (for example `http://localhost:8333` locally). Added to the CSP `img-src`; without it document and vehicle images do not load. |
 
 Local run: `make up` for the backend, then `npm run dev`. Create the first Super Admin with the
 backend's `admin_bootstrap` command (see `apps/backend/README.md`), open the printed invite link,

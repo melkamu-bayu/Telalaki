@@ -1,6 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const SESSION_COOKIE = "__Host-tl_admin";
+/**
+ * Origin of the object store that serves signed document and photo links to reviewers
+ * (ADMIN_MEDIA_ORIGIN, e.g. https://files.example.et). Without it review images are blocked.
+ */
+function mediaOrigin(): string {
+  const raw = process.env.ADMIN_MEDIA_ORIGIN;
+  if (!raw) return "";
+  try {
+    return ` ${new URL(raw).origin}`;
+  } catch {
+    return "";
+  }
+}
+
 const PUBLIC_PATHS = ["/login", "/invite", "/forgot-password", "/reset-password", "/healthz", "/bff/"];
 
 /**
@@ -21,7 +35,7 @@ export function proxy(request: NextRequest): NextResponse {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob:${mediaOrigin()}`,
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",

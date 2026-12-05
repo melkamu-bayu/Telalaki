@@ -7,7 +7,7 @@ import { readConfig } from "./config";
 export type BackendResult<T> = { ok: true; status: number; data: T } | { ok: false; problem: Problem };
 
 type CallOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   /** Admin session or pre-MFA token (sent as a bearer token, never to the browser). */
   token?: string;
