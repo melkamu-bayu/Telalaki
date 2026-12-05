@@ -35,6 +35,21 @@ make backend-test-integration  # needs `make up` (PostgreSQL + PostGIS, Redis)
   `telalaki.core.db_grants.app_table_grants_sql(table, settings.database_app_role)`.
   `tests/integration/test_db_permissions.py` checks every table against that policy with real SQL.
 
-## Status (Milestone 1)
-Only the foundation exists: health endpoints, error format, configuration and the empty modules.
-No business endpoint is implemented yet.
+## Secrets (DOC-18 §3, §6)
+`make env` generates local values (it only adds missing keys to an existing `.env`):
+
+| Variable | Purpose |
+|---|---|
+| `OTP_PEPPER` | HMAC key for SMS codes (at least 32 bytes) |
+| `JWT_SIGNING_KEYS` | ES256 keys for customer/driver access tokens: `{"current": kid, "keys": {kid: d}}` |
+| `FIELD_ENCRYPTION_LOCAL_KEY` | AES-256-GCM key for encrypted columns. **Local and test only**: staging and production refuse to start until the production key provider is decided. |
+
+## Schema changes
+Change the models, then generate a migration from the running local database as the migrator
+role and review it: `uv run alembic revision --autogenerate -m "..."`. The integration tests run
+`alembic check`, so a model that differs from the migrations fails CI.
+
+## Status (Milestone 2.1)
+Security primitives (OTP hashing, ES256 access tokens, opaque tokens, field encryption),
+the Redis rate limiter, the hash-chained audit log and the identity/admin/audit schema exist.
+No authentication endpoint is implemented yet (M2.2 and M2.3).

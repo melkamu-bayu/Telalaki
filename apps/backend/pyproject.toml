@@ -12,11 +12,13 @@ dependencies = [
   "sqlalchemy[asyncio]>=2.0.36",
   "asyncpg>=0.30",
   "alembic>=1.14",
-  "geoalchemy2>=0.16",
+  "geoalchemy2>=0.17",
   "redis>=5.2",
   "celery[redis]>=5.4",
   "structlog>=24.4",
   "httpx>=0.28",
+  "pyjwt[crypto]>=2.10",
+  "cryptography>=44",
 ]
 
 [dependency-groups]
@@ -27,6 +29,7 @@ dev = [
   "ruff>=0.8",
   "mypy>=1.13",
   "import-linter>=2.1",
+  "fakeredis>=2.26",
 ]
 
 [build-system]

@@ -53,6 +53,9 @@ def test_migrations_upgrade_downgrade_upgrade() -> None:
         result = _alembic(step, "head" if step == "upgrade" else "base")
         assert result.returncode == 0, result.stderr
         assert _current_revision() == expected, f"after {step}"
+    # The models and the migrated database must not differ (DOC-09 §10: drift check).
+    drift = _alembic("check")
+    assert drift.returncode == 0, drift.stdout + drift.stderr
 
 
 async def test_readyz_with_real_database_and_redis() -> None:

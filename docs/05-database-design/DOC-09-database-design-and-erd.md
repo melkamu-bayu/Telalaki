@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-09 |
-| Version | 1.2.2 |
+| Version | 1.2.3 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Database Architect |
@@ -44,6 +44,8 @@ See `../diagrams/database-erd.md` (4 domain views).
 | admin_users | admin | Staff accounts with Argon2id password and encrypted TOTP secret. |
 | admin_sessions | admin | Server-side admin sessions (BFF), idle/absolute timeouts. |
 | roles, permissions, role_permissions, admin_user_roles | admin | RBAC; role grants may be city-scoped. |
+| admin_auth_tokens | admin | Single-use admin invite and password-reset links (FR-AUTH-06/07); only the SHA-256 of the token is stored. Added in v1.2.3 (§10). |
+| admin_recovery_codes | admin | Hashed TOTP recovery codes, 10 per enrolment (DOC-18 §3). Added in v1.2.3 (§10). |
 | customers | customers | Customer profile, status, aggregates. |
 | saved_places | customers | Customer saved locations with landmark notes. |
 | vehicle_categories | fleet | Bookable vehicle types with vehicle class, cargo-space type, capacity and dimension limits, piece and single-item limits, weather protection, max helpers, required documents and photos. |
@@ -157,6 +159,13 @@ Implementation rules (v1.2.2, verified by integration tests in `apps/backend/tes
 4. Long operations: `CREATE INDEX CONCURRENTLY`; batched backfills (≤ 10k rows/tx) via worker tasks.
 5. Every migration has a tested downgrade or a documented forward-fix plan.
 6. CI runs `alembic upgrade head` on an empty DB and on a copy of the staging snapshot; schema drift check (`alembic check`).
+
+Implementation record (changes to the reference schema are listed here):
+- **Migration `0003` (Milestone 2.1)** creates the reference, identity, admin/RBAC, audit and outbox tables: `languages`, `countries`, `cities`, `files`, `users`, `otp_challenges`, `devices`, `sessions`, `customers`, `drivers`, `admin_users`, `admin_sessions`, `roles`, `permissions`, `role_permissions`, `admin_user_roles`, `audit_logs`, `outbox_events`, plus the two additions below. Columns, types, defaults, checks and indexes follow `schema.sql`; CHECK constraints are named `ck_<table>_<column>`. `drivers.active_vehicle_id` and `drivers.current_trip_id` get their foreign keys in the migrations that create `vehicles` and `trips`, as in `schema.sql`.
+- **Addition:** `admin_auth_tokens` (`id`, `admin_user_id` → admin_users, `purpose` INVITE/PASSWORD_RESET, `token_hash` unique, `expires_at` > `created_at`, `consumed_at`, `created_by` → admin_users, `created_at`; partial index on open tokens).
+- **Addition:** `admin_recovery_codes` (`id`, `admin_user_id` → admin_users, `code_hash`, `used_at`, `created_at`; unique (`admin_user_id`, `code_hash`)).
+- **Seed (§12) in `0003`:** languages en/am, country ET and the city Addis Ababa (fixed id `01a24767-e9ef-72dd-8284-95d23f8c37f2`, centre 9.0300 N, 38.7400 E, approximate). The remaining §12 seeds come with the catalog and pricing migrations.
+- **Audit hash chain:** `row_hash = SHA-256(prev_hash ‖ canonical JSON of the entry)`, with sorted keys and UTC timestamps with microseconds. Appends are serialized with a transaction-scoped advisory lock. `prev_hash` is NULL for the first entry.
 
 ## 11. Backup and recovery
 Summary (full plan DOC-26): pgBackRest full daily + continuous WAL archiving to secondary site; RPO ≤ 5 min; point-in-time recovery; monthly restore test; encrypted backups (AES-256) with keys separate from data.

@@ -1,6 +1,12 @@
 # Local development stack (DOC-20 §1, §6). Start with `make up` from the repository root.
 name: telalaki
 
+# Application secrets for backend processes; local values come from `make env`.
+x-app-secrets: &app-secrets
+  OTP_PEPPER: ${OTP_PEPPER:?run make env}
+  JWT_SIGNING_KEYS: ${JWT_SIGNING_KEYS:?run make env}
+  FIELD_ENCRYPTION_LOCAL_KEY: ${FIELD_ENCRYPTION_LOCAL_KEY:?run make env}
+
 services:
   postgres:
     image: postgis/postgis:16-3.4
@@ -70,6 +76,7 @@ services:
       context: ../../apps/backend
       target: dev
     environment:
+      <<: *app-secrets
       TELALAKI_ENV: local
       TELALAKI_PROCESS: api
       DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki
@@ -97,6 +104,7 @@ services:
     build:
       context: ../../apps/backend
     environment: &backend-runtime-env
+      <<: *app-secrets
       TELALAKI_ENV: local
       TELALAKI_PROCESS: worker
       DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki
@@ -124,6 +132,7 @@ services:
       context: ../../apps/backend
       target: dev
     environment:
+      <<: *app-secrets
       TELALAKI_ENV: test
       DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki
       MIGRATOR_DATABASE_URL: postgresql+asyncpg://telalaki_migrator:${TELALAKI_MIGRATOR_PASSWORD}@postgres:5432/telalaki

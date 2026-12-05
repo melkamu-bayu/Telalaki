@@ -1,5 +1,8 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.3 — 2026-12-05 — Milestone 2.1 schema record (DOC-09 only)
+- DOC-09 §3 and §10 record migration `0003` (identity, admin/RBAC, audit and outbox tables, plus the reference seed for languages, Ethiopia and Addis Ababa) and two additions to the reference schema: `admin_auth_tokens` (single-use invite and password-reset links) and `admin_recovery_codes` (hashed TOTP recovery codes). §10 also records how the audit hash chain is computed. Scope and requirements are unchanged.
+
 ## 1.2.2 — 2026-12-05 — Database role hardening (DOC-09 only)
 - DOC-09 §9 records how the role rules are implemented and tested: role bootstrap script, migrations only as `telalaki_migrator` (never superuser), app role read-only on `alembic_version`, append-only grants for `audit_logs` and the ledger tables from one policy, and a test that checks every table. The privileges themselves are unchanged.
 

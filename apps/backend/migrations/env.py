@@ -9,12 +9,22 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
+from geoalchemy2 import alembic_helpers
 from sqlalchemy.engine import Connection
 
 from telalaki.core.config import get_settings
-from telalaki.core.db import Base, check_migration_role, create_engine
+from telalaki.core.db import check_migration_role, create_engine
+from telalaki.entrypoints.schema import metadata
 
-target_metadata = Base.metadata
+target_metadata = metadata
+
+# Tables created by PostGIS extensions (postgis, postgis_topology), not by our migrations.
+EXTENSION_TABLES = frozenset({"spatial_ref_sys", "topology", "layer"})
+
+
+def _include_name(name: str | None, type_: str, _parent: object) -> bool:
+    return not (type_ == "table" and name in EXTENSION_TABLES)
+
 
 if context.config.config_file_name is not None:
     fileConfig(context.config.config_file_name, disable_existing_loggers=False)
@@ -29,6 +39,8 @@ def _run(connection: Connection) -> None:
         connection=connection,
         target_metadata=target_metadata,
         compare_type=True,
+        include_name=_include_name,
+        render_item=alembic_helpers.render_item,
         transaction_per_migration=True,
     )
     with context.begin_transaction():

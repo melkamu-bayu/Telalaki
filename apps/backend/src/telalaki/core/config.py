@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     cors_allowed_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
     log_level: str = "INFO"
     readiness_timeout_s: float = 2.0
+    # Secrets (DOC-20 §7). Optional here; each service that needs one fails clearly if absent.
+    otp_pepper: SecretStr | None = None
+    jwt_signing_keys: SecretStr | None = None
+    field_encryption_local_key: SecretStr | None = None  # local/test only (see field_encryption)
     # Database role names (DOC-09 §9). Migrations run only as the migrator role.
     database_app_role: str = "telalaki_app"
     database_migrator_role: str = "telalaki_migrator"
