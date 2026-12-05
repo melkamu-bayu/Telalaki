@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-09 |
-| Version | 1.2.0 |
+| Version | 1.2.2 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Database Architect |
@@ -143,6 +143,12 @@ Field-level rules are listed in DOC-05 §6 and enforced in three layers: (1) cli
 | `telalaki_readonly` | SELECT on replica for reporting/BI, excluding restricted columns via views |
 | `telalaki_backup` | Replication/backup |
 No human has standing write access to production; break-glass access via approved, time-boxed credentials (DOC-18 §12).
+
+Implementation rules (v1.2.2, verified by integration tests in `apps/backend/tests/integration/test_db_permissions.py`):
+- Roles are created once per environment by `infra/db/bootstrap-roles.sql` with `NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT`. `PUBLIC` has no rights on the database or the `public` schema; only `telalaki_migrator` may create objects. Extensions are created by the bootstrap (superuser), not by migrations.
+- Migrations refuse to run unless connected as `telalaki_migrator`, and never as a superuser.
+- `telalaki_app` gets `SELECT, INSERT, UPDATE, DELETE` on new tables by default, and never `TRUNCATE`, `REFERENCES` or `TRIGGER`. Exceptions are applied in the migration that creates the table, from the single policy in `telalaki.core.db_grants`: `audit_logs`, `ledger_entries`, `ledger_transactions` → `SELECT, INSERT`; `alembic_version` → `SELECT` only.
+- An integration test compares the app role's real privileges on every table with that policy, so a migration that forgets an exception fails CI.
 
 ## 10. Migration strategy
 1. Alembic, one linear history; migration files reviewed like code.

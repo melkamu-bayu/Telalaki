@@ -1,17 +1,30 @@
-"""Alembic environment (DOC-20 §8). Runs with the migrator role from DATABASE_URL."""
+"""Alembic environment (DOC-20 §8).
+
+Migrations run only as the dedicated migrator role (DOC-09 §9): never as the application
+role and never as a superuser. Objects are then owned by the migrator, and the application
+role gets only the privileges in ``telalaki.core.db_grants``.
+"""
 
 import asyncio
+from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy.engine import Connection
 
 from telalaki.core.config import get_settings
-from telalaki.core.db import Base, create_engine
+from telalaki.core.db import Base, check_migration_role, create_engine
 
 target_metadata = Base.metadata
 
+if context.config.config_file_name is not None:
+    fileConfig(context.config.config_file_name, disable_existing_loggers=False)
+
 
 def _run(connection: Connection) -> None:
+    check_migration_role(connection, get_settings().database_migrator_role)
+    # The check auto-began a transaction; end it so Alembic opens and commits its own.
+    # (Otherwise every migration runs inside this transaction and is rolled back on close.)
+    connection.commit()
     context.configure(
         connection=connection,
         target_metadata=target_metadata,

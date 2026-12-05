@@ -2,10 +2,10 @@ name: backend
 
 on:
   pull_request:
-    paths: ["apps/backend/**", "infra/docker/**", "Makefile", "scripts/**", ".github/workflows/backend.yml"]
+    paths: ["apps/backend/**", "infra/docker/**", "infra/db/**", "Makefile", "scripts/**", ".github/workflows/backend.yml"]
   push:
     branches: [main]
-    paths: ["apps/backend/**", "infra/docker/**", "Makefile", "scripts/**", ".github/workflows/backend.yml"]
+    paths: ["apps/backend/**", "infra/docker/**", "infra/db/**", "Makefile", "scripts/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read

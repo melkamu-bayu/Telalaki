@@ -10,6 +10,8 @@ import sys
 
 import httpx
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 
 from telalaki.core.app_factory import build_app
 from telalaki.core.config import Settings
@@ -30,10 +32,27 @@ def _alembic(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _current_revision() -> str | None:
+    result = _alembic("current")
+    assert result.returncode == 0, result.stderr
+    line = result.stdout.strip().splitlines()
+    return line[-1].split()[0] if line else None
+
+
+def _head_revision() -> str:
+    config = Config(str(BACKEND / "alembic.ini"))
+    head = ScriptDirectory.from_config(config).get_current_head()
+    assert head is not None
+    return head
+
+
 def test_migrations_upgrade_downgrade_upgrade() -> None:
-    for step in (("upgrade", "head"), ("downgrade", "base"), ("upgrade", "head")):
-        result = _alembic(*step)
+    """Checks the committed database state, not only exit codes."""
+    head = _head_revision()
+    for step, expected in (("upgrade", head), ("downgrade", None), ("upgrade", head)):
+        result = _alembic(step, "head" if step == "upgrade" else "base")
         assert result.returncode == 0, result.stderr
+        assert _current_revision() == expected, f"after {step}"
 
 
 async def test_readyz_with_real_database_and_redis() -> None:

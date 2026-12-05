@@ -4,6 +4,7 @@ Business configuration lives in the ``system_settings`` table, not here.
 Secret values use ``SecretStr`` so they never appear in logs or reprs.
 """
 
+import re
 from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated
@@ -37,6 +38,9 @@ class Settings(BaseSettings):
     cors_allowed_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
     log_level: str = "INFO"
     readiness_timeout_s: float = 2.0
+    # Database role names (DOC-09 §9). Migrations run only as the migrator role.
+    database_app_role: str = "telalaki_app"
+    database_migrator_role: str = "telalaki_migrator"
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
@@ -50,6 +54,13 @@ class Settings(BaseSettings):
     def _no_wildcard(cls, value: list[str]) -> list[str]:
         if "*" in value:
             raise ValueError("CORS wildcard is not allowed (DOC-18 §5)")
+        return value
+
+    @field_validator("database_app_role", "database_migrator_role")
+    @classmethod
+    def _role_name(cls, value: str) -> str:
+        if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", value):
+            raise ValueError("invalid PostgreSQL role name")
         return value
 
     @property
