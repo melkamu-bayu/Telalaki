@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     email_from: str = "Telalaki <no-reply@telalaki.local>"
     # Admin web base URL for invite and password-reset links (FR-AUTH-06/07).
     admin_web_base_url: str = "http://localhost:3000"
+    # Receiver tracking links in SMS (FR-CUS-29): <base>/<token>. The public website serves
+    # the page; HTTPS is required outside local/test.
+    public_tracking_base_url: str = "http://localhost:3001/t"
+    # Where apps open the WebSocket (DOC-10 §11); WSS outside local/test.
+    realtime_public_url: str = "ws://localhost:8001/v1/ws"
     # Offline breached-password list (DOC-18 §3); required outside local/test.
     breached_passwords_file: str | None = None
     # Object storage (DOC-17 §8): any S3-compatible store. The production store is an open
@@ -100,6 +105,17 @@ class Settings(BaseSettings):
         """True only in production. Enables production-only guards such as the
         placeholder price guard (ADR-017); no other setting can disable them."""
         return self.telalaki_env is Environment.PRODUCTION
+
+
+def check_public_urls(settings: Settings) -> None:
+    """Links sent to receivers and the WebSocket URL must be secure outside local/test;
+    checked when the API and worker start."""
+    if settings.telalaki_env in (Environment.LOCAL, Environment.TEST):
+        return
+    if not settings.public_tracking_base_url.startswith("https://"):
+        raise RuntimeError("PUBLIC_TRACKING_BASE_URL must use https")
+    if not settings.realtime_public_url.startswith("wss://"):
+        raise RuntimeError("REALTIME_PUBLIC_URL must use wss")
 
 
 @lru_cache(maxsize=1)

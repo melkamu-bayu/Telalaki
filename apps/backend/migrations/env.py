@@ -6,6 +6,7 @@ role gets only the privileges in ``telalaki.core.db_grants``.
 """
 
 import asyncio
+import re
 from logging.config import fileConfig
 
 from alembic import context
@@ -22,7 +23,13 @@ target_metadata = metadata
 EXTENSION_TABLES = frozenset({"spatial_ref_sys", "topology", "layer"})
 
 
+# Monthly partitions of trip_location_points are created at run time (migration 0019).
+PARTITION = re.compile(r"^trip_location_points_\d{4}_\d{2}$")
+
+
 def _include_name(name: str | None, type_: str, _parent: object) -> bool:
+    if type_ == "table" and name is not None and PARTITION.match(name):
+        return False
     return not (type_ == "table" and name in EXTENSION_TABLES)
 
 

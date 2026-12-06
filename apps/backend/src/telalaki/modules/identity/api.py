@@ -19,6 +19,7 @@ from telalaki.modules.identity.service import (
     Principal,
     get_user,
     record_consents,
+    session_principal,
     update_user_details,
 )
 
@@ -37,6 +38,7 @@ __all__ = [
     "get_user",
     "record_consents",
     "router",
+    "session_principal",
     "update_user_details",
     "user_search",
     "users_by_id",

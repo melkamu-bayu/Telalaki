@@ -22,7 +22,15 @@ from telalaki.modules.bookings.history import (
     job_summaries,
 )
 from telalaki.modules.bookings.models import ACTIVE_STATUSES
-from telalaki.modules.bookings.parties import TripParties, trip_parties
+from telalaki.modules.bookings.parties import (
+    TERMINAL_STATUSES,
+    TripParties,
+    became_terminal_at,
+    delivery_code_of,
+    stop_points,
+    trip_id_for_tracking_token,
+    trip_parties,
+)
 from telalaki.modules.bookings.progress import EventOutcome, apply_driver_event
 from telalaki.modules.bookings.router import IdempotencyKey, router
 from telalaki.modules.bookings.schemas import CancelIn, DriverTripOut, TripEventIn, TripOut
@@ -38,6 +46,7 @@ from telalaki.modules.bookings.state import SYSTEM, Actor
 __all__ = [
     "ACTIVE_STATUSES",
     "SYSTEM",
+    "TERMINAL_STATUSES",
     "Actor",
     "CancelIn",
     "DriverTripOut",
@@ -55,9 +64,11 @@ __all__ = [
     "TripToSettle",
     "apply_driver_event",
     "assign_driver",
+    "became_terminal_at",
     "cancel_trip",
     "complete_paid_trip",
     "completed_earnings",
+    "delivery_code_of",
     "driver_trip_view",
     "job_summaries",
     "lock_driver_trip",
@@ -67,7 +78,9 @@ __all__ = [
     "searching_trip",
     "searching_trip_ids",
     "set_matching_round",
+    "stop_points",
     "trip_city",
+    "trip_id_for_tracking_token",
     "trip_parties",
     "trip_secrets_from_settings",
     "trip_status",

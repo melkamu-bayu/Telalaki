@@ -4,20 +4,29 @@ heartbeat in the last 60 s).
 The latest position of each driver is kept in ``driver_locations`` and searched with PostGIS
 for dispatch. Points with poor accuracy, from the future or older than the stored one are
 ignored; a batch is applied in ``recorded_at`` order (TC-GPS-002, TC-GPS-004). Trip GPS
-tracks (``trip_location_points``) and the WebSocket stream come with live tracking.
+tracks: while the driver is on a trip, every usable point is also kept in
+``trip_location_points`` (for the customer's map and the admin replay, FR-SYS-03), and the
+caller publishes the new position to the trip's subscribers.
 """
 
 import datetime as dt
+import logging
 import uuid
 from dataclasses import dataclass
 from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from telalaki.modules.tracking.models import DriverLocation
+from telalaki.modules.bookings.api import trip_status
+from telalaki.modules.drivers.api import current_trip_of
+from telalaki.modules.tracking.live import LIVE_STATUSES
+from telalaki.modules.tracking.models import DriverLocation, TripLocationPoint
 from telalaki.modules.tracking.schemas import LocationPointIn
+
+log = logging.getLogger("telalaki.tracking")
 
 MAX_ACCURACY_M = 200  # [BASELINE] coarser fixes are not used for matching or geofences
 PRESENCE = dt.timedelta(seconds=60)
@@ -28,10 +37,21 @@ def _point(lat: float, lng: float):  # type: ignore[no-untyped-def]
     return func.ST_GeogFromText(f"SRID=4326;POINT({lng!r} {lat!r})")
 
 
+@dataclass(frozen=True)
+class Ingested:
+    accepted: int
+    trip_id: uuid.UUID | None  # the driver's trip whose track got the points
+
+
+def _decimal(value: float | None) -> Decimal | None:
+    return Decimal(str(value)) if value is not None else None
+
+
 async def ingest(
     session: AsyncSession, driver_id: uuid.UUID, points: list[LocationPointIn], now: dt.datetime
-) -> int:
-    """Store the newest usable point; returns how many points were usable."""
+) -> Ingested:
+    """Store the newest usable point and extend the current trip's track (the caller
+    commits)."""
     usable = sorted(
         (
             p
@@ -42,15 +62,15 @@ async def ingest(
         key=lambda p: p.recorded_at,
     )
     if not usable:
-        return 0
+        return Ingested(0, None)
     latest = usable[-1]
     recorded_at = min(latest.recorded_at, now)
     values = {
         "driver_id": driver_id,
         "location": _point(latest.lat, latest.lng),
         "heading_deg": latest.heading_deg,
-        "speed_mps": Decimal(str(latest.speed_mps)) if latest.speed_mps is not None else None,
-        "accuracy_m": Decimal(str(latest.accuracy_m)) if latest.accuracy_m is not None else None,
+        "speed_mps": _decimal(latest.speed_mps),
+        "accuracy_m": _decimal(latest.accuracy_m),
         "recorded_at": recorded_at,
         "updated_at": now,
     }
@@ -61,7 +81,36 @@ async def ingest(
         where=DriverLocation.recorded_at < stmt.excluded.recorded_at,
     )
     await session.execute(stmt)
-    return len(usable)
+    trip_id = await _extend_track(session, driver_id, usable, now)
+    return Ingested(len(usable), trip_id)
+
+
+async def _extend_track(
+    session: AsyncSession, driver_id: uuid.UUID, points: list[LocationPointIn], now: dt.datetime
+) -> uuid.UUID | None:
+    trip_id = await current_trip_of(session, driver_id)
+    if trip_id is None or await trip_status(session, trip_id) not in LIVE_STATUSES:
+        return None
+    rows = [
+        {
+            "trip_id": trip_id,
+            "driver_id": driver_id,
+            "recorded_at": min(p.recorded_at, now),
+            "location": _point(p.lat, p.lng),
+            "speed_mps": _decimal(p.speed_mps),
+            "heading_deg": p.heading_deg,
+            "accuracy_m": _decimal(p.accuracy_m),
+            "is_mock": p.is_mock,
+            "received_at": now,
+        }
+        for p in points
+    ]
+    try:
+        async with session.begin_nested():  # a missing partition must not lose the position
+            await session.execute(insert(TripLocationPoint).values(rows).on_conflict_do_nothing())
+    except DBAPIError:
+        log.exception("trip track insert failed", extra={"trip_id": str(trip_id)})
+    return trip_id
 
 
 @dataclass(frozen=True)
@@ -99,3 +148,16 @@ async def is_present(session: AsyncSession, driver_id: uuid.UUID, now: dt.dateti
         select(DriverLocation.recorded_at).where(DriverLocation.driver_id == driver_id)
     )
     return at is not None and at >= now - PRESENCE
+
+
+PARTITION_MONTHS_AHEAD = 3
+
+
+async def ensure_partitions(session: AsyncSession) -> int:
+    """Create the coming months' track partitions (DOC-09 §5); returns how many were new.
+    Runs through the migrator-owned function, the only DDL the app role may trigger."""
+    created = await session.scalar(
+        select(func.ensure_trip_location_partitions(PARTITION_MONTHS_AHEAD))
+    )
+    await session.commit()
+    return int(created or 0)

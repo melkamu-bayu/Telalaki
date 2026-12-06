@@ -142,6 +142,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Sent notifications keep their text; only the link to the template goes.
+    op.execute(
+        "UPDATE notifications SET template_id = NULL WHERE template_id IN"
+        " (SELECT id FROM notification_templates WHERE event_code = 'trip.cancelled_no_show')"
+    )
     op.execute("DELETE FROM notification_templates WHERE event_code = 'trip.cancelled_no_show'")
     op.execute(
         "DELETE FROM system_settings WHERE key IN ('trip.no_show_wait_s', "

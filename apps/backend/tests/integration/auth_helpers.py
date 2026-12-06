@@ -170,6 +170,11 @@ async def cleanup(db: asyncpg.Connection, phones: list[str]) -> None:
         await db.execute("DELETE FROM payments WHERE trip_id = ANY($1)", trips)
         await db.execute("DELETE FROM ratings WHERE trip_id = ANY($1)", trips)
         await db.execute("DELETE FROM notifications WHERE user_id = ANY($1)", ids)
+        await db.execute(  # the receiver's SMS has no user
+            "DELETE FROM notifications WHERE data->>'trip_id' = ANY($1::text[])",
+            [str(t) for t in trips],
+        )
+        await db.execute("DELETE FROM trip_location_points WHERE trip_id = ANY($1)", trips)
         for table in ("trip_offers", "driver_assignments", "trip_status_history", "trip_proofs"):
             await db.execute(f"DELETE FROM {table} WHERE trip_id = ANY($1)", trips)  # noqa: S608
         await db.execute("DELETE FROM trips WHERE id = ANY($1)", trips)  # stops, goods: cascade

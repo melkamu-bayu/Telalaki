@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from telalaki.core.outbox import OutboxEvent
-from telalaki.modules.bookings.api import trip_parties
+from telalaki.modules.bookings.api import TripSecrets, delivery_code_of, trip_parties
 
 TRIP_STATUS_EVENTS = {
     "trip.driver_assigned": "trip.driver_assigned",
@@ -33,21 +33,71 @@ DRIVER_STATUS_EVENTS = {
 
 @dataclass(frozen=True)
 class Message:
-    user_id: uuid.UUID
-    app: str  # CUSTOMER | DRIVER: whose inbox shows it
+    user_id: uuid.UUID | None  # None: the receiver, who has no account (SMS only)
+    app: str  # CUSTOMER | DRIVER | RECEIVER: whose inbox shows it
     event_code: str
     variables: dict[str, str] = field(default_factory=dict)
     data: dict[str, Any] = field(default_factory=dict)
+    phone: str | None = None  # the receiver's phone
+    language: str | None = None  # the receiver's SMS language (the customer's)
+
+
+@dataclass(frozen=True)
+class ReceiverLinks:
+    """What the receiver's SMS needs: the trip secrets (delivery code, sealed tracking
+    token) and the public tracking page's base URL (FR-CUS-29)."""
+
+    secrets: TripSecrets
+    tracking_base_url: str
+
+
+async def _receiver_messages(
+    session: AsyncSession, event: OutboxEvent, links: ReceiverLinks
+) -> list[Message]:
+    """FR-CUS-29: SMS to the receiver on assignment (tracking link and delivery code) and
+    when the driver reaches the drop-off."""
+    kind, payload = event.event_type, event.payload
+    if kind not in ("trip.driver_assigned", "trip.arrived_at_dropoff"):
+        return []
+    trip = await trip_parties(session, event.aggregate_id)
+    if trip is None or not trip.receiver_phone:
+        return []
+    variables = {"reference": trip.reference}
+    if kind == "trip.driver_assigned":
+        sealed = payload.get("tracking_token_sealed")
+        if not sealed:
+            return []  # assigned before tracking links existed
+        token = links.secrets.open_tracking_token(trip.id, sealed)
+        variables |= {
+            "link": f"{links.tracking_base_url.rstrip('/')}/{token}",
+            "code": await delivery_code_of(session, links.secrets, trip.id),
+            "driver_name": trip.driver_name.split(" ")[0],
+            "plate": trip.plate,
+        }
+        code = "receiver.trip_assigned"
+    else:
+        code = "receiver.driver_arrived"
+    return [
+        Message(
+            None, "RECEIVER", code, variables, {"trip_id": str(trip.id)},
+            phone=trip.receiver_phone, language=trip.language_code,
+        )
+    ]  # fmt: skip
 
 
 def birr(santim: int) -> str:
     return f"{santim / 100:,.2f}"
 
 
-async def messages_for(session: AsyncSession, event: OutboxEvent) -> list[Message]:
+async def messages_for(
+    session: AsyncSession, event: OutboxEvent, receiver: ReceiverLinks | None = None
+) -> list[Message]:
     kind, payload = event.event_type, event.payload
     if kind.startswith("trip."):
-        return await _trip_messages(session, event.aggregate_id, kind, payload)
+        messages = await _trip_messages(session, event.aggregate_id, kind, payload)
+        if receiver is not None:
+            messages += await _receiver_messages(session, event, receiver)
+        return messages
     if kind in DRIVER_STATUS_EVENTS:
         return [Message(event.aggregate_id, "DRIVER", DRIVER_STATUS_EVENTS[kind])]
     if kind == "ticket.replied":

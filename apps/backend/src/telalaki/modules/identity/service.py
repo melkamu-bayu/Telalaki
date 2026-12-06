@@ -77,6 +77,32 @@ class Principal:
     user_status: str
 
 
+async def session_principal(
+    session: AsyncSession, user_id: uuid.UUID, session_id: uuid.UUID
+) -> Principal | None:
+    """The principal of a sign-in session that is still valid (WebSocket tickets: the
+    session may have been revoked since the ticket was issued)."""
+    row = (
+        await session.execute(
+            select(
+                Session.revoked_at, Session.family_id, Session.device_id, Session.app, User.status
+            )
+            .join(User, User.id == Session.user_id)
+            .where(Session.id == session_id, Session.user_id == user_id)
+        )
+    ).one_or_none()
+    if row is None or row.revoked_at is not None or row.status == "ANONYMISED":
+        return None
+    return Principal(
+        user_id=user_id,
+        app=App(row.app),
+        session_id=session_id,
+        family_id=row.family_id,
+        device_id=row.device_id,
+        user_status=row.status,
+    )
+
+
 class IdentityService:
     def __init__(
         self,

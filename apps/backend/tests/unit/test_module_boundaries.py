@@ -40,5 +40,5 @@ def test_cross_module_imports_use_api_only() -> None:
 
 def test_every_module_has_public_api() -> None:
     dirs = [p for p in MODULES.iterdir() if p.is_dir() and p.name != "__pycache__"]
-    assert len(dirs) == 19
+    assert len(dirs) == 20
     assert all((d / "api.py").exists() for d in dirs)

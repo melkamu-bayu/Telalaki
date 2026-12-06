@@ -3,7 +3,24 @@
 Other modules import only from this file.
 """
 
-from telalaki.modules.tracking.router import router
-from telalaki.modules.tracking.service import Nearby, is_present, nearby_present
+from telalaki.modules.tracking.router import admin_router, router
+from telalaki.modules.tracking.schemas import LocationPointIn
+from telalaki.modules.tracking.service import (
+    Nearby,
+    ensure_partitions,
+    is_present,
+    nearby_present,
+)
+from telalaki.modules.tracking.stream import current_position, record_locations
 
-__all__ = ["Nearby", "is_present", "nearby_present", "router"]
+__all__ = [
+    "LocationPointIn",
+    "Nearby",
+    "admin_router",
+    "current_position",
+    "ensure_partitions",
+    "is_present",
+    "nearby_present",
+    "record_locations",
+    "router",
+]

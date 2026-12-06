@@ -3,7 +3,7 @@
 from fastapi import APIRouter, FastAPI
 
 from telalaki.core.app_factory import build_app
-from telalaki.core.config import Settings, get_settings
+from telalaki.core.config import Settings, check_public_urls, get_settings
 from telalaki.entrypoints import schema
 from telalaki.entrypoints.profiles import ModuleProfileDirectory
 from telalaki.modules.admin import api as admin
@@ -19,6 +19,7 @@ from telalaki.modules.media import api as media
 from telalaki.modules.notifications import api as notifications
 from telalaki.modules.payments import api as payments
 from telalaki.modules.pricing import api as pricing
+from telalaki.modules.realtime import api as realtime
 from telalaki.modules.support import api as support
 from telalaki.modules.tracking import api as tracking
 
@@ -40,6 +41,7 @@ def mount_v1(app: FastAPI) -> None:
     v1.include_router(ledger.router)
     v1.include_router(notifications.router)
     v1.include_router(support.router)
+    v1.include_router(realtime.router)
     app.include_router(v1)
     app.state.profile_directory = ModuleProfileDirectory()
     # Every model must be registered so foreign keys across modules resolve.
@@ -48,6 +50,7 @@ def mount_v1(app: FastAPI) -> None:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    check_public_urls(settings)
     app = build_app("Telalaki API", settings=settings)
     # Fails at startup, not on the first request, if secrets, the SMS provider, object storage
     # or the malware scanner are missing where they are required.
@@ -66,3 +69,4 @@ def mount_admin(app: FastAPI) -> None:
     app.include_router(fleet.admin_router)
     app.include_router(pricing.admin_router)
     app.include_router(support.admin_router)
+    app.include_router(tracking.admin_router)

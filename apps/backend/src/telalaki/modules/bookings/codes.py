@@ -63,6 +63,20 @@ class TripSecrets:
         )
         return plaintext.decode("ascii")
 
+    def seal_tracking_token(self, trip_id: uuid.UUID, token: str) -> str:
+        """The token encrypted for the notification worker, which puts it in the receiver's
+        SMS; it never appears in clear text in the database."""
+        ciphertext = self._encryptor.encrypt(
+            token.encode("ascii"), aad_for("outbox", "tracking_token", str(trip_id))
+        )
+        return base64.b64encode(ciphertext).decode()
+
+    def open_tracking_token(self, trip_id: uuid.UUID, sealed: str) -> str:
+        plaintext = self._encryptor.decrypt(
+            base64.b64decode(sealed), aad_for("outbox", "tracking_token", str(trip_id))
+        )
+        return plaintext.decode("ascii")
+
     @staticmethod
     def new_tracking_token() -> tuple[str, str]:
         """(token, hash). The token is given out once; only the hash is stored."""

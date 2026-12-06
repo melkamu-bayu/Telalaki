@@ -189,9 +189,9 @@ async def assign_driver(
     trip.driver_id = driver_id
     trip.vehicle_id = vehicle_id
     trip.pickup_eta_at = None if pickup_eta_s is None else now + dt.timedelta(seconds=pickup_eta_s)
-    # A fresh tracking token for the receiver's SMS (sent from the outbox event once
-    # notifications exist); only its hash is stored.
-    _, trip.tracking_token_hash = secrets.new_tracking_token()
+    # A fresh tracking token for the receiver's SMS (FR-CUS-29): only its hash is stored on
+    # the trip; the worker gets it sealed in the outbox event. Earlier links stop working.
+    token, trip.tracking_token_hash = secrets.new_tracking_token()
     await transition(
         session,
         trip,
@@ -199,6 +199,9 @@ async def assign_driver(
         actor,
         now=now,
         idempotency_key=idempotency_key,
-        event_payload={"driver_id": str(driver_id)},
+        event_payload={
+            "driver_id": str(driver_id),
+            "tracking_token_sealed": secrets.seal_tracking_token(trip.id, token),
+        },
     )
     return True

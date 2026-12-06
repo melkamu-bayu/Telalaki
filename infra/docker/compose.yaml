@@ -152,6 +152,36 @@ services:
       clamav:
         condition: service_healthy
 
+  # WebSocket process (DOC-10 §11): trip status and live positions over Redis pub/sub.
+  realtime:
+    build:
+      context: ../../apps/backend
+      target: dev
+    command: ["uvicorn", "telalaki.entrypoints.realtime:create_app", "--factory", "--host", "0.0.0.0", "--port", "8001", "--reload", "--reload-dir", "/app/src"]
+    environment:
+      <<: [*app-secrets, *media]
+      TELALAKI_ENV: local
+      TELALAKI_PROCESS: realtime
+      DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/readyz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    volumes:
+      - ../../apps/backend/src:/app/src:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
   worker:
     build:
       context: ../../apps/backend
@@ -159,6 +189,9 @@ services:
       <<: [*app-secrets, *media]
       TELALAKI_ENV: local
       TELALAKI_PROCESS: worker
+      # Local only: notification SMS appear in Mailpit (http://localhost:8025).
+      SMS_PROVIDER: local_mailpit
+      LOCAL_SMTP_HOST: mailpit
       DATABASE_URL: postgresql+asyncpg://telalaki_app:${TELALAKI_APP_PASSWORD}@postgres:5432/telalaki
       REDIS_URL: redis://redis:6379/0
     depends_on: &backend-deps

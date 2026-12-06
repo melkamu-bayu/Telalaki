@@ -1,5 +1,36 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.26 — 2026-12-06 — Milestone 6.6 records (live tracking and receiver SMS)
+- **Trip GPS tracks (FR-SYS-03):**
+  - While a driver is on a trip, every usable point (REST batch or WebSocket) is stored in `trip_location_points`, monthly partitioned as in the reference schema. Replayed points are stored once.
+  - Partitions come from `ensure_trip_location_partitions`, a SECURITY DEFINER function owned by the migrator that can only add months to this table. The app role gets EXECUTE and still has no DDL rights.
+  - A daily worker job keeps 3 months ahead.
+  - Points are written directly per upload rather than buffered in Redis (DOC-07 §8 describes a 10 s buffer). This is fine at current volumes; revisit after load tests.
+- **Customer live location (API-045, FR-CUS-18):** the driver's latest fix, `stale` after 2 min, and an ETA. Before pickup the ETA is to the pickup, after it to the drop-off, and 0 at a stop.
+  - **The ETA is a straight-line estimate with the offer detour factor, not a routed ETA** (Google Routes is not configured).
+- **Receiver SMS (FR-CUS-29):**
+  - On assignment: tracking link, delivery code, driver's first name and plate. On arrival at the drop-off: a second message.
+  - Sent in the customer's language (the receiver's is unknown), SMS only; the receiver has no account.
+  - The tracking token is stored only as a hash on the trip; the worker gets it sealed (AES-GCM) in the outbox event. A reassignment issues a new link.
+  - **Amharic texts to be reviewed.**
+- **Public tracking (API-055, FR-CUS-30):**
+  - No login. Shows reference, status, vehicle category and plate, position and ETA; no customer or receiver data.
+  - Valid until 1 h after a terminal status. Unknown and expired links look the same (404).
+  - Rate-limited per IP, `no-store`, `no-referrer`, `noindex`.
+  - The web page itself comes with the public website; links use `PUBLIC_TRACKING_BASE_URL`.
+- **WebSocket (API-013, DOC-10 §11):**
+  - New `realtime` service: one-time tickets (60 s, single use, only the hash in Redis), and the sign-in session is checked again on connect.
+  - `subscribe` to `trip:{id}` is allowed for the trip's customer or driver; the current status and position are sent at once.
+  - Drivers send `location.update` (1–20 points, rate-limited).
+  - `trip.location` at most every 3 s per subscriber; `trip.status` published by the notification worker after commit (up to ~5 s later).
+  - Ping every 25 s, close after 10 s without pong. Fan-out uses Redis pub/sub, so no sticky sessions are needed.
+  - **Not yet:** admin topics (`ops:city:{id}`), admin tickets, offers over WebSocket (drivers still poll), `allowed_actions` in `trip.status` (apps refetch the trip).
+- **Admin GPS replay (API-252):** `trips.view`, city-scoped, thinned evenly to 5,000 points.
+- **Configuration:**
+  - `PUBLIC_TRACKING_BASE_URL` and `REALTIME_PUBLIC_URL` must be https/wss outside local/test; the API and worker refuse to start otherwise.
+  - Locally the worker uses the Mailpit SMS stand-in, so notification SMS appear in Mailpit.
+- **Migrations:** 0019 (tracks, partition function, receiver templates). The downgrades of 0017–0019 now keep sent notifications and only unlink their templates.
+
 ## 1.2.25 — 2026-12-06 — Milestone 6.5 records (cancellation fees and no-show)
 - **Customer cancellation until pickup (API-043, FR-CUS-15/19, DOC-16 §7):**
   - Free while searching and within 120 s of assignment.

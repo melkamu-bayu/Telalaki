@@ -2,7 +2,8 @@
 
 The worker turns committed outbox events into notifications in each user's language:
 in-app inbox entries are stored directly; SMS goes through the configured SMS provider
-with one retry after 10 s (DOC-17 §5); push needs Firebase Cloud Messaging, which is not
+with one retry after 10 s (DOC-17 §5); the receiver (no account) gets SMS only; push
+needs Firebase Cloud Messaging, which is not
 configured yet, so push templates are skipped rather than pretended.
 """
 
@@ -13,14 +14,16 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from redis.asyncio import Redis
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from telalaki.core import pubsub
 from telalaki.core.outbox import OutboxEvent
 from telalaki.integrations.sms.base import SmsSender
 from telalaki.modules.identity.api import users_by_id
 from telalaki.modules.notifications.models import Notification, NotificationTemplate
-from telalaki.modules.notifications.routing import Message, messages_for
+from telalaki.modules.notifications.routing import Message, ReceiverLinks, messages_for
 
 log = logging.getLogger("telalaki.notifications")
 
@@ -40,6 +43,8 @@ def render(text: str, variables: dict[str, str]) -> str:
 @dataclass(frozen=True)
 class Delivery:
     push_enabled: bool = False
+    receiver: ReceiverLinks | None = None  # without it no receiver SMS is produced
+    redis: Redis | None = None  # trip.status to WebSocket subscribers
 
 
 async def _templates(
@@ -66,7 +71,31 @@ async def _templates(
     return []
 
 
+async def _notify_receiver(session: AsyncSession, message: Message) -> int:
+    """SMS only: the receiver has no account, inbox or push."""
+    created = 0
+    for template in await _templates(session, message.event_code, message.language or "am"):
+        if template.channel != "SMS":
+            continue
+        session.add(
+            Notification(
+                user_id=None,
+                recipient_phone=message.phone,
+                event_code=message.event_code,
+                channel="SMS",
+                template_id=template.id,
+                body=render(template.body, message.variables),
+                data=message.data | {"app": message.app},
+                status="QUEUED",
+            )
+        )
+        created += 1
+    return created
+
+
 async def _notify(session: AsyncSession, message: Message, delivery: Delivery) -> int:
+    if message.user_id is None:
+        return await _notify_receiver(session, message)
     user = (await users_by_id(session, [message.user_id])).get(message.user_id)
     if user is None:
         return 0
@@ -112,17 +141,31 @@ async def process_outbox(
                 .with_for_update(skip_locked=True)
             )
         )
+        statuses: list[OutboxEvent] = []
         for event in events:
             try:
                 async with session.begin_nested():
-                    for message in await messages_for(session, event):
+                    for message in await messages_for(session, event, delivery.receiver):
                         created += await _notify(session, message, delivery)
                 event.processed_at = now
+                if event.aggregate_type == "trip" and "to_status" in event.payload:
+                    statuses.append(event)
             except Exception as exc:
                 event.attempts += 1
                 event.last_error = f"{type(exc).__name__}: {exc}"[:500]
                 log.warning("outbox event failed", extra={"event_id": str(event.id)})
         await session.commit()
+    for event in statuses:  # after commit: subscribers then read committed state over REST
+        await pubsub.publish(
+            delivery.redis,
+            f"trip:{event.aggregate_id}",
+            "trip.status",
+            {
+                "trip_id": str(event.aggregate_id),
+                "status": event.payload["to_status"],
+                "at": event.created_at.isoformat(),
+            },
+        )
     return created
 
 

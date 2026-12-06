@@ -12,16 +12,24 @@ from celery import Celery
 from celery.schedules import crontab
 
 from telalaki.core import db
-from telalaki.core.config import Settings, get_settings
+from telalaki.core.config import Settings, check_public_urls, get_settings
+from telalaki.core.redis import create_redis
 from telalaki.integrations.sms.base import SmsConfigError, SmsSender
 from telalaki.integrations.sms.factory import sms_sender_from_settings
 from telalaki.integrations.storage import storage_from_settings
+from telalaki.modules.bookings.api import trip_secrets_from_settings
 from telalaki.modules.dispatch.api import tick as dispatch_tick
 from telalaki.modules.drivers.api import end_due_suspensions
 from telalaki.modules.ledger.api import reconcile
 from telalaki.modules.media.api import purge_stale_uploads
-from telalaki.modules.notifications.api import process_outbox, send_queued_sms
+from telalaki.modules.notifications.api import (
+    Delivery,
+    ReceiverLinks,
+    process_outbox,
+    send_queued_sms,
+)
 from telalaki.modules.support.api import auto_close
+from telalaki.modules.tracking.api import ensure_partitions
 
 log = logging.getLogger("telalaki.worker")
 
@@ -32,6 +40,7 @@ def create_celery() -> Celery:
     settings = get_settings()
     if settings.redis_url is None:
         raise RuntimeError("REDIS_URL is required for worker and scheduler processes")
+    check_public_urls(settings)
     url = settings.redis_url.get_secret_value()
     celery = Celery("telalaki", broker=url, backend=None)
     celery.conf.update(
@@ -65,6 +74,8 @@ def create_celery() -> Celery:
                 "schedule": 5.0,
                 "options": {"queue": "notifications", "expires": 5},
             },
+            # DOC-09 §5: monthly GPS track partitions exist 3 months ahead.
+            "tracking-partitions": {"task": "tracking.partitions", "schedule": 86400},
             # DOC-15 §17: idle and resolved tickets close by themselves.
             "support-auto-close": {"task": "support.auto_close", "schedule": 3600},
             # DOC-16 §11: nightly ledger check, 02:00 Addis Ababa (23:00 UTC).
@@ -96,6 +107,10 @@ def create_celery() -> Celery:
     def notify() -> int:
         return asyncio.run(_notify(settings))
 
+    @celery.task(name="tracking.partitions")  # type: ignore[untyped-decorator]
+    def track_partitions() -> int:
+        return asyncio.run(_track_partitions(settings))
+
     @celery.task(name="support.auto_close")  # type: ignore[untyped-decorator]
     def close_tickets() -> int:
         return asyncio.run(_close_tickets(settings))
@@ -119,9 +134,29 @@ async def _notify(settings: Settings) -> int:
     try:
         factory = db.create_session_factory(engine)
         now = dt.datetime.now(dt.UTC)
-        created = await process_outbox(factory, now)
+        redis = create_redis(settings.redis_url.get_secret_value()) if settings.redis_url else None
+        delivery = Delivery(
+            receiver=ReceiverLinks(
+                trip_secrets_from_settings(settings), settings.public_tracking_base_url
+            ),
+            redis=redis,
+        )
+        try:
+            created = await process_outbox(factory, now, delivery)
+        finally:
+            if redis is not None:
+                await redis.aclose()
         await send_queued_sms(factory, _sms(settings), now)
         return created
+    finally:
+        await engine.dispose()
+
+
+async def _track_partitions(settings: Settings) -> int:
+    engine = db.create_engine(settings.database_url.get_secret_value())
+    try:
+        async with db.create_session_factory(engine)() as session:
+            return await ensure_partitions(session)
     finally:
         await engine.dispose()
 
