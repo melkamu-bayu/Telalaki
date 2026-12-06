@@ -558,3 +558,95 @@ async def cash_collected(
     if cities is not None:
         query = query.where(Trip.city_id.in_(cities))
     return {d: CashCollected(n, int(v)) for d, n, v in (await session.execute(query)).all() if d}
+
+
+# ------------------------------------------------------- manual assignment (API-253)
+REASSIGNABLE = ("DRIVER_ASSIGNED", "ARRIVED_AT_PICKUP")
+
+
+async def _locked_trip(session: AsyncSession, trip_id: uuid.UUID, cities: Cities) -> Trip:
+    trip = await session.scalar(select(Trip).where(Trip.id == trip_id).with_for_update())
+    if trip is None or (cities is not None and trip.city_id not in cities):
+        raise AppError(404, "NOT_FOUND", "Not found")
+    return trip
+
+
+async def admin_free_for_assignment(
+    session: AsyncSession,
+    *,
+    admin_id: uuid.UUID,
+    trip_id: uuid.UUID,
+    cities: Cities,
+    new_driver_id: uuid.UUID,
+    note: str,
+    now: dt.datetime,
+) -> uuid.UUID | None:
+    """API-253, first half (the caller assigns the new driver in the same transaction, ends
+    the old assignment, audits and commits). A searching trip needs nothing; an assigned trip
+    goes back to SEARCHING without its driver, whose id is returned. Possible until loading
+    starts, as for drivers cancelling."""
+    trip = await _locked_trip(session, trip_id, cities)
+    if trip.status == "SEARCHING":
+        return None
+    if trip.status not in REASSIGNABLE:
+        raise errors.invalid_transition()
+    old = trip.driver_id
+    if old == new_driver_id:
+        raise AppError(409, "ALREADY_ASSIGNED", "This driver already has the trip")
+    trip.driver_id, trip.vehicle_id, trip.matching_round = None, None, 0
+    await transition(
+        session, trip, "SEARCHING", Actor("ADMIN", admin_id), now=now,
+        reason_code="ADMIN_REASSIGN", note=note,
+        event_payload={"event": "ADMIN_REASSIGN"} | ({"driver_id": str(old)} if old else {}),
+    )  # fmt: skip
+    await session.flush()
+    return old
+
+
+# ------------------------------------------------------- proof-of-delivery override (API-255)
+POD_OVERRIDABLE = ("ARRIVED_AT_DROPOFF", "DELIVERY_FAILED")
+
+
+async def admin_pod_override(
+    session: AsyncSession,
+    *,
+    admin_id: uuid.UUID,
+    trip_id: uuid.UUID,
+    cities: Cities,
+    receiver_name: str,
+    reason: str,
+    now: dt.datetime,
+) -> tuple[Trip, uuid.UUID | None]:
+    """API-255 (FR-ADM-TRP-04): the receiver has no code and support has verified the
+    delivery (e.g. by calling the customer). Recorded as an ``ADMIN_OVERRIDE`` delivery proof
+    with the admin and the reason; the trip is then DELIVERED as if the code had been entered
+    (payment follows as usual). Returns the trip and its driver, whose assignment the caller
+    ends; the caller audits and commits."""
+    trip = await _locked_trip(session, trip_id, cities)
+    if trip.status not in POD_OVERRIDABLE:
+        raise errors.invalid_transition()
+    session.add(
+        TripProof(
+            trip_id=trip.id, proof_type="DELIVERY", method="ADMIN_OVERRIDE",
+            receiver_name=receiver_name, override_by=admin_id, override_reason=reason,
+        )
+    )  # fmt: skip
+    trip.payment_status = "PENDING"
+    driver = trip.driver_id
+    await transition(
+        session, trip, "DELIVERED", Actor("ADMIN", admin_id), now=now,
+        reason_code="POD_OVERRIDE", note=reason,
+        event_payload={"event": "POD_OVERRIDE"} | ({"driver_id": str(driver)} if driver else {}),
+    )  # fmt: skip
+    await session.flush()
+    return trip, driver
+
+
+async def record_fit_override(
+    session: AsyncSession, trip_id: uuid.UUID, admin_id: uuid.UUID | None, reason: str | None
+) -> None:
+    """Who let the goods go with a vehicle that fails F2-F7, and why (cleared when the trip
+    is given to a vehicle they fit)."""
+    trip = await session.get(Trip, trip_id)
+    if trip is not None:
+        trip.fit_override_by, trip.fit_override_reason = admin_id, reason

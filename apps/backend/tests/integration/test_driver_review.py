@@ -85,6 +85,8 @@ async def env() -> AsyncIterator[Env]:
                 "UPDATE payout_batches SET approved_by = NULL WHERE approved_by = ANY($1)",
                 "UPDATE payout_batches SET executed_by = NULL WHERE executed_by = ANY($1)",
                 "UPDATE payouts SET recorded_by = NULL WHERE recorded_by = ANY($1)",
+                "UPDATE trip_proofs SET override_by = NULL WHERE override_by = ANY($1)",
+                "UPDATE trips SET fit_override_by = NULL WHERE fit_override_by = ANY($1)",
             ):
                 await auth.db.execute(sql, ids)
             await admin_cleanup(auth.db, admin.emails)
@@ -99,6 +101,13 @@ class Staff:
 
     async def post(self, path: str, body: object | None = None) -> httpx.Response:
         return await self.c.post(f"/v1/admin{path}", json=body, headers=self.h)
+
+    async def post_i(
+        self, path: str, body: object | None = None, key: str | None = None
+    ) -> httpx.Response:
+        """POST with an Idempotency-Key (a new one unless given)."""
+        headers = self.h | {"Idempotency-Key": key or str(uuid.uuid4())}
+        return await self.c.post(f"/v1/admin{path}", json=body, headers=headers)
 
 
 async def _staff(env: Env, c: httpx.AsyncClient, role: str, city: uuid.UUID | None = None) -> Staff:

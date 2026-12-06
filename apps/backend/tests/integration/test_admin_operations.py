@@ -95,14 +95,14 @@ async def test_trip_desk_and_admin_cancellation_with_fee(
             "note": "Customer called support to cancel",
             "fee": {"amount": ceiling + 1},
         }
-        r = await dispatcher.post(f"/trips/{trip_id}/cancel", body)
+        r = await dispatcher.post_i(f"/trips/{trip_id}/cancel", body)
         assert r.status_code == 422
         assert r.json()["max_fee"]["amount"] == ceiling
-        r = await dispatcher.post(f"/trips/{trip_id}/cancel", body | {"note": "x"})
+        r = await dispatcher.post_i(f"/trips/{trip_id}/cancel", body | {"note": "x"})
         assert r.status_code == 422  # a reason note is required
 
         fee = ceiling // 2
-        r = await dispatcher.post(f"/trips/{trip_id}/cancel", body | {"fee": {"amount": fee}})
+        r = await dispatcher.post_i(f"/trips/{trip_id}/cancel", body | {"fee": {"amount": fee}})
         assert r.status_code == 200, r.text
         out = r.json()
         assert out["trip"]["status"] == "CANCELLED"
@@ -112,7 +112,7 @@ async def test_trip_desk_and_admin_cancellation_with_fee(
         assert sum(line["amount"] for line in posting["lines"]) == 0
         assert max(line["amount"] for line in posting["lines"]) == fee
         assert out["timeline"][-1]["actor_type"] == "ADMIN"
-        assert (await dispatcher.post(f"/trips/{trip_id}/cancel", body)).status_code == 409
+        assert (await dispatcher.post_i(f"/trips/{trip_id}/cancel", body)).status_code == 409
 
     assert (
         await env.auth.db.fetchval(
@@ -144,8 +144,8 @@ async def test_free_admin_cancellation_while_searching(env: Env) -> None:
             "note": "Booked twice by mistake",
             "fee": {"amount": 1},
         }
-        assert (await manager.post(f"/trips/{trip_id}/cancel", body)).status_code == 422
-        r = await manager.post(f"/trips/{trip_id}/cancel", body | {"fee": {"amount": 0}})
+        assert (await manager.post_i(f"/trips/{trip_id}/cancel", body)).status_code == 422
+        r = await manager.post_i(f"/trips/{trip_id}/cancel", body | {"fee": {"amount": 0}})
         assert r.status_code == 200, r.text
         assert r.json()["postings"] == []
 

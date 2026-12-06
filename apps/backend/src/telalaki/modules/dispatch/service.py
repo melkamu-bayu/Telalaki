@@ -284,10 +284,14 @@ async def trip_event(
 
 
 async def end_assignment(
-    session: AsyncSession, trip_id: uuid.UUID, driver_id: uuid.UUID, now: dt.datetime
+    session: AsyncSession,
+    trip_id: uuid.UUID,
+    driver_id: uuid.UUID,
+    now: dt.datetime,
+    reason: str = "TRIP_CANCELLED",
 ) -> None:
-    """The trip was cancelled with a driver on it: end the assignment and free the driver
-    for new offers (the caller commits)."""
+    """End the driver's assignment (by default because the trip was cancelled) and free the
+    driver for new offers (the caller commits)."""
     await session.execute(
         update(DriverAssignment)
         .where(

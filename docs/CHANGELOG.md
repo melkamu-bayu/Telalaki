@@ -1,5 +1,15 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.30 — 2026-12-06 — Milestone 6.10 records (manual assignment, POD override)
+- **Manual assignment and reassignment (API-253, FR-ADM-TRP-02, FR-SYS-16):**
+  - Assign a searching trip, or reassign one before loading starts (driver assigned or at pickup). A reason is required.
+  - The new driver must be able to take trips (active, valid documents and vehicle, wallet not blocked) and must not be on another trip. Being online is not required: the dispatcher has usually phoned them. 422 `DRIVER_NOT_ELIGIBLE` lists why; 409 `DRIVER_BUSY`.
+  - The driver's vehicle must be of the booked category (422 `VEHICLE_CATEGORY_MISMATCH`), and the goods are checked against that vehicle. **F1 (goods the category may not carry) can never be overridden** (422 `GOODS_NOT_ALLOWED`). F2–F7 only when the admin names each failing rule in `override_fit` (422 `FIT_OVERRIDE_REQUIRED` returns the failing rules). The override is recorded on the trip (`fit_override_by`, `fit_override_reason`) and in the audit log.
+  - Everything happens in one transaction under the trip lock, so the matching engine never offers the trip in between. The previous assignment ends as `REASSIGNED`. The previous driver is told (`trip.reassigned_by_admin`); the customer gets the usual "driver assigned" message, and the receiver a new tracking link.
+- **Proof-of-delivery override (API-255, FR-ADM-TRP-04):** at the drop-off (or after a failed delivery), when the receiver has no code and support has verified the delivery. Needs the receiver's name and how it was verified (≥ 20 characters). Recorded as an `ADMIN_OVERRIDE` delivery proof with the admin and the reason; the trip becomes DELIVERED and payment follows as usual; the driver is freed. Audited.
+- **Idempotency:** API-253, API-254 and API-255 now require an `Idempotency-Key`, as the inventory marks them (I). A retry returns the first answer; the same key with another body is 409 `IDEMPOTENCY_KEY_REUSED`. **Admin cancel (API-254) did not require it before: callers must now send one.**
+- **Migrations:** 0023 (`trip.reassigned_by_admin` texts; **Amharic to be reviewed**).
+
 ## 1.2.29 — 2026-12-06 — Milestone 6.9 records (profile, saved places, phone change)
 - **Saved places (API-033…036, FR-CUS-02):** label, type (home, work, shop, warehouse, other), location, address, landmark note (≤ 200), contact name and phone. At most 20 per customer (409 `SAVED_PLACES_LIMIT`); oldest first. Only the owner sees or changes them. Table `saved_places` as in the reference schema, plus `updated_at`.
 - **Edit profile (API-006, FR-CUS-01):** `PATCH /v1/me` changes name, email, language and profile photo (the user's own clean `PROFILE_PHOTO` upload; the replaced photo is released for the stale-upload purge). Email clashes are 409 `EMAIL_IN_USE`.

@@ -146,6 +146,10 @@ async def _trip_messages(
         return [to_customer(TRIP_STATUS_EVENTS[kind], **extra)]
     if kind == "trip.searching" and payload.get("event") == "DRIVER_CANCEL":
         return [to_customer("trip.cancelled_by_driver")]
+    if kind == "trip.searching" and payload.get("event") == "ADMIN_REASSIGN":
+        driver = payload.get("driver_id")
+        if driver:
+            return [Message(uuid.UUID(driver), "DRIVER", "trip.reassigned_by_admin", base, data)]
     if kind == "trip.completed" and trip.final_total_santim:
         return [to_customer("payment.succeeded", amount=birr(trip.final_total_santim))]
     if kind == "trip.cancelled" and payload.get("event") == "CUSTOMER_NO_SHOW":

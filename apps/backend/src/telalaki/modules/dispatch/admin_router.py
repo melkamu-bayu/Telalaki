@@ -6,11 +6,14 @@ the driver's assignment; payments and tickets come from their own modules.
 
 import datetime as dt
 import uuid
-from typing import Annotated, Literal
+from collections.abc import Awaitable, Callable
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from telalaki.core import idempotency
 from telalaki.core.deps import DbSession, client_ip
 from telalaki.core.errors import AppError
 from telalaki.modules.admin.api import AdminPrincipal, require
@@ -24,10 +27,12 @@ from telalaki.modules.bookings.api import (
     TripSecretsDep,
     admin_cancel,
     admin_cancel_options,
+    admin_pod_override,
     admin_trip,
     trip_page,
 )
 from telalaki.modules.dispatch import service
+from telalaki.modules.dispatch.manual import manual_assign
 from telalaki.modules.dispatch.ops import OfferRow, drivers_with_offer, trip_offers
 from telalaki.modules.drivers.api import online_drivers
 from telalaki.modules.fleet.api import vehicle_card
@@ -40,6 +45,12 @@ from telalaki.modules.tracking.api import last_fixes
 router = APIRouter(prefix="/v1/admin", tags=["admin-trips"])
 View = Annotated[AdminPrincipal, Depends(require("trips.view"))]
 Cancel = Annotated[AdminPrincipal, Depends(require("trips.cancel"))]
+Dispatch = Annotated[AdminPrincipal, Depends(require("trips.dispatch"))]
+PodOverride = Annotated[AdminPrincipal, Depends(require("trips.pod_override"))]
+FitOverride = Literal[
+    "WEIGHT_EXCEEDED", "ITEM_TOO_HEAVY", "ITEM_TOO_LARGE", "VOLUME_EXCEEDED", "TOO_MANY_PIECES",
+    "HANDLING_NOT_SUPPORTED",
+]  # fmt: skip
 Monitor = Annotated[AdminPrincipal, Depends(require("trips.monitor"))]
 NO_STORE = {"Cache-Control": "no-store"}
 TripStatus = Literal[
@@ -194,7 +205,56 @@ async def cancellation_options(
     )
 
 
-@router.post("/trips/{trip_id}/cancel")
+IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]
+Work = Callable[[], Awaitable[None]]
+
+
+async def _idempotent(
+    session: DbSession,
+    secrets: TripSecretsDep,
+    static: MediaStaticDep,
+    principal: AdminPrincipal,
+    trip_id: uuid.UUID,
+    endpoint: str,
+    key_header: str | None,
+    body: BaseModel,
+    work: Work,
+) -> JSONResponse:
+    """(I) endpoints: a retried request with the same key returns the first answer and changes
+    nothing; the same key with another body is refused (DOC-10 §5)."""
+    key = idempotency.parse_key(key_header)
+    endpoint = endpoint.replace("{id}", str(trip_id))
+    replay = await idempotency.claim(
+        session, user_id=principal.admin_id, endpoint=endpoint, key=key,
+        body_hash=idempotency.request_hash(body.model_dump(mode="json")),
+    )  # fmt: skip
+    if replay is not None:
+        await session.rollback()
+        return JSONResponse(replay.body, status_code=replay.status, headers=NO_STORE)
+    await work()
+    out = (await _detail(session, secrets, static, trip_id, principal)).model_dump(mode="json")
+    await idempotency.store(
+        session, user_id=principal.admin_id, endpoint=endpoint, key=key, status=200, body=out
+    )
+    await session.commit()
+    return JSONResponse(out, headers=NO_STORE)
+
+
+def _audit(
+    principal: AdminPrincipal,
+    action: str,
+    trip_id: uuid.UUID,
+    request: Request,
+    after: dict[str, Any],
+    reason: str,
+) -> AuditEntry:
+    return AuditEntry(
+        actor_type="ADMIN", actor_id=principal.admin_id, action=action, entity_type="trip",
+        entity_id=str(trip_id), after_state=after, reason=reason, ip_address=client_ip(request),
+    )  # fmt: skip
+
+
+@router.post("/trips/{trip_id}/cancel", response_model=AdminTripDetailOut)
 async def cancel_trip(
     trip_id: uuid.UUID,
     body: AdminCancelIn,
@@ -203,40 +263,122 @@ async def cancel_trip(
     secrets: TripSecretsDep,
     static: MediaStaticDep,
     request: Request,
-) -> AdminTripDetailOut:
+    idempotency_key: IdempotencyKey = None,
+) -> JSONResponse:
     """API-254 (FR-ADM-TRP-03): cancel on behalf of a party, until pickup. The customer and
-    the driver are notified; the change is audited."""
-    now = dt.datetime.now(dt.UTC)
-    trip, driver_id, fee = await admin_cancel(
-        session,
-        admin_id=principal.admin_id,
-        trip_id=trip_id,
-        cities=_cities(principal, "trips.cancel"),
-        body=AdminCancel(body.on_behalf_of, body.reason_code, body.note, body.fee.amount),
-        release_driver=service.end_assignment,
-        now=now,
-    )
-    await record(
-        session,
-        AuditEntry(
-            actor_type="ADMIN",
-            actor_id=principal.admin_id,
-            action="trip.cancel",
-            entity_type="trip",
-            entity_id=str(trip.id),
-            after_state={
-                "status": "CANCELLED",
-                "on_behalf_of": body.on_behalf_of,
-                "reason_code": body.reason_code,
-                "fee_santim": fee.amount,
-                "driver_id": str(driver_id) if driver_id else None,
-            },
-            reason=body.note,
-            ip_address=client_ip(request),
-        ),
-    )
-    await session.commit()
-    return await _detail(session, secrets, static, trip_id, principal)
+    the driver are notified; the change is audited. Needs an Idempotency-Key."""
+
+    async def work() -> None:
+        trip, driver_id, fee = await admin_cancel(
+            session,
+            admin_id=principal.admin_id,
+            trip_id=trip_id,
+            cities=_cities(principal, "trips.cancel"),
+            body=AdminCancel(body.on_behalf_of, body.reason_code, body.note, body.fee.amount),
+            release_driver=service.end_assignment,
+            now=dt.datetime.now(dt.UTC),
+        )
+        after = {
+            "status": "CANCELLED", "on_behalf_of": body.on_behalf_of,
+            "reason_code": body.reason_code, "fee_santim": fee.amount,
+            "driver_id": str(driver_id) if driver_id else None,
+        }  # fmt: skip
+        await record(session, _audit(principal, "trip.cancel", trip.id, request, after, body.note))
+
+    return await _idempotent(
+        session, secrets, static, principal, trip_id, "POST /v1/admin/trips/{id}/cancel",
+        idempotency_key, body, work,
+    )  # fmt: skip
+
+
+class AssignIn(BaseModel):
+    """FR-ADM-TRP-02: the driver, why, and any fit rules F2-F7 knowingly overridden."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    driver_id: uuid.UUID
+    reason: str = Field(min_length=10, max_length=500)
+    override_fit: list[FitOverride] = Field(default_factory=list, max_length=6)
+
+
+class PodOverrideIn(BaseModel):
+    """FR-ADM-TRP-04: who received the goods and how support verified it."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    receiver_name: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=20, max_length=1000)
+
+
+@router.post("/trips/{trip_id}/assign", response_model=AdminTripDetailOut)
+async def assign_trip(
+    trip_id: uuid.UUID,
+    body: AssignIn,
+    principal: Dispatch,
+    session: DbSession,
+    secrets: TripSecretsDep,
+    static: MediaStaticDep,
+    request: Request,
+    idempotency_key: IdempotencyKey = None,
+) -> JSONResponse:
+    """API-253: assign a searching trip, or reassign one before loading. The new driver must
+    drive the booked category; the goods are checked against their vehicle (F1 never
+    overridable; F2-F7 only if named in ``override_fit``). The previous driver and the
+    customer are notified; audited. Needs an Idempotency-Key."""
+
+    async def work() -> None:
+        result = await manual_assign(
+            session, secrets, admin_id=principal.admin_id, trip_id=trip_id,
+            cities=_cities(principal, "trips.dispatch"), driver_id=body.driver_id,
+            overrides=frozenset(body.override_fit), note=body.reason,
+            now=dt.datetime.now(dt.UTC),
+        )  # fmt: skip
+        after = {
+            "driver_id": str(body.driver_id), "vehicle_id": str(result.vehicle_id),
+            "previous_driver_id": str(result.previous_driver_id)
+            if result.previous_driver_id else None,
+            "fit_overridden": list(result.overridden),
+        }  # fmt: skip
+        action = "trip.reassign" if result.previous_driver_id else "trip.assign"
+        await record(session, _audit(principal, action, trip_id, request, after, body.reason))
+
+    return await _idempotent(
+        session, secrets, static, principal, trip_id, "POST /v1/admin/trips/{id}/assign",
+        idempotency_key, body, work,
+    )  # fmt: skip
+
+
+@router.post("/trips/{trip_id}/pod-override", response_model=AdminTripDetailOut)
+async def pod_override(
+    trip_id: uuid.UUID,
+    body: PodOverrideIn,
+    principal: PodOverride,
+    session: DbSession,
+    secrets: TripSecretsDep,
+    static: MediaStaticDep,
+    request: Request,
+    idempotency_key: IdempotencyKey = None,
+) -> JSONResponse:
+    """API-255: mark a trip at the drop-off (or with a failed delivery) as delivered when the
+    receiver has no code and support has verified the delivery. Recorded as an
+    ``ADMIN_OVERRIDE`` proof; payment follows as usual. Audited; needs an Idempotency-Key."""
+
+    async def work() -> None:
+        now = dt.datetime.now(dt.UTC)
+        trip, driver_id = await admin_pod_override(
+            session, admin_id=principal.admin_id, trip_id=trip_id,
+            cities=_cities(principal, "trips.pod_override"), receiver_name=body.receiver_name,
+            reason=body.reason, now=now,
+        )  # fmt: skip
+        if driver_id is not None:
+            await service.end_assignment(session, trip.id, driver_id, now, reason="COMPLETED")
+        after = {"status": "DELIVERED", "receiver_name": body.receiver_name}
+        await record(
+            session, _audit(principal, "trip.pod_override", trip.id, request, after, body.reason)
+        )
+
+    return await _idempotent(
+        session, secrets, static, principal, trip_id, "POST /v1/admin/trips/{id}/pod-override",
+        idempotency_key, body, work,
+    )  # fmt: skip
 
 
 @router.get("/live/drivers")
