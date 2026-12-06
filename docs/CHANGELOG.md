@@ -1,5 +1,13 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.35 — 2026-12-06 — Milestone 8.3 records (public web: receiver tracking page)
+- **`/t/{token}` (API-055, FR-CUS-29/30):** the link the receiver gets by SMS opens a page with the trip reference, the status in English and Amharic, the vehicle category and plate once a driver is assigned, an ETA, and when the driver's position was last updated. The page also reminds the receiver to give the delivery code only on receipt.
+  - Unknown, malformed and expired links look the same. Rate limiting and an unreachable backend each show a message.
+  - The page refreshes every 15 s until the delivery ends. There is no map yet (no Google Maps key).
+- **Privacy and security:** the page is rendered on the server, so the token is not sent to any third party. Pages are `no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`. Every page now gets a per-request nonce Content-Security-Policy (`src/proxy.ts`), like the admin portal.
+- **Deployment requirement:** `PUBLIC_API_URL` is required in production. The backend rate-limits tracking per client IP and the page forwards `X-Forwarded-For`. The public web server must therefore be among the backend's trusted forwarders; otherwise all receivers share one limit.
+- **Verified:** 5 unit tests (vitest, newly added to public_web), lint, typecheck and a production build. A live check against the local stack used a real booking with a known token: the page and headers are correct, invalid and malformed links show the expired message, and all scripts carry the nonce. The test booking was removed afterwards.
+
 ## 1.2.34 — 2026-12-06 — Milestone 8.2 records (driver app: going online and doing jobs)
 - **Going online (DS-13/14, API-072/073):** an approved driver opens Work from the welcome screen. Going online asks for location permission first, and the backend's eligibility reasons are shown (inactive account, vehicle, expired documents, blocked wallet). While online, the app uploads its position every 10 s; this is also the heartbeat. Leaving the screen goes offline.
 - **Offers (DS-15, API-074…076):** the offer card shows the countdown, the driver's earning and the fare, pickup and drop-off areas with distances, goods size, weight and handling, helpers and payment method. There is no address or contact before accepting (FR-DRV-07). Accepting sends an `Idempotency-Key`; declining asks for a reason.

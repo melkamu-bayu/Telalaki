@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Security headers (DOC-18 §5). A full Content-Security-Policy is added with the first real pages.
+// Security headers (DOC-18 §5). The Content-Security-Policy is set per request in src/proxy.ts.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
