@@ -1,0 +1,363 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:telalaki_auth/testing.dart';
+import 'package:telalaki_core/telalaki_core.dart';
+import 'package:telalaki_driver/main.dart';
+import 'package:telalaki_driver/onboarding/capture.dart';
+import 'package:telalaki_driver/onboarding/onboarding_api.dart';
+import 'package:telalaki_driver/work/work_api.dart';
+import 'package:telalaki_driver/work/work_screen.dart';
+
+import 'onboarding_fake.dart';
+import 'work_fake.dart';
+
+final _config = AppConfig.parse(flavor: 'dev');
+
+class _Env {
+  _Env(this.onboarding, this.work, this.gps, this.dialer, this.camera);
+  final OnboardingFake onboarding;
+  final WorkFake work;
+  final FakeGps gps;
+  final FakeDialer dialer;
+  final FakeCamera camera;
+}
+
+/// An approved driver on the work screen.
+Future<_Env> _launch(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1080, 2400);
+  addTearDown(tester.view.resetPhysicalSize);
+  final backend = FakeBackend(profileStatus: 'DRIVER_REGISTERED');
+  final onboarding = OnboardingFake(backend)..status = 'ACTIVE';
+  final env = _Env(
+    onboarding,
+    WorkFake(backend),
+    FakeGps(),
+    FakeDialer(),
+    FakeCamera(),
+  );
+  final store = TokenStore(backend.kv, TelalakiApp.driver);
+  await store.writeLanguage('en');
+  await store.writeTokens(
+    StoredTokens(
+      accessToken: 'access',
+      refreshToken: 'refresh-token-value-000000',
+      accessExpiresAt: DateTime.now().add(const Duration(minutes: 10)),
+    ),
+  );
+  final controller = backend.controller(TelalakiApp.driver);
+  await tester.pumpWidget(
+    DriverApp(
+      config: _config,
+      controller: controller,
+      overrides: [
+        photoSourceProvider.overrideWithValue(env.camera),
+        blurCheckProvider.overrideWithValue((_) async => false),
+        uploaderProvider.overrideWithValue(
+          (c) => FileUploader(
+            authorized: c.authorized,
+            storageClient: MockClient(onboarding.storage),
+          ),
+        ),
+        fixSourceProvider.overrideWithValue(env.gps),
+        dialerProvider.overrideWithValue(env.dialer),
+      ],
+    ),
+  );
+  await tester.runAsync(controller.start);
+  await _settle(tester);
+  await _tap(tester, find.byKey(const Key('go-to-work')));
+  expect(find.text('You are offline'), findsOneWidget);
+  return env;
+}
+
+/// Ends the test with the screens (and their timers) disposed.
+Future<void> _close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// One heartbeat: the 10 s timer fires and its calls complete.
+Future<void> _heartbeat(WidgetTester tester) async {
+  await tester.pump(workTick);
+  await _settle(tester);
+}
+
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isNotEmpty) return;
+  final list = find
+      .descendant(
+        of: find.byType(ListView).last,
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  for (final delta in [300.0, -300.0]) {
+    try {
+      await tester.scrollUntilVisible(finder, delta, scrollable: list);
+      return;
+    } on StateError {
+      continue;
+    }
+  }
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await _reveal(tester, finder);
+  final f = finder.last;
+  await tester.ensureVisible(f);
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.tap(f);
+  await _settle(tester);
+}
+
+Future<void> _enter(WidgetTester tester, Finder finder, String text) async {
+  await _reveal(tester, finder);
+  final f = finder.last;
+  await tester.ensureVisible(f);
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.enterText(f, text);
+  await _settle(tester);
+}
+
+bool _enabled(WidgetTester tester, Key key) =>
+    tester
+        .widget<FilledButton>(
+          find.descendant(
+            of: find.byKey(key).last,
+            matching: find.byType(FilledButton),
+          ),
+        )
+        .onPressed !=
+    null;
+
+Future<String?> _status(WidgetTester tester) async {
+  await _reveal(tester, find.byKey(const Key('job-status')));
+  return tester.widget<Text>(find.byKey(const Key('job-status'))).data;
+}
+
+Future<void> _online(WidgetTester tester, _Env env) async {
+  await _tap(tester, find.byKey(const Key('online')));
+  expect(env.work.online, isTrue);
+  expect(find.text('You are online'), findsOneWidget);
+}
+
+Future<void> _acceptOffer(WidgetTester tester, _Env env) async {
+  env.work.offered = true;
+  await _heartbeat(tester);
+  expect(find.byKey(const Key('offer')), findsOneWidget);
+  await _tap(tester, find.byKey(const Key('accept')));
+  expect(await _status(tester), 'Go to pickup');
+}
+
+void main() {
+  testWidgets(
+    'cash job: online, offer, geofence, pickup photos, code, cash, rating',
+    (tester) async {
+      final env = await _launch(tester);
+
+      // Not eligible: the reasons are shown and the driver stays offline.
+      env.work.ineligible = ['WALLET_BLOCKED'];
+      await _tap(tester, find.byKey(const Key('online')));
+      expect(env.work.online, isFalse);
+      expect(
+        find.text('Your wallet balance is blocked. Settle it with Telalaki.'),
+        findsOneWidget,
+      );
+      env.work.ineligible = const [];
+
+      // Online: the position is reported at once and on every heartbeat.
+      await _online(tester, env);
+      expect(env.work.pings, hasLength(1));
+      expect(env.work.pings.single['heading_deg'], 90);
+      expect(find.byKey(const Key('waiting')), findsOneWidget);
+      await _heartbeat(tester);
+      expect(env.work.pings, hasLength(2));
+
+      // An offer: areas, earnings and goods, no address yet.
+      env.work.offered = true;
+      await _heartbeat(tester);
+      expect(find.text('807.50 ETB'), findsOneWidget);
+      expect(find.text('Pickup: Merkato (1.8 km away)'), findsOneWidget);
+      expect(find.textContaining('180 × 85 × 80 cm'), findsOneWidget);
+      expect(find.textContaining('Merkato, Anwar mosque'), findsNothing);
+      await _tap(tester, find.byKey(const Key('accept')));
+      expect(env.work.acceptKeys.single, matches(RegExp(r'^[0-9a-f-]{36}$')));
+      expect(await _status(tester), 'Go to pickup');
+      expect(find.text('Merkato, Anwar mosque'), findsOneWidget);
+
+      // Calling the customer opens the dialler.
+      await _tap(tester, find.byKey(const Key('call')));
+      expect(env.dialer.called.single, '+251911234567');
+
+      // Too far with a good fix: refused, no way around it.
+      await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+      expect(find.textContaining('Arrive within 300 m.'), findsOneWidget);
+      expect(find.byKey(const Key('override-reason')), findsNothing);
+      // Poor fix: the driver may arrive by saying where they are.
+      env.gps.accuracy = 250;
+      await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+      await _enter(
+        tester,
+        find.byKey(const Key('override-reason')),
+        'At the blue gate behind the mosque',
+      );
+      await _tap(tester, find.byKey(const Key('arrive-anyway')));
+      expect(await _status(tester), 'At pickup');
+      final arrival = env.work.events.single;
+      expect(
+        (arrival['payload']! as Map)['geofence_override_reason'],
+        'At the blue gate behind the mosque',
+      );
+
+      await _tap(tester, find.byKey(const Key('event-START_LOADING')));
+      expect(await _status(tester), 'Loading');
+
+      // Pickup needs photos.
+      env.gps
+        ..at = pickupAt
+        ..accuracy = 8;
+      await _tap(tester, find.byKey(const Key('event-PICKED_UP')));
+      expect(_enabled(tester, const Key('submit-proof')), isFalse);
+      await _tap(tester, find.byKey(const Key('take-photo')));
+      expect(find.text('1 photo'), findsOneWidget);
+      await _tap(tester, find.byKey(const Key('submit-proof')));
+      expect(await _status(tester), 'Delivering');
+      final picked = env.work.events.last;
+      expect((picked['payload']! as Map)['photo_file_ids'], hasLength(1));
+      expect(env.onboarding.uploads.values, contains('PICKUP_PHOTO'));
+
+      // Drop-off: now the receiver is the contact.
+      env.gps.at = dropoffAt;
+      expect(find.text('Mulu Alemu'), findsOneWidget);
+      await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_DROPOFF')));
+      expect(await _status(tester), 'At drop-off');
+
+      // Delivery: a wrong code keeps the sheet open with the attempts left.
+      await _tap(tester, find.byKey(const Key('event-DELIVERED')));
+      await _tap(tester, find.byKey(const Key('take-photo')));
+      await _enter(tester, find.byKey(const Key('delivery-code')), '1111');
+      await _tap(tester, find.byKey(const Key('submit-proof')));
+      expect(find.text('Wrong code. 4 attempts left.'), findsOneWidget);
+      await _enter(tester, find.byKey(const Key('delivery-code')), '4821');
+      await _tap(tester, find.byKey(const Key('submit-proof')));
+      expect(await _status(tester), 'Delivered');
+      final delivered = env.work.events.last['payload']! as Map;
+      expect(delivered['receiver_name'], 'Mulu Alemu');
+      expect(delivered['delivery_code'], '4821');
+
+      // Cash: the full amount completes the trip.
+      await _tap(tester, find.byKey(const Key('confirm-cash')));
+      expect(env.work.cashReports.single['amount'], {
+        'amount': 95000,
+        'currency': 'ETB',
+      });
+      expect(env.work.cashReports.single['key'], isNotNull);
+      expect(await _status(tester), 'Completed');
+
+      // Rating the customer, then back to work.
+      await _tap(tester, find.byKey(const Key('star-5')));
+      await _tap(tester, find.text('Ready on time'));
+      await _tap(tester, find.byKey(const Key('send-rating')));
+      expect(env.work.rating!['stars'], 5);
+      expect(env.work.rating!['tags'], ['READY_ON_TIME']);
+      await _tap(tester, find.byKey(const Key('back-to-work')));
+      expect(find.text('You are online'), findsOneWidget);
+
+      // Leaving the work screen goes offline.
+      await tester.pageBack();
+      await _settle(tester);
+      expect(env.work.online, isFalse);
+      await _close(tester);
+    },
+  );
+
+  testWidgets('decline with a reason; no-show needs two logged calls', (
+    tester,
+  ) async {
+    final env = await _launch(tester);
+    await _online(tester, env);
+
+    env.work.offered = true;
+    await _heartbeat(tester);
+    await _tap(tester, find.byKey(const Key('decline')));
+    await _tap(tester, find.byKey(const Key('decline-TOO_FAR')));
+    expect(env.work.declines.single, 'TOO_FAR');
+    expect(find.byKey(const Key('offer')), findsNothing);
+
+    await _acceptOffer(tester, env);
+    env.gps.at = pickupAt;
+    await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+    expect(await _status(tester), 'At pickup');
+
+    // One call is not enough.
+    await _tap(tester, find.byKey(const Key('call')));
+    await _tap(tester, find.byKey(const Key('event-CUSTOMER_NO_SHOW')));
+    expect(find.textContaining('called the customer 1 times'), findsOneWidget);
+    await _tap(tester, find.byKey(const Key('confirm-no-show')));
+    expect(
+      find.text('Call the customer at least twice from the app first.'),
+      findsOneWidget,
+    );
+    await _tap(tester, find.byKey(const Key('call')));
+    await _tap(tester, find.byKey(const Key('event-CUSTOMER_NO_SHOW')));
+    await _tap(tester, find.byKey(const Key('confirm-no-show')));
+    expect(await _status(tester), 'Cancelled');
+    final calls = (env.work.events.last['payload']! as Map)['call_attempts'];
+    expect(calls, hasLength(2));
+    expect(find.byKey(const Key('back-to-work')), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('a different cash amount needs a note and goes to support', (
+    tester,
+  ) async {
+    final env = await _launch(tester);
+    await _online(tester, env);
+    await _acceptOffer(tester, env);
+    // Jump to an open cash confirmation.
+    env.work
+      ..status = 'DELIVERED'
+      ..cashOpen = true
+      ..canRate = true;
+    await tester.drag(find.byType(ListView).last, const Offset(0, 400));
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(find.text('Collect 950.00 ETB'), findsOneWidget);
+    await _enter(tester, find.byKey(const Key('cash-amount')), '900');
+    expect(_enabled(tester, const Key('confirm-cash')), isFalse);
+    await _enter(
+      tester,
+      find.byKey(const Key('cash-note')),
+      'Customer paid 900 only',
+    );
+    await _tap(tester, find.byKey(const Key('confirm-cash')));
+    expect(env.work.cashReports.single['note'], 'Customer paid 900 only');
+    await _reveal(
+      tester,
+      find.text('The different amount was sent to support for review.'),
+    );
+    expect(
+      find.text('The different amount was sent to support for review.'),
+      findsOneWidget,
+    );
+    await _close(tester);
+  });
+
+  testWidgets('location permission off: cannot go online', (tester) async {
+    final env = await _launch(tester);
+    env.gps.failure = FixFailure.denied;
+    await _tap(tester, find.byKey(const Key('online')));
+    expect(env.work.online, isFalse);
+    expect(find.textContaining('Location permission is off'), findsOneWidget);
+    await _close(tester);
+  });
+}

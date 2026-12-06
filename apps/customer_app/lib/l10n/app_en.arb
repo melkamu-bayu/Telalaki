@@ -1,0 +1,286 @@
+{
+  "@@locale": "en",
+  "appTitle": "Telalaki",
+  "@appTitle": {
+    "description": "Application name shown in the app bar and task switcher."
+  },
+  "homeGreeting": "Hello, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTitle": "Your details",
+  "fullNameLabel": "Full name",
+  "fullNameInvalid": "Enter 2–100 letters in Amharic or English.",
+  "emailLabel": "Email (optional)",
+  "emailInvalid": "Enter a valid email address.",
+  "emailInUse": "This email is already used by another account.",
+  "termsAgree": "I agree to the Terms of Service and Privacy Notice.",
+  "legalNotPublished": "Registration opens once the Terms of Service and Privacy Notice are published.",
+  "legalUpdated": "The Terms of Service or Privacy Notice changed. Please accept the current version.",
+  "startButton": "Start",
+  "tabHome": "Home",
+  "tabTrips": "Trips",
+  "whatSending": "What are you sending?",
+  "pickupTitle": "Where should we pick up?",
+  "dropoffTitle": "Where should we deliver?",
+  "placeNoMap": "Map and address search are not available yet. Use your current location or a saved place, then describe the address.",
+  "useMyLocation": "Use my current location",
+  "placeFromLocation": "Your current location",
+  "locationOff": "Turn on location services and try again.",
+  "locationDenied": "Location permission is off. Allow it in settings, or use a saved place.",
+  "locationUnavailable": "Your location could not be found. Try again outdoors.",
+  "placeOutside": "Telalaki is not yet available here.",
+  "addressLabel": "Address",
+  "addressHelp": "Area, street or building, as a driver would ask for it",
+  "landmarkLabel": "Landmark (optional)",
+  "landmarkHint": "e.g. blue gate behind the church",
+  "continueButton": "Continue",
+  "goodsTitle": "Your goods",
+  "goodsHelp": "Sizes and weights decide which vehicles can carry your goods. Photos help drivers.",
+  "addItem": "Add item",
+  "duplicate": "Duplicate",
+  "delete": "Delete",
+  "itemIncomplete": "incomplete",
+  "photosRequired": "Photos (at least one needed for these goods)",
+  "photosOptional": "Photos (optional)",
+  "takePhoto": "Take photo",
+  "choosePhoto": "Choose photo",
+  "photoFailed": "The photo could not be added.",
+  "goodsDescription": "Anything the driver should know (optional)",
+  "declaration": "My goods contain nothing prohibited.",
+  "seePrices": "See vehicles and prices",
+  "itemTitle": "Item",
+  "cargoCategory": "Type of goods",
+  "prohibited": "Not allowed",
+  "itemDescription": "What is it?",
+  "itemDescriptionHint": "e.g. 3-seat sofa",
+  "quantity": "How many",
+  "size": "Size of one piece",
+  "enterSize": "Enter size",
+  "presetEnvelope": "Envelope",
+  "presetSmall": "Small box",
+  "presetMedium": "Medium box",
+  "presetLarge": "Large box",
+  "lengthCm": "Length cm",
+  "widthCm": "Width cm",
+  "heightCm": "Height cm",
+  "sizeRequired": "Enter the size for this type of goods.",
+  "weightKg": "Weight of one piece (kg)",
+  "weightHelp": "An estimate is fine; round up.",
+  "fragile": "Fragile",
+  "keepUpright": "Keep upright",
+  "keepDry": "Keep dry",
+  "twoPerson": "Needs two people to lift",
+  "save": "Save",
+  "vehicleTitle": "Vehicle and price",
+  "placeholderPrices": "Test prices: final prices are not approved yet.",
+  "vehicleNoneSuitable": "No vehicle can carry these goods as entered. Edit the items or contact support.",
+  "recommended": "Best price",
+  "priceDetails": "Price details",
+  "helpers": "Helpers",
+  "floorsPickup": "Floors without lift at pickup",
+  "floorsDropoff": "Floors without lift at drop-off",
+  "reasonCategory": "Can't carry this type of goods",
+  "reasonWeight": "Too heavy in total",
+  "reasonItemHeavy": "An item is too heavy",
+  "reasonItemLarge": "An item is too large",
+  "reasonVolume": "Not enough space",
+  "reasonPieces": "Too many pieces",
+  "reasonHandling": "Needs a covered vehicle or more help",
+  "reasonHelpers": "Takes fewer helpers",
+  "reasonUnavailable": "Not available",
+  "reviewTitle": "Review and book",
+  "receiverTitle": "Who receives the goods?",
+  "receiverMe": "I will receive it",
+  "receiverName": "Receiver's name",
+  "receiverPhone": "Receiver's phone",
+  "receiverSms": "We send the receiver a tracking link by SMS.",
+  "phoneInvalid": "Enter an Ethiopian mobile number, e.g. 0911 234 567.",
+  "paymentTitle": "Payment",
+  "payCash": "Cash",
+  "payAfterDelivery": "You pay the driver after delivery.",
+  "payDigital": "telebirr, CBE Birr or card",
+  "payDigitalUnavailable": "Not available yet",
+  "orderReference": "Order reference (optional)",
+  "orderReferenceHelp": "e.g. your shop's order number; shown on the receipt",
+  "summaryTitle": "Summary",
+  "total": "Total",
+  "cancelPolicy": "Free to cancel until a driver accepts; a fee may apply after that.",
+  "bookNow": "Book now",
+  "tripTitle": "Trip",
+  "searchingBody": "Contacting nearby drivers…",
+  "noDriverBody": "No driver was found. Try again or choose another vehicle.",
+  "deliveryCode": "Delivery code",
+  "deliveryCodeNote": "Share this code only with the person receiving the goods.",
+  "copy": "Copy",
+  "estimatedTotal": "Estimated total",
+  "finalTotal": "Final total",
+  "cancelTrip": "Cancel booking",
+  "cancelTitle": "Cancel this booking?",
+  "cancelFree": "Cancelling now is free.",
+  "cancelConfirm": "Cancel booking",
+  "cancelNotAllowed": "This booking can no longer be cancelled. Contact support.",
+  "reasonChangedMind": "I changed my mind",
+  "reasonDriverFar": "The driver is too far",
+  "reasonFoundAnother": "I found another way",
+  "reasonWrongDetails": "I entered wrong details",
+  "reasonOther": "Other",
+  "rateTitle": "Rate your driver",
+  "tagOnTime": "On time",
+  "tagCareful": "Careful with goods",
+  "tagPolite": "Polite",
+  "tagLate": "Late",
+  "tagRude": "Rude",
+  "tagDamaged": "Damaged goods",
+  "tagOvercharged": "Overcharged",
+  "commentOptional": "Comment (optional)",
+  "sendRating": "Send rating",
+  "noTrips": "No trips yet.",
+  "retry": "Try again",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorOffline": "No internet connection.",
+  "errorActiveTrip": "You already have a booking in progress.",
+  "errorUnpaid": "Please pay your previous trip first.",
+  "errorQuoteExpired": "The price expired. Go back to see the current price.",
+  "errorSuspended": "Your account is suspended. Contact support.",
+  "statusSearching": "Finding a driver",
+  "statusAssigned": "Driver on the way",
+  "statusAtPickup": "Driver at pickup",
+  "statusLoading": "Loading",
+  "statusInTransit": "On the way",
+  "statusAtDropoff": "Driver at drop-off",
+  "statusDelivered": "Delivered",
+  "statusCompleted": "Completed",
+  "statusCancelled": "Cancelled",
+  "statusNoDriver": "No driver found",
+  "statusDeliveryFailed": "Delivery failed",
+  "statusReturning": "Returning the goods",
+  "statusReturned": "Goods returned",
+  "cancelFee": "Cancelling now costs {fee}.",
+  "@cancelFee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "distance": "Distance {km} km",
+  "@distance": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "distanceEstimated": "About {km} km (estimated)",
+  "@distanceEstimated": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "driverPhone": "Driver's phone: {phone}",
+  "@driverPhone": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "errorRateLimited": "Too many attempts. Try again in {time}.",
+  "@errorRateLimited": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "etaMinutes": "Driver about {minutes} min away",
+  "@etaMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "goodsTotals": "{pieces} pieces · about {kg} kg",
+  "@goodsTotals": {
+    "placeholders": {
+      "pieces": {
+        "type": "int"
+      },
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "helpersN": "{count} helpers",
+  "@helpersN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kgEach": "{kg} kg each",
+  "@kgEach": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "orderReferenceValue": "Order {reference}",
+  "@orderReferenceValue": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "photoN": "Photo {n}",
+  "@photoN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "prohibitedList": "Not allowed: {list}",
+  "@prohibitedList": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "stars": "{count} stars",
+  "@stars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "updatedAt": "Updated {time}",
+  "@updatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "youRated": "You rated this trip {stars} stars.",
+  "@youRated": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  }
+}

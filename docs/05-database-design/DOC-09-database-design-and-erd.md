@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-09 |
-| Version | 1.2.0 |
+| Version | 1.2.6 |
 | Date | 2026-12-05 |
 | Status | Approved — development baseline |
 | Owner | Database Architect |
@@ -44,6 +44,9 @@ See `../diagrams/database-erd.md` (4 domain views).
 | admin_users | admin | Staff accounts with Argon2id password and encrypted TOTP secret. |
 | admin_sessions | admin | Server-side admin sessions (BFF), idle/absolute timeouts. |
 | roles, permissions, role_permissions, admin_user_roles | admin | RBAC; role grants may be city-scoped. |
+| admin_auth_tokens | admin | Single-use admin invite and password-reset links (FR-AUTH-06/07); only the SHA-256 of the token is stored. Added in v1.2.3 (§10). |
+| admin_recovery_codes | admin | Hashed TOTP recovery codes, 10 per enrolment (DOC-18 §3). Added in v1.2.3 (§10). |
+| user_consents | identity | Accepted Terms of Service / Privacy Notice version per user and app (DOC-11 CS-05). Added in v1.2.4 (§10). |
 | customers | customers | Customer profile, status, aggregates. |
 | saved_places | customers | Customer saved locations with landmark notes. |
 | vehicle_categories | fleet | Bookable vehicle types with vehicle class, cargo-space type, capacity and dimension limits, piece and single-item limits, weather protection, max helpers, required documents and photos. |
@@ -144,6 +147,12 @@ Field-level rules are listed in DOC-05 §6 and enforced in three layers: (1) cli
 | `telalaki_backup` | Replication/backup |
 No human has standing write access to production; break-glass access via approved, time-boxed credentials (DOC-18 §12).
 
+Implementation rules (v1.2.2, verified by integration tests in `apps/backend/tests/integration/test_db_permissions.py`):
+- Roles are created once per environment by `infra/db/bootstrap-roles.sql` with `NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT`. `PUBLIC` has no rights on the database or the `public` schema; only `telalaki_migrator` may create objects. Extensions are created by the bootstrap (superuser), not by migrations.
+- Migrations refuse to run unless connected as `telalaki_migrator`, and never as a superuser.
+- `telalaki_app` gets `SELECT, INSERT, UPDATE, DELETE` on new tables by default, and never `TRUNCATE`, `REFERENCES` or `TRIGGER`. Exceptions are applied in the migration that creates the table, from the single policy in `telalaki.core.db_grants`: `audit_logs`, `ledger_entries`, `ledger_transactions` → `SELECT, INSERT`; `alembic_version` → `SELECT` only.
+- An integration test compares the app role's real privileges on every table with that policy, so a migration that forgets an exception fails CI.
+
 ## 10. Migration strategy
 1. Alembic, one linear history; migration files reviewed like code.
 2. **Expand → migrate → contract** for every breaking change (add nullable column → backfill in batches → switch code → enforce constraint → drop old in a later release).
@@ -151,6 +160,24 @@ No human has standing write access to production; break-glass access via approve
 4. Long operations: `CREATE INDEX CONCURRENTLY`; batched backfills (≤ 10k rows/tx) via worker tasks.
 5. Every migration has a tested downgrade or a documented forward-fix plan.
 6. CI runs `alembic upgrade head` on an empty DB and on a copy of the staging snapshot; schema drift check (`alembic check`).
+
+Implementation record (changes to the reference schema are listed here):
+- **Migration `0003` (Milestone 2.1)** creates the reference, identity, admin/RBAC, audit and outbox tables: `languages`, `countries`, `cities`, `files`, `users`, `otp_challenges`, `devices`, `sessions`, `customers`, `drivers`, `admin_users`, `admin_sessions`, `roles`, `permissions`, `role_permissions`, `admin_user_roles`, `audit_logs`, `outbox_events`, plus the two additions below. Columns, types, defaults, checks and indexes follow `schema.sql`; CHECK constraints are named `ck_<table>_<column>`. `drivers.active_vehicle_id` and `drivers.current_trip_id` get their foreign keys in the migrations that create `vehicles` and `trips`, as in `schema.sql`.
+- **Addition:** `admin_auth_tokens` (`id`, `admin_user_id` → admin_users, `purpose` INVITE/PASSWORD_RESET, `token_hash` unique, `expires_at` > `created_at`, `consumed_at`, `created_by` → admin_users, `created_at`; partial index on open tokens).
+- **Addition:** `admin_recovery_codes` (`id`, `admin_user_id` → admin_users, `code_hash`, `used_at`, `created_at`; unique (`admin_user_id`, `code_hash`)).
+- **Seed (§12) in `0003`:** languages en/am, country ET and the city Addis Ababa (fixed id `01a24767-e9ef-72dd-8284-95d23f8c37f2`, centre 9.0300 N, 38.7400 E, approximate). The remaining §12 seeds come with the catalog and pricing migrations.
+- **Migration `0004` (Milestone 2.2), addition:** `user_consents` (`id`, `user_id` → users, `app` CUSTOMER/DRIVER, `document` TERMS/PRIVACY, `version` 1–32 chars, `accepted_at`, `ip_address`; unique (`user_id`, `app`, `document`, `version`)). `otp_challenges.purpose` gains `ACCOUNT_DELETION`: deletion requests are confirmed with an SMS code (TC-CUS-041).
+- **Migration `0005` (Milestone 2.3), seed:** the seven system roles and 35 permissions of DOC-18 §4 with their grants (`roles.is_system`). The seed is a frozen copy in the migration; a test checks it equals the code catalogue.
+- **Migration `0006` (Milestone 2.4):** `system_settings` as in the reference schema, seeded only with the keys the public app configuration reads (API-014): `app.min_supported_version.customer/driver` (1.0.0), `support.phone` (empty until decided) and two new keys, `legal.terms_version` and `legal.privacy_version` (`draft-2026-12`). Profile creation accepts consent only to the current versions; versions starting with `draft` are refused in production, like placeholder prices (ADR-017).
+- **Migration `0007` (Milestone 3.1):** `service_areas`, `cargo_categories`, `service_types`, `city_service_types`, `vehicle_categories`, `city_vehicle_categories` and `vehicle_category_cargo_rules` as in the reference schema, seeded per §12 (all values **[PLACEHOLDER — NOT FOR PRODUCTION]**):
+  - vehicle categories with the documents and photos of DOC-15 §2; required licence classes stay empty until Q-02;
+  - the default fit matrix of DOC-15 §6.1, stored as one row per vehicle category × cargo category (prohibited categories never allowed);
+  - eight service types, all active in Addis Ababa, with default cargo categories and size presets (CR-001 §4 and §6). The preset dimensions live in the catalog code, not in a table;
+  - draft Amharic names for cargo categories and service types, written by the engineering team for translator review (ACT-04).
+  - **Environment-dependent seed:** MOTORCYCLE, SEDAN and SUV_WAGON are active in Addis Ababa only when the migration runs outside production (legal gates Q-17/Q-18). An approximate Addis Ababa service area is seeded only outside production; production gets its boundary from the admin portal (AS-18), so until then the service-area check answers "outside" everywhere.
+  - Not yet seeded: `fit.volume_fill_factor` and the free waiting minutes, which come with pricing (M4).
+- **Migration `0008` (Milestone 3.3):** `driver_documents`, `driver_status_history`, `vehicles`, `vehicle_documents` and `vehicle_photos` as in the reference schema, and the foreign key `drivers.active_vehicle_id` → `vehicles`. Additions: indexes `ix_vehicles_driver` and `ix_vehicle_documents_vehicle`. Usage rules: identity document numbers (national ID, passport) are not stored in `driver_documents.document_number`; the officer reads them from the images. A file is attached to one record only (`files.status = ATTACHED`); a replaced photo is detached and removed by the 24-hour purge.
+- **Audit hash chain:** `row_hash = SHA-256(prev_hash ‖ canonical JSON of the entry)`, with sorted keys and UTC timestamps with microseconds. Appends are serialized with a transaction-scoped advisory lock. `prev_hash` is NULL for the first entry.
 
 ## 11. Backup and recovery
 Summary (full plan DOC-26): pgBackRest full daily + continuous WAL archiving to secondary site; RPO ≤ 5 min; point-in-time recovery; monthly restore test; encrypted backups (AES-256) with keys separate from data.

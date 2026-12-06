@@ -1,0 +1,470 @@
+{
+  "@@locale": "en",
+  "appTitle": "Telalaki Driver",
+  "@appTitle": {
+    "description": "Application name shown in the app bar and task switcher."
+  },
+  "homeHeading": "Deliver goods and earn",
+  "@homeHeading": {
+    "description": "Main heading on the home screen."
+  },
+  "foundationNotice": "This is an early development build. Going online is not available yet.",
+  "@foundationNotice": {
+    "description": "Shown while the app is a development skeleton."
+  },
+  "homeGreeting": "Hello, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "registrationReceived": "Your personal details are saved. Uploading your selfie, documents and vehicle comes in the next app update.",
+  "profileTitle": "Personal details",
+  "fullNameLabel": "Full name (as on your ID)",
+  "fullNameInvalid": "Enter 2–100 letters in Amharic or English.",
+  "dateOfBirthLabel": "Date of birth",
+  "dateOfBirthMissing": "Choose your date of birth.",
+  "tooYoung": "Drivers must be at least {years} years old.",
+  "@tooYoung": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "genderLabel": "Gender (optional)",
+  "genderFemale": "Female",
+  "genderMale": "Male",
+  "genderUndisclosed": "Prefer not to say",
+  "cityLabel": "City",
+  "cityMissing": "Choose your city.",
+  "emergencyNameLabel": "Emergency contact name",
+  "emergencyPhoneLabel": "Emergency contact phone",
+  "emergencyPhoneInvalid": "Enter an Ethiopian mobile number.",
+  "termsAgree": "I agree to the Terms of Service and Privacy Notice.",
+  "legalNotPublished": "Registration opens once the Terms of Service and Privacy Notice are published.",
+  "legalUpdated": "The Terms of Service or Privacy Notice changed. Please accept the current version.",
+  "continueButton": "Continue",
+  "retry": "Try again",
+  "aboveMaximum": "Above the maximum for this vehicle type.",
+  "addVehicleFirst": "Add your vehicle first.",
+  "applicationIncomplete": "Some required items are still missing.",
+  "applicationLocked": "Your application is under review and cannot be changed now.",
+  "backSide": "Back side",
+  "blurryTitle": "Photo looks blurry",
+  "blurryBody": "The text may be hard to read. Hold the phone steady in good light and retake the photo.",
+  "capacityKg": "Load capacity",
+  "cargoSpace": "Measured cargo space",
+  "chooseCategory": "Choose your vehicle type",
+  "categoryUnavailable": "This vehicle type is not available in your city.",
+  "colour": "Colour",
+  "commissionTermsLater": "The commission and payment terms will be shown for your acceptance before your first job.",
+  "completeStepsFirst": "Complete every step to submit your application.",
+  "consentGoodsOnly": "I understand that Telalaki jobs are goods only — never passengers.",
+  "consentTruthful": "The information and documents I provided are true and belong to me.",
+  "docInspection": "Inspection certificate",
+  "docInsurance": "Insurance certificate",
+  "docLibre": "Libre (ownership booklet)",
+  "docNationalId": "National ID",
+  "docOwnerAuthorisation": "Owner authorisation letter",
+  "docPassport": "Passport",
+  "documentExpired": "This document has expired.",
+  "errorTryAgain": "Something went wrong. Please try again.",
+  "expiryDate": "Expiry date",
+  "fieldInvalid": "Check this value.",
+  "fieldRequired": "Required.",
+  "fileRejected": "This file could not be used. Take a new photo.",
+  "fileTooLarge": "The photo is too large. Take it again.",
+  "frontSide": "Front side",
+  "goodsOnlyNotice": "Telalaki jobs are goods only — never passengers.",
+  "heightCm": "Height",
+  "idNumberNotNeeded": "You do not need to type your ID number; our team reads it from the photo.",
+  "itemIdentity": "National ID or passport",
+  "itemLicence": "Driving licence",
+  "itemPolice": "Police clearance (optional)",
+  "itemSelfie": "Selfie",
+  "itemTin": "TIN certificate (optional)",
+  "itemVehicle": "Vehicle details",
+  "lengthCm": "Length",
+  "licenceClass": "Licence class",
+  "licenceNumber": "Licence number",
+  "make": "Make (e.g. Toyota)",
+  "measureBox": "Measure the inside of the cargo box: length, width and height.",
+  "measureCabin": "Measure the cargo cabin inside with the seats folded: length, width and height.",
+  "measureCarrierBox": "Measure the inside of the closed carrier box: length, width and height.",
+  "measureOpenBed": "Measure the bed length and width, and the safe load height from the bed floor.",
+  "measureTrunk": "Measure the trunk, with the rear seat as you use it for deliveries: length, width and height.",
+  "model": "Model",
+  "ownerAuthorisationNeeded": "You will need to upload the owner's authorisation letter.",
+  "ownerIsMe": "I am the owner of this vehicle",
+  "ownerName": "Owner's name (as on the libre)",
+  "photoBack": "Back (plate visible)",
+  "photoCargoArea": "Cargo area",
+  "photoCarrierBox": "Carrier box",
+  "photoFront": "Front (plate visible)",
+  "photoGuide": "Take each photo in daylight with the whole vehicle side in the frame.",
+  "photoLeft": "Left side",
+  "photoPage": "Photo page",
+  "photoRequired": "Take this photo.",
+  "photoRight": "Right side",
+  "photoSeatsFolded": "Interior with seats folded",
+  "photoTrunk": "Trunk",
+  "plate": "Plate",
+  "plateCode": "Code",
+  "plateInvalid": "Check the plate as written on the libre.",
+  "plateNumber": "Number",
+  "plateRegion": "Region",
+  "plateTaken": "This plate is already registered. Contact support if it is yours.",
+  "reasonBlurry": "The photo is blurry.",
+  "reasonExpired": "The document has expired.",
+  "reasonFraud": "The document could not be verified.",
+  "reasonInvalidCategory": "The vehicle does not match the chosen type.",
+  "reasonMismatch": "The details do not match.",
+  "reasonOther": "Needs a change.",
+  "retake": "Retake",
+  "reviewAndSubmit": "Review and submit",
+  "reviewTitle": "Review and submit",
+  "save": "Save",
+  "saved": "Saved",
+  "selfieGuide": "Take a live selfie: face the camera in good light, without sunglasses or a hat.",
+  "statusActiveTitle": "Welcome to Telalaki!",
+  "statusActiveBody": "Your application is approved.",
+  "statusApproved": "Approved",
+  "statusChangesTitle": "Changes needed",
+  "statusChangesBody": "Fix the items marked below and submit again.",
+  "statusDeactivatedTitle": "Account closed",
+  "statusDeactivatedBody": "Your driver account is no longer active.",
+  "statusExpired": "Expired",
+  "statusMissing": "Not added yet",
+  "statusPending": "Waiting for review",
+  "statusPendingTitle": "Application submitted",
+  "statusPendingBody": "We review applications within 48 hours. We will let you know the result.",
+  "statusProvided": "Added",
+  "statusRegisteredTitle": "Complete your application",
+  "statusRegisteredBody": "Add your selfie, documents and vehicle, then submit for review.",
+  "statusRejected": "Needs a change",
+  "statusRejectedTitle": "Application not approved",
+  "statusRejectedBody": "We could not approve your application.",
+  "statusSuspendedTitle": "Account suspended",
+  "statusSuspendedBody": "You cannot receive jobs for now.",
+  "stepIdentity": "Identity documents",
+  "stepSelfie": "Selfie",
+  "stepVehicle": "Vehicle details",
+  "stepVehicleFiles": "Vehicle documents and photos",
+  "submitApplication": "Submit application",
+  "takePhoto": "Take photo",
+  "takeSelfie": "Take selfie",
+  "tooManyUploads": "Too many uploads. Wait a while and try again.",
+  "trainingTitle": "Before your first job",
+  "trainingGoodsOnly": "Carry goods only — never passengers.",
+  "trainingSafety": "Load safely and never exceed your vehicle's capacity.",
+  "trainingDeliveryCode": "Hand over goods only after the receiver's delivery code is confirmed.",
+  "trainingCash": "Collect exactly the amount shown in the app for cash trips.",
+  "useAnyway": "Use anyway",
+  "vehicleAlreadyRegistered": "You already registered a vehicle.",
+  "vehicleDocuments": "Documents",
+  "vehicleLocked": "Your vehicle is approved. Contact support to change its details.",
+  "vehiclePhotos": "Photos",
+  "weatherCover": "Goods are protected from rain (closed box or cover)",
+  "widthCm": "Width",
+  "yearOptional": "Year (optional)",
+  "atMost": "At most {limit}.",
+  "@atMost": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "categoryLimits": "Up to {kg} kg · {length}×{width}×{height} cm",
+  "@categoryLimits": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      },
+      "length": {
+        "type": "int"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "expiresOn": "Expires {date}",
+  "@expiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "expiryOf": "Expiry date of the {document}",
+  "@expiryOf": {
+    "placeholders": {
+      "document": {
+        "type": "String"
+      }
+    }
+  },
+  "supportContact": "Support: {phone}",
+  "@supportContact": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "goToWork": "Go to work",
+  "workTitle": "Work",
+  "youAreOnline": "You are online",
+  "youAreOffline": "You are offline",
+  "onlineHelp": "Nearby jobs are offered to you.",
+  "offlineHelp": "Go online to receive jobs.",
+  "keepAppOpen": "Keep the app open while you are online: your location is shared only while it is open.",
+  "waitingForJobs": "Waiting for jobs…",
+  "cannotGoOnline": "You cannot go online yet:",
+  "notEligibleNotActive": "Your account is not active.",
+  "notEligibleProfile": "Complete your profile.",
+  "notEligibleVehicle": "You need an approved vehicle.",
+  "notEligibleDriverDocs": "One of your documents has expired.",
+  "notEligibleVehicleDocs": "A vehicle document has expired.",
+  "notEligibleWallet": "Your wallet balance is blocked. Settle it with Telalaki.",
+  "gpsOff": "Turn on location (GPS).",
+  "gpsDenied": "Location permission is off. Allow it in Settings to work.",
+  "gpsUnavailable": "Your location could not be found. Try again in the open.",
+  "newJob": "New job",
+  "secondsLeft": "{seconds} s",
+  "@secondsLeft": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "youEarnOf": "You earn this of a {fare} fare.",
+  "@youEarnOf": {
+    "placeholders": {
+      "fare": {
+        "type": "String"
+      }
+    }
+  },
+  "offerPickup": "Pickup: {area} ({distance} away)",
+  "@offerPickup": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "offerDropoff": "Drop-off: {area} ({distance} trip)",
+  "@offerDropoff": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "pieces": "{count, plural, =1{1 piece} other{{count} pieces}}",
+  "@pieces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "helpersCount": "{count, plural, =1{1 helper} other{{count} helpers}}",
+  "@helpersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "floorsCount": "{count, plural, =1{1 floor} other{{count} floors}}",
+  "@floorsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderRef": "Order {reference}",
+  "@orderRef": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "payCash": "Cash",
+  "payDigital": "Digital payment",
+  "categoryUpgrade": "Offered to a larger vehicle at the booked price.",
+  "accept": "Accept",
+  "decline": "Decline",
+  "declineWhy": "Why are you declining?",
+  "declineTooFar": "Too far",
+  "declineGoods": "Goods not suitable for my vehicle",
+  "declineBusy": "Busy",
+  "declineLowFare": "Fare too low",
+  "offerGone": "This job is no longer available.",
+  "handlingFragile": "Fragile",
+  "handlingUpright": "Keep upright",
+  "handlingTwoPerson": "Two-person lift",
+  "handlingDry": "Keep dry",
+  "jobGoToPickup": "Go to pickup",
+  "jobAtPickup": "At pickup",
+  "jobLoading": "Loading",
+  "jobInTransit": "Delivering",
+  "jobAtDropoff": "At drop-off",
+  "jobDelivered": "Delivered",
+  "jobCompleted": "Completed",
+  "jobDeliveryFailed": "Delivery not possible: operations will contact you",
+  "jobCancelled": "Cancelled",
+  "jobReleased": "This job is no longer yours",
+  "youEarn": "You earn {amount}",
+  "@youEarn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupLabel": "Pickup",
+  "dropoffLabel": "Drop-off",
+  "callTooltip": "Call",
+  "phoneCopied": "The phone could not open the dialler. The number was copied.",
+  "goodsTitle": "Goods",
+  "collectCashOnDelivery": "Collect {amount} in cash",
+  "@collectCashOnDelivery": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedPickup": "I have arrived at pickup",
+  "startLoading": "Start loading",
+  "pickedUp": "Goods picked up",
+  "arrivedDropoff": "I have arrived at drop-off",
+  "deliver": "Deliver",
+  "customerNoShow": "Customer did not come",
+  "cannotDeliver": "Cannot deliver",
+  "cancelJob": "Cancel job",
+  "notAtStop": "You are {distance} m away. Arrive within {limit} m.",
+  "@notAtStop": {
+    "placeholders": {
+      "distance": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "poorGpsHelp": "Your GPS signal is weak. If you are at the stop, say where you are.",
+  "overrideReason": "Where are you exactly? (at least 10 characters)",
+  "arriveAnyway": "Confirm arrival",
+  "codeWrong": "Wrong code. {left} attempts left.",
+  "@codeWrong": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "codeLocked": "Too many wrong codes. Call support to confirm the delivery.",
+  "photoNeeded": "Take at least one photo.",
+  "noShowTooEarly": "Please keep waiting: you can report a no-show in {minutes} min.",
+  "@noShowTooEarly": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "callsRequired": "Call the customer at least twice from the app first.",
+  "jobChanged": "The job has changed. It was refreshed.",
+  "pickedUpTitle": "Photos of the loaded goods",
+  "confirmPickedUp": "Confirm pickup",
+  "goodsDiffer": "The goods differ from the list",
+  "deliverTitle": "Proof of delivery",
+  "deliveryCode": "Delivery code",
+  "deliveryCodeHelp": "Ask the receiver for the 4-digit code.",
+  "receivedBy": "Received by",
+  "confirmDelivered": "Confirm delivery",
+  "cannotDeliverTitle": "Why can you not deliver?",
+  "confirmCannotDeliver": "Report",
+  "reasonReceiverAbsent": "Receiver not there",
+  "reasonReceiverRefused": "Receiver refused the goods",
+  "reasonAddressUnreachable": "Address cannot be reached",
+  "reasonCargoDamaged": "Goods damaged",
+  "reasonBreakdown": "Vehicle breakdown",
+  "reasonCargoMismatch": "Goods differ from the booking",
+  "reasonProhibited": "Prohibited goods",
+  "reasonVehicleUnsuitable": "My vehicle cannot carry it safely",
+  "reasonEmergency": "Emergency",
+  "cancelJobTitle": "Cancel this job?",
+  "cancelJobWarning": "The job goes back to other drivers. Frequent cancellations affect your account.",
+  "confirmCancelJob": "Cancel job",
+  "noShowTitle": "Report a no-show?",
+  "noShowBody": "You called the customer {count} times from the app. The trip is cancelled and the no-show fee applies.",
+  "@noShowBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmNoShow": "Report no-show",
+  "back": "Back",
+  "photosTaken": "{count, plural, =0{No photos yet} =1{1 photo} other{{count} photos}}",
+  "@photosTaken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noteOptional": "Note (optional)",
+  "collectCash": "Collect {amount}",
+  "@collectCash": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashReceived": "Amount received (ETB)",
+  "cashDiffers": "Why is the amount different?",
+  "confirmCash": "Confirm cash received",
+  "cashToSupport": "The different amount was sent to support for review.",
+  "rateCustomer": "Rate the customer",
+  "tagReadyOnTime": "Ready on time",
+  "tagGoodsAsDescribed": "Goods as described",
+  "tagPolite": "Polite",
+  "tagKeptWaiting": "Kept me waiting",
+  "tagGoodsNotAsDescribed": "Goods not as described",
+  "tagRude": "Rude",
+  "sendRating": "Send rating",
+  "youRatedCustomer": "You rated the customer {stars} stars.",
+  "@youRatedCustomer": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "backToWork": "Back to work"
+}

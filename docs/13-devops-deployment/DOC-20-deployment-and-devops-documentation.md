@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | DOC-20 |
-| Version | 1.2.0 |
+| Version | 1.2.1 |
 | Date | 2026-12-05 |
 | Status | Approved — provider-independent; hosting provider selected via RFP (D-03, ACT-03) |
 | Owner | Cloud & DevOps Engineer |
@@ -15,7 +15,7 @@
 ## 1. Environments
 | Env | Purpose | Hosting | Deploy trigger | Data |
 |---|---|---|---|---|
-| `dev` (local) | Development | Docker Compose: postgres-postgis, redis, minio, mailpit, backend (hot reload), admin-web, public-web | Manual | Seed |
+| `dev` (local) | Development | Docker Compose: postgres-postgis, redis, S3-compatible store (SeaweedFS; MinIO no longer publishes free images), ClamAV, mailpit, backend (hot reload), admin-web, public-web | Manual | Seed |
 | `ci` | Automated tests | Ephemeral runners + Testcontainers | Every push/PR | Fixtures |
 | `test` | QA functional testing, feature previews | K8s namespace `telalaki-test` | Merge to `main` (auto) | Synthetic |
 | `staging` | Pre-production, UAT, load tests, provider sandboxes | K8s namespace `telalaki-staging`, prod-like topology at reduced scale | Release tag `vX.Y.Z-rc.N` (auto) | Synthetic/anonymised |
@@ -64,7 +64,7 @@ Mobile pipeline: analyze → test → golden tests → build signed AAB (per fla
 
 ## 6. Docker configuration
 - Backend image: multi-stage (`python:3.12-slim` builder with uv/pip wheels → slim runtime), non-root UID 10001, read-only root FS, `tini` init; entrypoint selects process type via `TELALAKI_PROCESS=api|realtime|worker|scheduler|migrate`.
-- Web images: `node:22-alpine` multi-stage, Next.js standalone output, non-root.
+- Web images: `node:24-alpine` (Node 24 LTS, supported until April 2028) multi-stage, Next.js standalone output, non-root.
 - Health endpoints: `/healthz` (liveness, no dependencies), `/readyz` (DB + Redis reachable).
 - Images pinned by digest in Helm values; base images updated weekly by Renovate.
 - Local `infra/docker/compose.yaml` provides all dependencies; `make dev` boots full stack with seed data.
@@ -82,6 +82,11 @@ Mobile pipeline: analyze → test → golden tests → build signed AAB (per fla
 | `FIELD_ENCRYPTION_KEY_ID` | Vault transit key name | – |
 | `VAULT_ADDR` / auth | | ✓ |
 | `S3_ENDPOINT`, `S3_BUCKET_PRIVATE`, `S3_BUCKET_PUBLIC`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | | ✓ (keys) |
+| `STORAGE_PROVIDER` | `s3`; `none` is refused in staging and production | – |
+| `S3_PUBLIC_ENDPOINT` | Host the apps upload to through signed URLs (the signature covers it); `https://` in staging and production. Defaults to `S3_ENDPOINT` | – |
+| `S3_REGION` | default `us-east-1` | – |
+| `S3_SERVER_SIDE_ENCRYPTION` | `true` required in staging and production (DOC-17 §8) | – |
+| `MALWARE_SCANNER`, `CLAMAV_HOST`, `CLAMAV_PORT` | `clamav` (clamd, port 3310); `none` is refused in staging and production (DOC-18 §7) | – |
 | `GOOGLE_MAPS_SERVER_KEY` | server-restricted | ✓ |
 | `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, `CHAPA_BASE_URL` | | ✓ |
 | `TELEBIRR_APP_ID`, `TELEBIRR_SHORT_CODE`, `TELEBIRR_PRIVATE_KEY`, `TELEBIRR_PUBLIC_KEY` | Phase 2 | ✓ |
