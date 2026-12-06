@@ -5,6 +5,7 @@ import 'package:telalaki_core/telalaki_core.dart';
 import 'package:telalaki_ui/telalaki_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../money/money_screens.dart';
 import '../work/work_screen.dart';
 import 'identity_screen.dart';
 import 'models.dart';
@@ -313,6 +314,8 @@ class _Welcome extends StatelessWidget {
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const WorkScreen())),
         ),
+        const SizedBox(height: TelalakiSpacing.md),
+        const AccountMenu(),
       ],
     );
   }

@@ -1,5 +1,20 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.36 — 2026-12-06 — Milestone 8.4 records (driver money screens, live job check, security gates)
+- **Security CI:** the security workflow now runs pip-audit on the locked Python runtime dependencies and Bandit on the backend source (medium severity and confidence and above), both failing the build. It also runs Trivy on the three container images (fixable HIGH/CRITICAL). First results:
+  - pip-audit: no known vulnerabilities.
+  - Bandit: no findings.
+  - Trivy: 7 HIGH OS-package findings in the backend image (OpenSSL, zstd), fixed by applying Debian security updates in the runtime stage. The web images now apply Alpine updates too.
+  - Running these tools locally was blocked by the agent's permission mode, so they run in CI.
+- **Bug fix (sign-out on a wrong code):** a wrong or expired confirmation code (`OTP_INVALID`, `OTP_EXPIRED`, `MFA_INVALID`, `INVALID_CREDENTIALS`, all 401) on a signed-in call ended the session, signing the user out. This affected adding a payout method and changing the phone number. Such answers are now ordinary errors; `UNAUTHENTICATED` still ends the session. Regression tests added.
+- **Driver account (DS-23…27):** from the approved home screen:
+  - Earnings (today, this week or a date range; totals and a per-trip breakdown, with how commission works).
+  - Wallet (balance owed either way, warning and blocking limits, statement). Top-up is shown as not available until Chapa exists.
+  - Payouts (payable amount and why a payout cannot be requested; methods masked to the last four digits; adding a method is confirmed with an SMS code and the 24 h cooling period is shown; one request a day with an `Idempotency-Key`; history).
+  - Job history with filters, and performance (rating, 30-day rates, warnings explained).
+- **Live check of the driver app:** `apps/driver_app/test/live_job_test.dart` runs the app's own API layer against a running local stack (skipped unless `TELALAKI_LIVE` is set). The run completed a real job: real dispatch offer, accept, geofence refusal, replayed event applied once, photo uploads to object storage, delivery code (wrong then right), cash, rating. It then read earnings, wallet, statement, payouts, history and performance. Verified in the database: SEARCHING → … → COMPLETED, PAID, 2 photos. No integration defects in the driver API layer. The fare is before rounding and the customer pays the rounded total, which is by design.
+- **Verified:** core 36, driver 21 (one live, skipped in CI), customer 9 tests; analyzers clean.
+
 ## 1.2.35 — 2026-12-06 — Milestone 8.3 records (public web: receiver tracking page)
 - **`/t/{token}` (API-055, FR-CUS-29/30):** the link the receiver gets by SMS opens a page with the trip reference, the status in English and Amharic, the vehicle category and plate once a driver is assigned, an ETA, and when the driver's position was last updated. The page also reminds the receiver to give the delivery code only on receipt.
   - Unknown, malformed and expired links look the same. Rate limiting and an unreachable backend each show a message.

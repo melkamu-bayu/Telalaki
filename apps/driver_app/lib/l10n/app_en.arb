@@ -466,5 +466,122 @@
       }
     }
   },
-  "backToWork": "Back to work"
+  "backToWork": "Back to work",
+  "earningsTitle": "Earnings",
+  "walletTitle": "Wallet",
+  "payoutsTitle": "Payouts",
+  "jobsTitle": "My jobs",
+  "performanceTitle": "Performance",
+  "periodToday": "Today",
+  "periodWeek": "This week",
+  "periodCustom": "Dates",
+  "tripsCount": "{count, plural, =1{1 trip} other{{count} trips}}",
+  "@tripsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "grossFares": "Fares",
+  "fare": "Fare",
+  "commission": "Telalaki commission",
+  "promoCompensation": "Promotion compensation",
+  "adjustments": "Adjustments",
+  "net": "You earned",
+  "cashCollected": "Cash you collected",
+  "commissionExplained": "You earn the fare minus Telalaki's commission. Promotions given to customers are compensated to you. Cash you collect is owed to Telalaki and is settled in your wallet.",
+  "cashTripNote": "Cash trip: you kept the fare in cash, so the commission is taken from your wallet.",
+  "noEarnings": "No completed trips in this period.",
+  "walletOwedToYou": "Telalaki owes you this amount.",
+  "walletYouOwe": "You owe Telalaki this amount.",
+  "walletWarning": "Your balance is close to the limit. Settle it soon to keep working.",
+  "walletBlocked": "Your balance is past the limit: you cannot go online until it is settled.",
+  "warningLimit": "Warning at",
+  "blockingLimit": "Blocked at",
+  "topUpUnavailable": "Top up: not available yet",
+  "statement": "Statement",
+  "noEntries": "No entries yet.",
+  "loadMore": "Load more",
+  "payable": "Available to pay out",
+  "heldAmount": "Held (open incident)",
+  "minimumPayout": "Minimum payout",
+  "requestPayout": "Request payout",
+  "payoutConfirm": "Request a payout of {amount}? It is paid with the next payout batch.",
+  "@payoutConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutNeedsMethod": "Add a payout method first.",
+  "payoutCooling": "Your new payout method can be used 24 hours after it was added.",
+  "payoutOncePerDay": "You can request one payout a day.",
+  "payoutBelowMinimum": "You can request a payout from {amount}.",
+  "@payoutBelowMinimum": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutMethods": "Payout methods",
+  "defaultMethod": "Default",
+  "usableFrom": "Usable from {date}",
+  "@usableFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remove": "Remove",
+  "addMethod": "Add payout method",
+  "payoutHistory": "Payout history",
+  "noPayouts": "No payouts yet.",
+  "payoutRequested": "Requested",
+  "payoutProcessing": "Processing",
+  "payoutPaid": "Paid",
+  "payoutFailed": "Failed",
+  "payoutCancelled": "Cancelled",
+  "methodType": "Method",
+  "methodBank": "Bank account",
+  "bankCode": "Bank code",
+  "bankCodeHelp": "Capital letters, as your bank gives it",
+  "accountName": "Account holder name",
+  "accountNumber": "Account number",
+  "walletPhone": "Wallet phone number",
+  "makeDefault": "Use as my default",
+  "coolingNotice": "For your safety, a new method can be used 24 hours after it is added. We send a code to your phone to confirm it.",
+  "sendCode": "Send code",
+  "smsCode": "Code from SMS",
+  "saveMethod": "Save method",
+  "codeIncorrect": "The code is not correct.",
+  "codeExpired": "The code has expired. Send a new one.",
+  "checkDetails": "Check the details and try again.",
+  "filterAll": "All",
+  "noJobs": "No jobs yet.",
+  "outcomeInProgress": "In progress",
+  "outcomeYouCancelled": "You cancelled",
+  "outcomeReassigned": "Given to another driver",
+  "ratingLast50": "Rating (last 50 trips)",
+  "ratingsCount": "Ratings received",
+  "lastDays": "Last {days} days",
+  "@lastDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "acceptanceRate": "Offers accepted",
+  "completionRate": "Jobs completed",
+  "cancellationRate": "Jobs you cancelled",
+  "tripsCompleted": "Trips completed",
+  "flagRatingWarning": "Your rating is getting low. Be on time and careful with goods.",
+  "flagRatingReview": "Your rating is below the minimum: your account will be reviewed.",
+  "flagCancellationWarning": "You cancel many jobs. Accept only jobs you can do.",
+  "flagCancellationReview": "You cancel too many jobs: your account will be reviewed.",
+  "performanceExplained": "Customers' names are never shown with ratings. Low ratings or many cancellations lead to a warning, then a review by Telalaki."
 }
