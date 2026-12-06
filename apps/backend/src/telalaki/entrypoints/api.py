@@ -4,7 +4,7 @@ from fastapi import APIRouter, FastAPI
 
 from telalaki.core.app_factory import build_app
 from telalaki.core.config import Settings, check_public_urls, get_settings
-from telalaki.entrypoints import schema
+from telalaki.entrypoints import gauges, schema
 from telalaki.entrypoints.finance import ModuleFinanceDirectory
 from telalaki.entrypoints.profiles import ModuleProfileDirectory
 from telalaki.modules.admin import api as admin
@@ -55,7 +55,7 @@ def mount_v1(app: FastAPI) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     check_public_urls(settings)
-    app = build_app("Telalaki API", settings=settings)
+    app = build_app("Telalaki API", settings=settings, gauges=gauges.collector)
     # Fails at startup, not on the first request, if secrets, the SMS provider, object storage
     # or the malware scanner are missing where they are required.
     app.state.identity_static = identity.build_identity_static(settings)

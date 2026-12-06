@@ -1,5 +1,22 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.40 — 2026-12-06 — Milestone 9.1 records (production preparation)
+- **Defect fixed (forwarded addresses):** uvicorn trusts `X-Forwarded-For` only from `FORWARDED_ALLOW_IPS` (default 127.0.0.1). Behind an ingress, every request would have appeared to come from the ingress, putting all users on one OTP/tracking rate limit and recording wrong addresses in audit logs. The api and realtime processes now refuse to start in staging and production without it (exit 78; `*` is accepted with a warning). Verified with the runtime image.
+- **Metrics (DOC-20 §14):** Prometheus on an internal `METRICS_PORT`, never routed by the ingress:
+  - request counts and latency by full route template (bounded labels; ids never become labels);
+  - trips active and searching, drivers online, outbox backlog and age, and a freshness timestamp.
+  - Unit tests, an integration test against the real schema, and a scrape of the runtime image.
+  - Found while testing: FastAPI 0.165 keeps only the innermost router's path on a route, so the `/v1` prefix is rebuilt (regression test).
+- **Smoke tests:** `infra/smoke/smoke.py`, standard library only and read-only.
+  - Checks health, readiness, public config, authentication refusal, tracking privacy and the web security headers (CSP nonce, nosniff, no X-Powered-By).
+  - Admin login must redirect; `--production` adds https, HSTS, docs off, support phone set and approved legal texts.
+  - Passed against the local stack and the API runtime image (the server version header is hidden there; the dev server shows it, as expected).
+- **Restore check (DOC-26 §4):** `infra/backup/verify_restore.py` restores a `pg_dump` into a throw-away PostGIS container with the production role setup. It checks `pg_amcheck`, the migration version, exact row counts, ledger invariants and the app role's grants. Local run passed: 73 tables, 593 rows, 7 s.
+- **HSTS** on the public website, matching the admin portal.
+- **Documentation:** `docs/13-devops-deployment/PRODUCTION-READINESS.md`: status, the object-storage recommendation (provider S3 in Ethiopia if it meets the criteria, otherwise SeaweedFS; decision pending the hosting), proxy rules, deployment additions, alert rules, and the list of items needed from the owner.
+- **CI:** gitleaks flagged two made-up tracking tokens in the 1.2.39 public-web tests. They are recorded in `.gitleaksignore` by fingerprint with the reason, and the history scan is clean.
+- **Regression run:** backend unit 247 and integration 184 (Docker), admin 42 + lint and types, public web 11 + build, driver app 24 (+1 live, skipped), customer app 9, core package 36.
+
 ## 1.2.39 — 2026-12-06 — Milestone 8.7 records (public landing page)
 - **Landing page (DOC-07 §3: public web is landing + tracking; DOC-01: nothing beyond a landing page):** replaces the "under development" placeholder. All content is in English and Amharic:
   - what Telalaki does, how it works in four steps, and the five vehicle categories active at launch (trucks later, per DOC-01);

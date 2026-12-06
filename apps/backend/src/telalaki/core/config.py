@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     redis_url: SecretStr | None = None
     cors_allowed_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
     log_level: str = "INFO"
+    # Prometheus scrape port, internal to the cluster (DOC-20 §14); off when unset.
+    metrics_port: int | None = None
     readiness_timeout_s: float = 2.0
     # Secrets (DOC-20 §7). Optional here; each service that needs one fails clearly if absent.
     otp_pepper: SecretStr | None = None
