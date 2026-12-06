@@ -13,8 +13,9 @@ COPY . .
 RUN npm run build
 
 FROM node:24-alpine AS runtime
-# Security updates for the base image's OS packages (Trivy gate in CI).
-RUN apk upgrade --no-cache
+# OS security updates; npm/corepack are not needed to run and carry their own CVEs.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=builder --chown=node:node /app/.next/standalone ./
