@@ -88,6 +88,37 @@ def _dsn(env: str) -> str:
     return os.environ[env].replace("postgresql+asyncpg://", "postgresql://", 1)
 
 
+async def remove_ledger_rows(trips: list[uuid.UUID], owners: list[uuid.UUID]) -> None:
+    """Test clean-up only. The ledger is append-only for the app role, so the migrator
+    removes the test's transactions; cached balances are corrected so reconciliation of
+    what remains stays exact."""
+    db = await asyncpg.connect(_dsn("MIGRATOR_DATABASE_URL"))
+    try:
+        async with db.transaction():
+            txs = [
+                r["id"]
+                for r in await db.fetch(
+                    "SELECT DISTINCT t.id FROM ledger_transactions t"
+                    " LEFT JOIN ledger_entries e ON e.transaction_id = t.id"
+                    " LEFT JOIN ledger_accounts a ON a.id = e.account_id"
+                    " WHERE t.trip_id = ANY($1) OR a.owner_user_id = ANY($2)",
+                    trips,
+                    owners,
+                )
+            ]
+            await db.execute(
+                "UPDATE ledger_accounts a SET balance_santim = a.balance_santim - s.total"
+                " FROM (SELECT account_id, sum(amount_santim) AS total FROM ledger_entries"
+                " WHERE transaction_id = ANY($1) GROUP BY account_id) s WHERE a.id = s.account_id",
+                txs,
+            )
+            await db.execute("DELETE FROM ledger_entries WHERE transaction_id = ANY($1)", txs)
+            await db.execute("DELETE FROM ledger_transactions WHERE id = ANY($1)", txs)
+            await db.execute("DELETE FROM ledger_accounts WHERE owner_user_id = ANY($1)", owners)
+    finally:
+        await db.close()
+
+
 async def make_auth_env() -> AsyncIterator[AuthEnv]:
     settings = Settings(sms_provider="none")  # type: ignore[call-arg]
     app = build_app("auth-it", settings=settings)
@@ -123,6 +154,8 @@ async def cleanup(db: asyncpg.Connection, phones: list[str]) -> None:
         await db.execute(
             "UPDATE quotes SET used_by_trip_id = NULL WHERE used_by_trip_id = ANY($1)", trips
         )
+        await remove_ledger_rows(trips, ids)
+        await db.execute("DELETE FROM payments WHERE trip_id = ANY($1)", trips)
         for table in ("trip_offers", "driver_assignments", "trip_status_history", "trip_proofs"):
             await db.execute(f"DELETE FROM {table} WHERE trip_id = ANY($1)", trips)  # noqa: S608
         await db.execute("DELETE FROM trips WHERE id = ANY($1)", trips)  # stops, goods: cascade

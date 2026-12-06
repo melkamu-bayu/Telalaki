@@ -113,3 +113,38 @@ async def quoted_driver_earning(session: AsyncSession, quote_id: uuid.UUID) -> i
     if breakdown is None:
         raise LookupError(f"quote {quote_id} not found")
     return int(breakdown["driver_earning"])
+
+
+@dataclass(frozen=True)
+class Settlement:
+    """The quote's locked money at completion (DOC-16 §3, §11). ``platform_revenue`` is
+    K + S + rounding; the identity T = E + platform_revenue - P always holds."""
+
+    fare: int  # F
+    service_fee: int  # S
+    discount: int  # P
+    total: int  # T
+    commission: int  # K
+    driver_earning: int  # E = F - K
+    platform_revenue: int
+
+
+async def settlement_for_quote(session: AsyncSession, quote_id: uuid.UUID) -> Settlement:
+    q = await session.get(Quote, quote_id)
+    if q is None:
+        raise LookupError(f"quote {quote_id} not found")
+    b = q.breakdown
+    s = Settlement(
+        fare=int(b["fare"]),
+        service_fee=q.service_fee_santim,
+        discount=q.discount_santim,
+        total=q.total_santim,
+        commission=int(b["commission"]),
+        driver_earning=int(b["driver_earning"]),
+        platform_revenue=int(b["platform_revenue"]),
+    )
+    if s.total != s.driver_earning + s.platform_revenue - s.discount:
+        raise RuntimeError(f"quote {quote_id} breakdown does not add up to its total")
+    if s.driver_earning != s.fare - s.commission:
+        raise RuntimeError(f"quote {quote_id} driver earning is not fare minus commission")
+    return s

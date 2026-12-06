@@ -611,4 +611,11 @@ async def driver_trip_view(
         driver_earning=MoneyOut(amount=await quoted_driver_earning(session, trip.quote_id)),
         status_timeline=view.status_timeline,
         allowed_events=list(DRIVER_EVENTS.get(trip.status, ())),
+        cash_to_collect=(
+            MoneyOut(amount=trip.quoted_total_santim)
+            if trip.status == "DELIVERED"
+            and trip.payment_method == "CASH"
+            and trip.payment_status == "PENDING"
+            else None
+        ),
     )

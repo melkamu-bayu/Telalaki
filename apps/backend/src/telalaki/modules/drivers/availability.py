@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from telalaki.modules.drivers.models import Driver, DriverDocument
 from telalaki.modules.fleet.api import dispatch_vehicles
+from telalaki.modules.ledger.api import wallet_blocked
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,8 @@ async def ineligibility(session: AsyncSession, driver_id: uuid.UUID, today: dt.d
             reasons.append("VEHICLE_NOT_APPROVED")
         if vehicle.has_expired_document:
             reasons.append("VEHICLE_DOCUMENT_EXPIRED")
+    if await wallet_blocked(session, driver_id):
+        reasons.append("WALLET_BLOCKED")  # balance at or below the blocking limit (D-07)
     return reasons
 
 

@@ -5,15 +5,20 @@ Run: ``celery -A telalaki.entrypoints.worker worker -Q default,...``.
 """
 
 import asyncio
+import logging
 
 from celery import Celery
+from celery.schedules import crontab
 
 from telalaki.core import db
 from telalaki.core.config import Settings, get_settings
 from telalaki.integrations.storage import storage_from_settings
 from telalaki.modules.dispatch.api import tick as dispatch_tick
 from telalaki.modules.drivers.api import end_due_suspensions
+from telalaki.modules.ledger.api import reconcile
 from telalaki.modules.media.api import purge_stale_uploads
+
+log = logging.getLogger("telalaki.worker")
 
 QUEUES = ("default", "dispatch", "notifications", "payments", "reports")
 
@@ -49,6 +54,12 @@ def create_celery() -> Celery:
                 "schedule": 2.0,
                 "options": {"queue": "dispatch", "expires": 2},
             },
+            # DOC-16 §11: nightly ledger check, 02:00 Addis Ababa (23:00 UTC).
+            "ledger-reconcile": {
+                "task": "ledger.reconcile",
+                "schedule": crontab(hour=23, minute=0),
+                "options": {"queue": "reports"},
+            },
         },
     )
 
@@ -68,7 +79,29 @@ def create_celery() -> Celery:
     def dispatch() -> int:
         return asyncio.run(_dispatch(settings))
 
+    @celery.task(name="ledger.reconcile")  # type: ignore[untyped-decorator]
+    def reconcile_ledger() -> bool:
+        return asyncio.run(_reconcile(settings))
+
     return celery
+
+
+async def _reconcile(settings: Settings) -> bool:
+    engine = db.create_engine(settings.database_url.get_secret_value())
+    try:
+        async with db.create_session_factory(engine)() as session:
+            result = await reconcile(session)
+    finally:
+        await engine.dispose()
+    if not result.ok:
+        log.error(
+            "ledger reconciliation failed",
+            extra={
+                "unbalanced_transactions": [str(i) for i in result.unbalanced_transactions],
+                "balance_mismatches": [str(i) for i in result.balance_mismatches],
+            },
+        )
+    return result.ok
 
 
 async def _dispatch(settings: Settings) -> int:

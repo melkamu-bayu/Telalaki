@@ -209,6 +209,7 @@ class DriverTripOut(BaseModel):
     driver_earning: MoneyOut
     status_timeline: list[TimelineOut]
     allowed_events: list[str]
+    cash_to_collect: MoneyOut | None = None  # delivered cash trip awaiting confirmation
 
 
 EventType = Literal[

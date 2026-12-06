@@ -1,5 +1,35 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.21 — 2026-12-05 — Milestone 6.1 records (ledger and cash confirmation)
+- **Double-entry ledger (ADR-011, DOC-16 §11):** `ledger_accounts`, `ledger_transactions` and `ledger_entries` as in the reference schema. Amounts are integer santim, positive = debit. Every posting is checked to sum to zero with at least two accounts; the database checks it again at commit with a deferred constraint trigger, so an unbalanced transaction cannot be stored even by a bug. Entries and transactions are append-only for the application role (DOC-09 §9; covered by the grant-policy test). Each transaction has a unique idempotency key, so the same business event is posted once. Account balances are a cache updated in the same transaction, under locks taken in a fixed order.
+- **Nightly reconciliation (DOC-16 §11):** a scheduled job (02:00 Addis Ababa) checks that every transaction sums to zero and every cached balance equals its entries, and logs an error otherwise.
+- **Cash confirmation (API-081, FR-DRV-15, DS-19):**
+  - After delivery the driver's trip view shows the cash to collect.
+  - Confirming the full amount `T` records a `CASH` payment and posts the D-07 cash settlement: Dr DRIVER_WALLET `T − E`, Dr PROMO_EXPENSE `P`, Cr PLATFORM_REVENUE `K + S` (+ rounding).
+  - The trip's final figures are recorded, the payment becomes `PAID`, the trip moves to `COMPLETED`, and the customer can book again. All of this happens in one transaction.
+  - The endpoint is idempotent (`Idempotency-Key`), and cash is confirmed once.
+- **A different cash amount** needs a note. It answers `202 UNDER_REVIEW` and raises a `trip.cash_mismatch` outbox event for support. Nothing is posted, and the trip stays delivered and unpaid until resolved or the full amount is confirmed.
+- **Driver wallet (API-084/085, FR-DRV-18, DS-24):**
+  - The balance is shown as positive when Telalaki owes the driver.
+  - The response includes the warning (−1,500 ETB) and blocking (−2,000 ETB) limits from the new settings `wallet.warning_limit_santim` and `wallet.blocking_limit_santim`, and a state of OK, WARNING or BLOCKED.
+  - The statement is paginated with a cursor.
+- **FR-DRV-05:** a driver whose balance is at or below the blocking limit cannot go online (`WALLET_BLOCKED`).
+- Migration 0014: `payments` (as in the reference schema), the ledger tables with grants and trigger, and the wallet settings.
+- **Choices recorded for review:**
+  - Settlement uses the quote's locked breakdown. A trip with a waiting fee or fare adjustment is refused (`SUPPORT_REQUIRED`), since neither exists yet.
+  - The driver confirms cash after delivery, from the trip screen; the driver is already free for the next job.
+  - Test clean-up removes test ledger rows as the migration role and corrects cached balances. The application role cannot.
+- **Not implemented yet:**
+  - Digital payment (Chapa/telebirr: blocked on provider credentials) and the digital settlement.
+  - Driver top-ups (API-086, needs a provider).
+  - Payouts, the earnings summary (API-083), finance adjustments with maker-checker (API-278) and the admin cash reconciliation screen (AS-22).
+  - Cancellation-fee postings and support cases for cash mismatches.
+- Verified:
+  - Integration tests: the cash flow end to end, the mismatch path, idempotent replay, wallet thresholds and the online block, the database refusing unbalanced or edited ledger rows, and reconciliation.
+  - Unit tests: posting rules and thresholds.
+  - A live run on the local stack from booking to cash confirmation and the wallet statement, with reconciliation passing on live data.
+- Scope and requirements are unchanged.
+
 ## 1.2.20 — 2026-12-05 — Milestone 5.4 records (trip progress and proof of delivery)
 - **Driver trip events (API-080, FR-DRV-10…14):** arrived at pickup, start loading, picked up, arrived at drop-off, delivered, cannot deliver, and driver cancel. Each event carries the device's `event_id`, stored on the status history row, so an event replayed from the offline queue is applied once (FR-DRV-16); events no longer valid get `409 INVALID_STATE_TRANSITION`. Device time and location are recorded with each event. The driver view lists the `allowed_events` of the current status.
 - **Geofences:** arrivals within 300 m of the stop (settings `trip.pickup_geofence_m`, `trip.dropoff_geofence_m`); otherwise `422 GEOFENCE_VIOLATION` with the distance. With a poor GPS fix (worse than 100 m [BASELINE]) the driver may arrive by giving a reason; the arrival is flagged `GEOFENCE_OVERRIDE` in the history (DOC-15 §3).

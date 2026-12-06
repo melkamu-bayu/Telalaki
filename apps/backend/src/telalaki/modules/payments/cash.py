@@ -1,0 +1,163 @@
+"""Cash collection (DOC-16 §8.3, §9, §11; FR-DRV-15).
+
+When the driver confirms the full amount ``T`` the trip is paid and completed in one
+transaction: a ``CASH`` payment is recorded, the ledger posts the cash settlement
+(Dr DRIVER_WALLET ``T - E``, Dr PROMO_EXPENSE ``P``, Cr PLATFORM_REVENUE ``K + S + rounding``)
+and the trip moves to ``COMPLETED``. The driver kept the cash, so their wallet goes down by
+what they owe Telalaki.
+
+A different amount is not settled: it is recorded for support (``trip.cash_mismatch``
+outbox event) and the trip stays delivered and unpaid until support resolves it or the
+driver confirms the full amount.
+"""
+
+import datetime as dt
+import uuid
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from telalaki.core import idempotency
+from telalaki.core.errors import AppError
+from telalaki.core.outbox import OutboxEvent
+from telalaki.modules.bookings.api import (
+    Actor,
+    FinalFigures,
+    TripSecrets,
+    complete_paid_trip,
+    driver_trip_view,
+    lock_driver_trip,
+)
+from telalaki.modules.ledger.api import Account, driver_wallet, post
+from telalaki.modules.payments.models import Payment
+from telalaki.modules.payments.schemas import CashConfirmationIn, CashMismatchOut, MoneyOut
+from telalaki.modules.pricing.api import settlement_for_quote
+
+ENDPOINT = "/v1/driver/trips/{id}/cash-confirmation"
+
+
+def not_cash() -> AppError:
+    return AppError(409, "NOT_A_CASH_TRIP", "This trip is paid digitally")
+
+
+def not_due() -> AppError:
+    return AppError(
+        409,
+        "INVALID_STATE_TRANSITION",
+        "This is not possible at this stage",
+        detail="Cash is confirmed once, after delivery.",
+    )
+
+
+def note_required() -> AppError:
+    return AppError(
+        422,
+        "VALIDATION_ERROR",
+        "Validation error",
+        errors=[{"field": "note", "code": "required", "message": "Say why the amount differs."}],
+    )
+
+
+async def confirm_cash(
+    session: AsyncSession,
+    secrets: TripSecrets,
+    driver_id: uuid.UUID,
+    trip_id: uuid.UUID,
+    body: CashConfirmationIn,
+    key: str,
+    now: dt.datetime,
+) -> tuple[int, dict[str, Any]]:
+    endpoint = ENDPOINT.replace("{id}", str(trip_id))
+    replay = await idempotency.claim(
+        session,
+        user_id=driver_id,
+        endpoint=endpoint,
+        key=key,
+        body_hash=idempotency.request_hash(body.model_dump(mode="json")),
+    )
+    if replay is not None:
+        await session.rollback()
+        return replay.status, replay.body
+
+    trip = await lock_driver_trip(session, trip_id, driver_id)
+    if trip.payment_method != "CASH":
+        raise not_cash()
+    if trip.status != "DELIVERED" or trip.payment_status != "PENDING":
+        raise not_due()
+
+    expected = trip.quoted_total_santim
+    if body.amount.amount != expected:
+        if body.note is None:
+            raise note_required()
+        session.add(
+            OutboxEvent(
+                aggregate_type="trip",
+                aggregate_id=trip.id,
+                event_type="trip.cash_mismatch",
+                payload={
+                    "driver_id": str(driver_id),
+                    "expected_santim": expected,
+                    "reported_santim": body.amount.amount,
+                    "note": body.note,
+                },
+            )
+        )
+        out = CashMismatchOut(
+            expected=MoneyOut(amount=expected), reported=MoneyOut(amount=body.amount.amount)
+        ).model_dump(mode="json")
+        await idempotency.store(
+            session, user_id=driver_id, endpoint=endpoint, key=key, status=202, body=out
+        )
+        await session.commit()
+        return 202, out
+
+    s = await settlement_for_quote(session, trip.quote_id)
+    if s.total != expected:  # pragma: no cover - the trip's total is the quote's
+        raise RuntimeError(f"trip {trip.id} total differs from its quote")
+    payment = Payment(
+        purpose="TRIP",
+        trip_id=trip.id,
+        payer_user_id=trip.customer_id,
+        method="CASH",
+        amount_santim=expected,
+        status="SUCCEEDED",
+        succeeded_at=now,
+        idempotency_key=f"trip-cash:{trip.id}",
+    )
+    session.add(payment)
+    await session.flush()
+    await post(
+        session,
+        tx_type="TRIP_CASH_SETTLEMENT",
+        description=f"Cash trip {trip.reference}: commission and fees owed",
+        lines=[
+            (driver_wallet(driver_id), expected - s.driver_earning),
+            (Account("PROMO_EXPENSE"), s.discount),
+            (Account("PLATFORM_REVENUE"), -s.platform_revenue),
+        ],
+        idempotency_key=f"trip-cash:{trip.id}",
+        trip_id=trip.id,
+        payment_id=payment.id,
+    )
+    await complete_paid_trip(
+        session,
+        trip.id,
+        FinalFigures(
+            fare=s.fare,
+            total=s.total,
+            commission=s.commission,
+            driver_earning=s.driver_earning,
+            discount=s.discount,
+        ),
+        Actor("DRIVER", driver_id),
+        now=now,
+        idempotency_key=key,
+        event_payload={"payment_method": "CASH", "amount_santim": expected},
+    )
+    await session.flush()
+    out = (await driver_trip_view(session, secrets, trip.id, driver_id)).model_dump(mode="json")
+    await idempotency.store(
+        session, user_id=driver_id, endpoint=endpoint, key=key, status=200, body=out
+    )
+    await session.commit()
+    return 200, out
