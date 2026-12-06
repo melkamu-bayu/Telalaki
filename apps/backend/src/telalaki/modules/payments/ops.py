@@ -6,7 +6,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from telalaki.modules.payments.models import Payment
@@ -47,6 +47,42 @@ async def payments_of(
         query = query.where(Payment.payer_user_id == payer_id)
     rows = await session.scalars(query.order_by(Payment.created_at.desc()).limit(limit))
     return [_row(p) for p in rows]
+
+
+async def payment_page(
+    session: AsyncSession,
+    *,
+    method: str | None,
+    status: str | None,
+    purpose: str | None,
+    trip_id: uuid.UUID | None,
+    created_from: dt.datetime | None,
+    created_to: dt.datetime | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[PaymentRow], int]:
+    """API-270: newest first."""
+    query = select(Payment)
+    for column, value in (
+        (Payment.method, method), (Payment.status, status), (Payment.purpose, purpose),
+        (Payment.trip_id, trip_id),
+    ):  # fmt: skip
+        if value is not None:
+            query = query.where(column == value)
+    if created_from is not None:
+        query = query.where(Payment.created_at >= created_from)
+    if created_to is not None:
+        query = query.where(Payment.created_at < created_to)
+    total = await session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = await session.scalars(
+        query.order_by(Payment.created_at.desc(), Payment.id).limit(limit).offset(offset)
+    )
+    return [_row(p) for p in rows], total
+
+
+async def payment_row(session: AsyncSession, payment_id: uuid.UUID) -> PaymentRow | None:
+    p = await session.get(Payment, payment_id)
+    return _row(p) if p else None
 
 
 async def failed_payments(

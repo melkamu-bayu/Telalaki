@@ -7,6 +7,7 @@ Run: ``celery -A telalaki.entrypoints.worker worker -Q default,...``.
 import asyncio
 import datetime as dt
 import logging
+import uuid
 
 from celery import Celery
 from celery.schedules import crontab
@@ -14,13 +15,14 @@ from celery.schedules import crontab
 from telalaki.core import db
 from telalaki.core.config import Settings, check_public_urls, get_settings
 from telalaki.core.redis import create_redis
+from telalaki.entrypoints.finance import ModuleFinanceDirectory
 from telalaki.integrations.sms.base import SmsConfigError, SmsSender
 from telalaki.integrations.sms.factory import sms_sender_from_settings
 from telalaki.integrations.storage import storage_from_settings
 from telalaki.modules.bookings.api import trip_secrets_from_settings
 from telalaki.modules.dispatch.api import tick as dispatch_tick
 from telalaki.modules.drivers.api import end_due_suspensions
-from telalaki.modules.ledger.api import reconcile
+from telalaki.modules.ledger.api import reconcile, weekly_batch
 from telalaki.modules.media.api import purge_stale_uploads
 from telalaki.modules.notifications.api import (
     Delivery,
@@ -78,6 +80,12 @@ def create_celery() -> Celery:
             "tracking-partitions": {"task": "tracking.partitions", "schedule": 86400},
             # DOC-15 §17: idle and resolved tickets close by themselves.
             "support-auto-close": {"task": "support.auto_close", "schedule": 3600},
+            # DOC-16 §10: weekly payout batch, Monday 06:00 Addis Ababa (03:00 UTC).
+            "ledger-weekly-payouts": {
+                "task": "ledger.weekly_payouts",
+                "schedule": crontab(hour=3, minute=0, day_of_week=1),
+                "options": {"queue": "reports"},
+            },
             # DOC-16 §11: nightly ledger check, 02:00 Addis Ababa (23:00 UTC).
             "ledger-reconcile": {
                 "task": "ledger.reconcile",
@@ -119,7 +127,26 @@ def create_celery() -> Celery:
     def reconcile_ledger() -> bool:
         return asyncio.run(_reconcile(settings))
 
+    @celery.task(name="ledger.weekly_payouts")  # type: ignore[untyped-decorator]
+    def weekly_payouts() -> str | None:
+        return asyncio.run(_weekly_payouts(settings))
+
     return celery
+
+
+async def _weekly_payouts(settings: Settings) -> str | None:
+    engine = db.create_engine(settings.database_url.get_secret_value())
+    directory = ModuleFinanceDirectory()
+    try:
+        async with db.create_session_factory(engine)() as session:
+
+            async def held_for(ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+                return await directory.held_earnings(session, ids)
+
+            batch = await weekly_batch(session, held_for, dt.datetime.now(dt.UTC))
+            return str(batch.id) if batch else None
+    finally:
+        await engine.dispose()
 
 
 def _sms(settings: Settings) -> SmsSender | None:

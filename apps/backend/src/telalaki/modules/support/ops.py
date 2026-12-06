@@ -10,7 +10,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from telalaki.modules.support import rules
-from telalaki.modules.support.models import SupportTicket
+from telalaki.modules.support.models import Incident, SupportTicket
 
 
 @dataclass(frozen=True)
@@ -77,3 +77,13 @@ async def tickets_of(
         query = query.where(SupportTicket.requester_id == requester_id)
     rows = await session.scalars(query.order_by(SupportTicket.created_at.desc()).limit(limit))
     return [_row(t) for t in rows]
+
+
+async def open_incident_trip_ids(session: AsyncSession) -> list[uuid.UUID]:
+    """Trips with an incident still open (their earnings are held, DOC-16 §10)."""
+    rows = await session.scalars(
+        select(Incident.trip_id)
+        .where(Incident.closed_at.is_(None), Incident.trip_id.is_not(None))
+        .distinct()
+    )
+    return [t for t in rows if t is not None]

@@ -515,3 +515,46 @@ async def active_trips(session: AsyncSession, cities: Cities) -> list[ActiveTrip
     if cities is not None:
         query = query.where(Trip.city_id.in_(cities))
     return [ActiveTrip(*row) for row in (await session.execute(query)).all()]
+
+
+async def held_driver_earnings(
+    session: AsyncSession, trip_ids: list[uuid.UUID], driver_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Earnings of these drivers on these trips (payout holds)."""
+    if not trip_ids or not driver_ids:
+        return {}
+    rows = await session.execute(
+        select(Trip.driver_id, func.coalesce(func.sum(Trip.driver_earning_santim), 0))
+        .where(
+            Trip.id.in_(trip_ids),
+            Trip.driver_id.in_(driver_ids),
+            Trip.driver_earning_santim.is_not(None),
+        )
+        .group_by(Trip.driver_id)
+    )
+    return {d: int(v) for d, v in rows.all() if d is not None and v}
+
+
+@dataclass(frozen=True)
+class CashCollected:
+    trips: int
+    collected_santim: int  # what customers paid the driver in cash
+
+
+async def cash_collected(
+    session: AsyncSession, cities: Cities, start: dt.datetime, end: dt.datetime
+) -> dict[uuid.UUID, CashCollected]:
+    """Completed cash trips per driver in [start, end) (cash reconciliation)."""
+    query = (
+        select(Trip.driver_id, func.count(), func.coalesce(func.sum(Trip.final_total_santim), 0))
+        .where(
+            Trip.status == "COMPLETED",
+            Trip.payment_method == "CASH",
+            Trip.completed_at >= start,
+            Trip.completed_at < end,
+        )
+        .group_by(Trip.driver_id)
+    )
+    if cities is not None:
+        query = query.where(Trip.city_id.in_(cities))
+    return {d: CashCollected(n, int(v)) for d, n, v in (await session.execute(query)).all() if d}

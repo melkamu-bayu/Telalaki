@@ -18,7 +18,6 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from telalaki.core.db import Base
@@ -64,7 +63,9 @@ class LedgerTransaction(Base):
     tx_type: Mapped[str] = mapped_column(Text)
     trip_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("trips.id"))
     payment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("payments.id"))
-    payout_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    payout_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("payouts.id", name="fk_ledger_tx_payout", use_alter=True)
+    )
     description: Mapped[str] = mapped_column(Text)
     created_by_admin: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))
     approved_by_admin: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))

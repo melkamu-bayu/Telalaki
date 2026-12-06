@@ -3,6 +3,10 @@
 Other modules import only from this file.
 """
 
+from telalaki.modules.reporting.finance import router as finance_router
 from telalaki.modules.reporting.router import router
 
-__all__ = ["router"]
+__all__ = [
+    "finance_router",
+    "router",
+]

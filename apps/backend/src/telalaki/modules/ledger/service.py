@@ -100,6 +100,7 @@ async def post(
     idempotency_key: str,
     trip_id: uuid.UUID | None = None,
     payment_id: uuid.UUID | None = None,
+    payout_id: uuid.UUID | None = None,
     created_by_admin: uuid.UUID | None = None,
     approved_by_admin: uuid.UUID | None = None,
 ) -> Posted:
@@ -122,6 +123,7 @@ async def post(
             tx_type=tx_type,
             trip_id=trip_id,
             payment_id=payment_id,
+            payout_id=payout_id,
             description=description,
             created_by_admin=created_by_admin,
             approved_by_admin=approved_by_admin,

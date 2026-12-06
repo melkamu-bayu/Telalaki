@@ -20,7 +20,7 @@ from telalaki.modules.drivers.api import end_due_suspensions
 from telalaki.modules.media.api import build_media_static
 from tests.integration.admin_helpers import AdminEnv, CapturingEmail
 from tests.integration.admin_helpers import cleanup as admin_cleanup
-from tests.integration.auth_helpers import AuthEnv, make_auth_env
+from tests.integration.auth_helpers import AuthEnv, make_auth_env, remove_ledger_rows
 from tests.integration.test_admin_auth import _enrol, _login
 from tests.integration.test_driver_onboarding import (
     NEXT_YEAR,
@@ -59,6 +59,14 @@ async def env() -> AsyncIterator[Env]:
         try:
             yield Env(auth, admin)
         finally:
+            # Ledger rows name the admins who made them: remove the test's money first.
+            users = [
+                r["id"]
+                for r in await auth.db.fetch(
+                    "SELECT id FROM users WHERE phone_e164 = ANY($1)", auth.phones
+                )
+            ]
+            await remove_ledger_rows([], users)
             ids = [
                 r["id"]
                 for r in await auth.db.fetch(
@@ -71,6 +79,12 @@ async def env() -> AsyncIterator[Env]:
                 "UPDATE driver_documents SET reviewed_by = NULL WHERE reviewed_by = ANY($1)",
                 "UPDATE vehicle_documents SET reviewed_by = NULL WHERE reviewed_by = ANY($1)",
                 "UPDATE support_tickets SET assignee_id = NULL WHERE assignee_id = ANY($1)",
+                "DELETE FROM ledger_adjustments"
+                " WHERE requested_by = ANY($1) OR decided_by = ANY($1)",
+                "UPDATE payout_batches SET created_by = NULL WHERE created_by = ANY($1)",
+                "UPDATE payout_batches SET approved_by = NULL WHERE approved_by = ANY($1)",
+                "UPDATE payout_batches SET executed_by = NULL WHERE executed_by = ANY($1)",
+                "UPDATE payouts SET recorded_by = NULL WHERE recorded_by = ANY($1)",
             ):
                 await auth.db.execute(sql, ids)
             await admin_cleanup(auth.db, admin.emails)

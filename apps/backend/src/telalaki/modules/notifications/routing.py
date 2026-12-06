@@ -116,6 +116,13 @@ async def messages_for(
                 {"ticket_id": str(event.aggregate_id)},
             )
         ]
+    if kind in ("payout.succeeded", "payout.failed"):
+        variables = {"amount": birr(int(payload["amount_santim"])), "last4": payload["last4"]}
+        data = {"payout_id": payload["payout_id"]}
+        return [Message(event.aggregate_id, "DRIVER", kind, variables, data)]
+    if kind == "payout_method.added":
+        variables = {"last4": payload["last4"], "usable_from": payload["usable_from"]}
+        return [Message(event.aggregate_id, "DRIVER", kind, variables)]
     if kind in ("wallet.below_warning", "wallet.blocked"):
         owed = birr(int(payload["owed_santim"]))
         return [Message(event.aggregate_id, "DRIVER", kind, {"amount": owed})]

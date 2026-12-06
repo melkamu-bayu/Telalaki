@@ -5,6 +5,7 @@ from fastapi import APIRouter, FastAPI
 from telalaki.core.app_factory import build_app
 from telalaki.core.config import Settings, check_public_urls, get_settings
 from telalaki.entrypoints import schema
+from telalaki.entrypoints.finance import ModuleFinanceDirectory
 from telalaki.entrypoints.profiles import ModuleProfileDirectory
 from telalaki.modules.admin import api as admin
 from telalaki.modules.bookings import api as bookings
@@ -40,11 +41,13 @@ def mount_v1(app: FastAPI) -> None:
     v1.include_router(tracking.router)
     v1.include_router(payments.router)
     v1.include_router(ledger.router)
+    v1.include_router(ledger.payout_router)
     v1.include_router(notifications.router)
     v1.include_router(support.router)
     v1.include_router(realtime.router)
     app.include_router(v1)
     app.state.profile_directory = ModuleProfileDirectory()
+    app.state.finance_directory = ModuleFinanceDirectory()
     # Every model must be registered so foreign keys across modules resolve.
     assert schema.MODEL_MODULES
 
@@ -69,6 +72,8 @@ def mount_admin(app: FastAPI) -> None:
     app.include_router(admin.audit_router)
     app.include_router(reporting.router)
     app.include_router(dispatch.admin_router)
+    app.include_router(ledger.finance_router)
+    app.include_router(reporting.finance_router)
     app.include_router(drivers.admin_router)
     app.include_router(fleet.admin_router)
     app.include_router(pricing.admin_router)

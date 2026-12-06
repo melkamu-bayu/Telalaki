@@ -95,13 +95,19 @@ async def remove_ledger_rows(trips: list[uuid.UUID], owners: list[uuid.UUID]) ->
     db = await asyncpg.connect(_dsn("MIGRATOR_DATABASE_URL"))
     try:
         async with db.transaction():
+            await db.execute(
+                "DELETE FROM ledger_adjustments WHERE owner_user_id = ANY($1) OR trip_id = ANY($2)",
+                owners,
+                trips,
+            )
             txs = [
                 r["id"]
                 for r in await db.fetch(
                     "SELECT DISTINCT t.id FROM ledger_transactions t"
                     " LEFT JOIN ledger_entries e ON e.transaction_id = t.id"
                     " LEFT JOIN ledger_accounts a ON a.id = e.account_id"
-                    " WHERE t.trip_id = ANY($1) OR a.owner_user_id = ANY($2)",
+                    " WHERE t.trip_id = ANY($1) OR a.owner_user_id = ANY($2)"
+                    " OR t.payout_id IN (SELECT id FROM payouts WHERE driver_id = ANY($2))",
                     trips,
                     owners,
                 )
@@ -115,6 +121,15 @@ async def remove_ledger_rows(trips: list[uuid.UUID], owners: list[uuid.UUID]) ->
             await db.execute("DELETE FROM ledger_entries WHERE transaction_id = ANY($1)", txs)
             await db.execute("DELETE FROM ledger_transactions WHERE id = ANY($1)", txs)
             await db.execute("DELETE FROM ledger_accounts WHERE owner_user_id = ANY($1)", owners)
+            batches = "SELECT batch_id FROM payouts WHERE driver_id = ANY($1)"
+            emptied = [r["batch_id"] for r in await db.fetch(batches, owners) if r["batch_id"]]
+            await db.execute("DELETE FROM payouts WHERE driver_id = ANY($1)", owners)
+            await db.execute(
+                "DELETE FROM payout_batches b WHERE b.id = ANY($1)"
+                " AND NOT EXISTS (SELECT 1 FROM payouts p WHERE p.batch_id = b.id)",
+                emptied,
+            )
+            await db.execute("DELETE FROM payout_methods WHERE driver_id = ANY($1)", owners)
     finally:
         await db.close()
 
