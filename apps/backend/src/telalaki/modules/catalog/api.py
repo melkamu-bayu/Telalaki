@@ -36,6 +36,7 @@ from telalaki.modules.catalog.quoting import (
     service_type_names,
     setting_value,
     size_preset,
+    stuck_alert_minutes,
 )
 from telalaki.modules.catalog.router import router
 from telalaki.modules.catalog.service import (
@@ -79,6 +80,7 @@ __all__ = [
     "service_type_names",
     "setting_value",
     "size_preset",
+    "stuck_alert_minutes",
     "update_cargo",
     "update_service_type",
 ]

@@ -29,6 +29,10 @@ DRIVER_STATUS_EVENTS = {
     "driver.suspended": "account.suspended",
     "driver.reactivated": "account.reactivated",
 }
+CUSTOMER_STATUS_EVENTS = {
+    "customer.suspended": "account.suspended",
+    "customer.reactivated": "account.reactivated",
+}
 
 
 @dataclass(frozen=True)
@@ -100,6 +104,8 @@ async def messages_for(
         return messages
     if kind in DRIVER_STATUS_EVENTS:
         return [Message(event.aggregate_id, "DRIVER", DRIVER_STATUS_EVENTS[kind])]
+    if kind in CUSTOMER_STATUS_EVENTS:
+        return [Message(event.aggregate_id, "CUSTOMER", CUSTOMER_STATUS_EVENTS[kind])]
     if kind == "ticket.replied":
         return [
             Message(
@@ -137,6 +143,14 @@ async def _trip_messages(
         return [to_customer("payment.succeeded", amount=birr(trip.final_total_santim))]
     if kind == "trip.cancelled" and payload.get("event") == "CUSTOMER_NO_SHOW":
         return [to_customer("trip.cancelled_no_show", amount=birr(int(payload["fee_santim"])))]
+    if kind == "trip.cancelled" and payload.get("actor_type") == "ADMIN":
+        messages = [to_customer("trip.cancelled_by_admin")]
+        driver = payload.get("driver_id")
+        if driver:
+            messages.append(
+                Message(uuid.UUID(driver), "DRIVER", "trip.cancelled_by_admin", base, data)
+            )
+        return messages
     if kind == "trip.cancelled" and payload.get("actor_type") == "CUSTOMER":
         driver = payload.get("driver_id")
         if driver:

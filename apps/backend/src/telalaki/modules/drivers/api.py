@@ -15,6 +15,14 @@ from telalaki.modules.drivers.availability import (
     set_online,
     take_offline,
 )
+from telalaki.modules.drivers.ops import (
+    DriverCounts,
+    ExpiringDocument,
+    OnlineDriver,
+    driver_counts,
+    expiring_documents,
+    online_drivers,
+)
 from telalaki.modules.drivers.review import end_due_suspensions
 from telalaki.modules.drivers.router import router
 from telalaki.modules.drivers.service import (
@@ -26,16 +34,22 @@ from telalaki.modules.drivers.service import (
 
 __all__ = [
     "AvailableDriver",
+    "DriverCounts",
+    "ExpiringDocument",
+    "OnlineDriver",
     "active_vehicle_of",
     "admin_router",
     "available_drivers",
     "claim_for_trip",
     "current_trip_of",
     "driver_city",
+    "driver_counts",
     "driver_profile_state",
     "driver_rating",
     "end_due_suspensions",
+    "expiring_documents",
     "ineligibility",
+    "online_drivers",
     "release_from_trip",
     "router",
     "set_driver_rating",

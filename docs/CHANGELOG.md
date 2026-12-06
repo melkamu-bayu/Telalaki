@@ -1,5 +1,31 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.27 — 2026-12-06 — Milestone 6.7 records (admin trips, customers, dashboard)
+- **Trip desk (API-250/251, FR-ADM-TRP-01):**
+  - List with filters: status (or all active), city, service type, vehicle category, driver, customer (phone or name), payment method and status, trip or order reference, request dates.
+  - Detail: the customer's view plus parties, the full timeline (actor, reason, location, offline time), offers, proofs, photos (5-minute links), money breakdown, ledger postings, payments and tickets.
+  - The delivery code is never shown to staff; proof-of-delivery override (API-255) comes later.
+- **Admin cancellation (API-254, FR-ADM-TRP-03, DOC-16 §7):**
+  - Until pickup, on behalf of the customer, the driver or the platform, with a reason code and a note.
+  - The admin chooses the fee: 0 up to the C3 amount, never more. `GET /v1/admin/trips/{id}/cancellation` shows the limit. A fee needs an assigned driver, who receives it less commission.
+  - Audited; the customer and the driver are notified (`trip.cancelled_by_admin`).
+- **Live drivers (API-212):** online drivers with their latest position, plate and state (idle, offered, on a trip). It is polled; the admin WebSocket topic is not implemented yet.
+- **Customers (API-220…223, FR-ADM-CUS-01/02):**
+  - List: search by phone or name, filter by status, registration dates and unpaid balance.
+  - Detail: profile, balance owed, latest trips, payments, ratings given and received, tickets.
+  - Suspend and reactivate, with a reason. A suspended customer cannot get prices or book (403 `CUSTOMER_SUSPENDED`); trips already booked continue. Audited and notified (reusing the `account.*` texts).
+  - Customers have no city: a city-scoped grant sees customers with a trip in its cities.
+- **Dashboard (API-210, FR-ADM-DSH-01):**
+  - Periods: today, 7 d, 30 d, 12 m or custom days (Ethiopian time).
+  - Figures: customers, drivers by status, online drivers, active trips by status, completed, cancelled by party, no driver found, match rate, median time to match, GMV, commission, digital share, average driver rating, open tickets by priority, and a daily series.
+  - **Not yet:** unmet-demand areas (needs analytics events). Net revenue shows the commission on completed trips; cancellation-fee commission is in the ledger but not in this figure.
+- **Alerts (API-211, FR-ADM-DSH-02):**
+  - SOS; stuck trips (`trip.stuck_alert_minutes`, overridable per service type); GPS lost (`trip.gps_lost_alert_minutes`, 5); payments failed in 24 h; driver documents expiring within 7 days.
+  - Most urgent first. Payout failures come with payouts.
+- **Audit viewer (API-320, FR-ADM-AUD-01):** filter by actor, action (exact or prefix), entity and dates; newest first, paged. Read-only; needs an all-city `audit.view` grant.
+- **Structure:** each module exports its own admin queries. The trip desk lives in dispatch (offers and ending assignments); dashboard, alerts and customers live in reporting; the audit viewer lives in admin. No module reads another module's tables.
+- **Migrations:** 0020 (alert settings, `trip.cancelled_by_admin` texts; **Amharic to be reviewed**).
+
 ## 1.2.26 — 2026-12-06 — Milestone 6.6 records (live tracking and receiver SMS)
 - **Trip GPS tracks (FR-SYS-03):**
   - While a driver is on a trip, every usable point (REST batch or WebSocket) is stored in `trip_location_points`, monthly partitioned as in the reference schema. Replayed points are stored once.

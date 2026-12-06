@@ -61,7 +61,7 @@ from telalaki.modules.bookings.schemas import (
 )
 from telalaki.modules.bookings.state import Actor, transition
 from telalaki.modules.catalog.api import cargo_category_names, city_timezone, service_type_names
-from telalaki.modules.customers.api import customer_profile_state
+from telalaki.modules.customers.api import customer_profile_state, ensure_can_book
 from telalaki.modules.drivers.api import driver_rating
 from telalaki.modules.fleet.api import vehicle_card, vehicle_category_names
 from telalaki.modules.identity.api import users_by_id
@@ -126,6 +126,7 @@ async def create_trip(
     state = await customer_profile_state(session, customer_id)
     if state.profile_status != "COMPLETE":
         raise errors.profile_required()
+    await ensure_can_book(session, customer_id)
     quote = await quote_for_booking(session, body.quote_id, customer_id)
     if quote is None:
         raise errors.validation("quote_id", "not_found", "Refresh the price.")

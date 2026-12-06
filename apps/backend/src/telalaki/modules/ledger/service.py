@@ -18,8 +18,9 @@ import uuid
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -185,6 +186,55 @@ async def wallet_balance(session: AsyncSession, driver_id: uuid.UUID) -> int:
         )
     )
     return -(cached or 0)
+
+
+@dataclass(frozen=True)
+class PostingLine:
+    account_type: str
+    owner_user_id: uuid.UUID | None
+    amount_santim: int  # positive = debit
+
+
+@dataclass(frozen=True)
+class TripPosting:
+    transaction_id: uuid.UUID
+    tx_type: str
+    description: str
+    created_at: dt.datetime
+    lines: list[PostingLine]
+
+
+async def trip_postings(session: AsyncSession, trip_id: uuid.UUID) -> list[TripPosting]:
+    """The trip's ledger transactions, oldest first (admin trip detail, AS-14 Money tab)."""
+    rows = (
+        await session.execute(
+            select(LedgerTransaction, LedgerEntry, LedgerAccount)
+            .join(LedgerEntry, LedgerEntry.transaction_id == LedgerTransaction.id)
+            .join(LedgerAccount, LedgerAccount.id == LedgerEntry.account_id)
+            .where(LedgerTransaction.trip_id == trip_id)
+            .order_by(
+                LedgerTransaction.created_at, LedgerTransaction.id, LedgerEntry.amount_santim.desc()
+            )
+        )
+    ).all()
+    postings: dict[uuid.UUID, TripPosting] = {}
+    for tx, entry, account in rows:
+        posting = postings.setdefault(
+            tx.id, TripPosting(tx.id, tx.tx_type, tx.description, tx.created_at, [])
+        )
+        posting.lines.append(
+            PostingLine(account.account_type, account.owner_user_id, entry.amount_santim)
+        )
+    return list(postings.values())
+
+
+def customers_owing() -> Select[Any]:
+    """Ids of customers with an unpaid balance (admin filter)."""
+    return select(LedgerAccount.owner_user_id).where(
+        LedgerAccount.account_type == "CUSTOMER_RECEIVABLE",
+        LedgerAccount.currency == "ETB",
+        LedgerAccount.balance_santim > 0,
+    )
 
 
 async def receivable_balance(session: AsyncSession, customer_id: uuid.UUID) -> int:

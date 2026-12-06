@@ -20,6 +20,7 @@ from telalaki.modules.notifications import api as notifications
 from telalaki.modules.payments import api as payments
 from telalaki.modules.pricing import api as pricing
 from telalaki.modules.realtime import api as realtime
+from telalaki.modules.reporting import api as reporting
 from telalaki.modules.support import api as support
 from telalaki.modules.tracking import api as tracking
 
@@ -65,6 +66,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 def mount_admin(app: FastAPI) -> None:
     """Admin API under /v1/admin, called by the admin web BFF (DOC-10 §3)."""
     app.include_router(admin.router)
+    app.include_router(admin.audit_router)
+    app.include_router(reporting.router)
+    app.include_router(dispatch.admin_router)
     app.include_router(drivers.admin_router)
     app.include_router(fleet.admin_router)
     app.include_router(pricing.admin_router)

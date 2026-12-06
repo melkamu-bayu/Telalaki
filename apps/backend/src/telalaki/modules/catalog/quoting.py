@@ -109,6 +109,16 @@ async def service_type_names(session: AsyncSession) -> dict[uuid.UUID, Named]:
     return {i: Named(c, en, am) for i, c, en, am in rows.all()}
 
 
+async def stuck_alert_minutes(session: AsyncSession) -> dict[uuid.UUID, dict[str, int]]:
+    """Minutes per status before a stuck-trip alert, per service type: the service type's
+    own values over ``trip.stuck_alert_minutes`` (DOC-13 §11)."""
+    default = await setting_value(session, "trip.stuck_alert_minutes")
+    if not isinstance(default, dict):
+        raise LookupError("setting trip.stuck_alert_minutes must be an object")
+    rows = await session.execute(select(ServiceType.id, ServiceType.stuck_alert_minutes))
+    return {i: {**default, **(own or {})} for i, own in rows.all()}
+
+
 async def cargo_category_names(session: AsyncSession) -> dict[uuid.UUID, Named]:
     rows = await session.execute(
         select(CargoCategory.id, CargoCategory.code, CargoCategory.name_en, CargoCategory.name_am)

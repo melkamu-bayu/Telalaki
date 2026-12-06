@@ -189,3 +189,67 @@ async def verify_chain(session: AsyncSession, batch_size: int = 1000) -> ChainVe
             expected_prev = row.row_hash
             checked += 1
             last_id = row.id
+
+
+@dataclass(frozen=True)
+class AuditQuery:
+    actor_type: str | None = None
+    actor_id: uuid.UUID | None = None
+    action: str | None = None  # exact, or a prefix ending in "." (e.g. "trip.")
+    entity_type: str | None = None
+    entity_id: str | None = None
+    occurred_from: dt.datetime | None = None
+    occurred_to: dt.datetime | None = None
+
+
+@dataclass(frozen=True)
+class AuditRow:
+    id: int
+    occurred_at: dt.datetime
+    actor_type: str
+    actor_id: uuid.UUID | None
+    action: str
+    entity_type: str
+    entity_id: str
+    before_state: dict[str, Any] | None
+    after_state: dict[str, Any] | None
+    reason: str | None
+    ip_address: str | None
+    request_id: str | None
+    row_hash: str
+
+
+async def search(
+    session: AsyncSession, q: AuditQuery, *, before_id: int | None, limit: int
+) -> list[AuditRow]:
+    """Newest first; page with ``before_id`` (the last id of the previous page)."""
+    query = select(AuditLog)
+    if q.actor_type is not None:
+        query = query.where(AuditLog.actor_type == q.actor_type)
+    if q.actor_id is not None:
+        query = query.where(AuditLog.actor_id == q.actor_id)
+    if q.action is not None:
+        query = query.where(
+            AuditLog.action.startswith(q.action, autoescape=True)
+            if q.action.endswith(".")
+            else AuditLog.action == q.action
+        )
+    if q.entity_type is not None:
+        query = query.where(AuditLog.entity_type == q.entity_type)
+    if q.entity_id is not None:
+        query = query.where(AuditLog.entity_id == q.entity_id)
+    if q.occurred_from is not None:
+        query = query.where(AuditLog.occurred_at >= q.occurred_from)
+    if q.occurred_to is not None:
+        query = query.where(AuditLog.occurred_at < q.occurred_to)
+    if before_id is not None:
+        query = query.where(AuditLog.id < before_id)
+    rows = await session.scalars(query.order_by(AuditLog.id.desc()).limit(limit))
+    return [
+        AuditRow(
+            r.id, r.occurred_at, r.actor_type, r.actor_id, r.action, r.entity_type, r.entity_id,
+            r.before_state, r.after_state, r.reason,
+            str(r.ip_address) if r.ip_address is not None else None, r.request_id, r.row_hash,
+        )
+        for r in rows
+    ]  # fmt: skip

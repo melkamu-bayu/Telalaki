@@ -27,7 +27,7 @@ from telalaki.modules.catalog.api import (
     service_area_at,
     size_preset,
 )
-from telalaki.modules.customers.api import customer_profile_state
+from telalaki.modules.customers.api import customer_profile_state, ensure_can_book
 from telalaki.modules.fleet.api import (
     Handling,
     Item,
@@ -434,6 +434,7 @@ async def create_quotes(
     state = await customer_profile_state(session, customer_id)
     if state.profile_status != "COMPLETE":
         raise errors.profile_required()
+    await ensure_can_book(session, customer_id)
     if body.promo_code is not None:
         # Promotions (DOC-16 §6) are not implemented yet: refuse rather than ignore the code.
         raise errors.promo_invalid("Promo codes are not available yet.")
