@@ -10,9 +10,10 @@ from telalaki.modules.drivers import models as driver_models
 from telalaki.modules.fleet import models as fleet_models
 from telalaki.modules.identity import models as identity_models
 from telalaki.modules.media import models as media_models
+from telalaki.modules.pricing import models as pricing_models
 
 MODEL_MODULES = (
     outbox, admin_models, audit_models, catalog_models, customer_models, driver_models,
-    fleet_models, identity_models, media_models,
+    fleet_models, identity_models, media_models, pricing_models,
 )  # fmt: skip
 metadata = Base.metadata

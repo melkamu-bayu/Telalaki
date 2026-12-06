@@ -1,7 +1,9 @@
 """Fare engine (DOC-16 §14 worked examples and §16 acceptance criteria 1)."""
 
 import datetime as dt
+import importlib.util
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from hypothesis import given, settings
@@ -206,3 +208,30 @@ def test_breakdown_always_sums_to_total(
     assert fare.transport_fare >= rule.minimum_fare
     assert 0 <= fare.commission <= fare.fare
     assert fare.driver_earning == fare.fare - fare.commission
+
+
+def _seeded_rule(code: str) -> PriceRule:
+    """The placeholder row of migration 0009 for one category, as the engine reads it."""
+    path = Path(__file__).parents[2] / (
+        "migrations/versions/20261205_0009_pricing_rule_sets_and_commission.py"
+    )
+    spec = importlib.util.spec_from_file_location("m0009", path)
+    assert spec
+    assert spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    base, km, minimum, kg, extra, threshold, oversize, fragile, upright, helper, floor, wait = (
+        module.RULES[code]
+    )
+    return PriceRule(
+        base_fare=base, per_km=km, minimum_fare=minimum, included_weight_kg=kg,
+        per_extra_kg=extra, oversize_threshold_cm=threshold, oversize_item_fee=oversize,
+        handling_fees={"FRAGILE": fragile, "KEEP_UPRIGHT": upright}, helper_fee=helper,
+        floor_fee=floor, waiting_per_minute=wait,
+    )  # fmt: skip
+
+
+def test_seed_rows_are_the_documented_placeholder_values() -> None:
+    """DOC-16 §15: the seeded rows reproduce the worked examples."""
+    assert _seeded_rule("MOTORCYCLE") == MOTORCYCLE
+    assert _seeded_rule("PICKUP") == PICKUP

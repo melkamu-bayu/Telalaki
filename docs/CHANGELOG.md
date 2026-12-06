@@ -1,5 +1,11 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.15 — 2026-12-05 — Milestone 4.2 records (fare engine and pricing tables)
+- `pricing.engine` implements the DOC-16 §3 fare formula in integer santim with half-up rounding per line, the minimum-fare line, the rounding line, commission (labour fees excluded, D-09) and the driver's earning; promotion (§6), night window and waiting fee (§5) helpers. Tests reproduce §14 examples A and B line by line, and a property test checks that the breakdown sums to the total and that T + P = E + platform revenue (§16 criterion 1).
+- Migration 0009: `price_rule_sets`, `price_rules`, `price_service_adjustments`, `price_fee_items`, `commission_rules` as in the reference schema, plus a partial unique index allowing one ACTIVE rule set per city. Seed: rule set v1 for Addis Ababa with the §15 values and CR-001 §4 free waiting minutes **[PLACEHOLDER — NOT FOR PRODUCTION]**, commission 15 % and service fee 0 (approved, D-09), setting `fit.volume_fill_factor` = 0.6 **[PLACEHOLDER]**.
+- Deviations to confirm: `created_by` of rule sets and commission rules is nullable, and NULL means "seeded by the migration", because no admin exists when the migration runs. In production the seed rule set is created as DRAFT, so the placeholder guard (ADR-017) is never bypassed by a migration; elsewhere it is ACTIVE so development can quote. The fill factor stays a system setting as DOC-15 names it, and each quote will store the value it used.
+- Scope and requirements are unchanged.
+
 ## 1.2.14 — 2026-12-05 — Milestone 4.1 records (fit engine)
 - `fleet.fit.evaluate_fit` implements rules F1–F7 as one pure function (ADR-016) with stable reason codes, reporting every failing rule in rule order. Unit tests cover TC-FIT-001…007, 009 and 010 and the DOC-16 §14.2 fit results; TC-FIT-008 runs as a property test over 10,000 random item sets.
 - Doc correction to confirm: the TC-FIT-004 example (item 40×50×45 cm in a 50×40×40 cm box) cannot fit with any rotation, because the item's volume is larger than the box's. The test uses 30×30×45 cm, which fits only when laid on its side.
