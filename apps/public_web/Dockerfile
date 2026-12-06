@@ -13,6 +13,8 @@ COPY . .
 RUN npm run build
 
 FROM node:24-alpine AS runtime
+# Security updates for the base image's OS packages (Trivy gate in CI).
+RUN apk upgrade --no-cache
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3001 HOSTNAME=0.0.0.0
 COPY --from=builder --chown=node:node /app/.next/standalone ./

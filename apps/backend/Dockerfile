@@ -32,7 +32,9 @@ CMD ["uvicorn", "telalaki.entrypoints.api:create_app", "--factory", "--host", "0
 # ---- runtime (default target): non-root, tini, no build tools ----
 FROM python:3.12-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:$PATH
+# Security updates for the base image's OS packages (Trivy gate in CI).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends tini \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin telalaki
