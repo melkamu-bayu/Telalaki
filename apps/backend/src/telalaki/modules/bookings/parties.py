@@ -1,5 +1,6 @@
 """Who a trip concerns, for notifications (FR-SYS-06)."""
 
+import datetime as dt
 import uuid
 from dataclasses import dataclass
 
@@ -19,6 +20,9 @@ class TripParties:
     driver_name: str
     plate: str
     final_total_santim: int | None
+    city_id: uuid.UUID
+    status: str
+    delivered_at: dt.datetime | None
 
 
 async def trip_parties(session: AsyncSession, trip_id: uuid.UUID) -> TripParties | None:
@@ -38,4 +42,7 @@ async def trip_parties(session: AsyncSession, trip_id: uuid.UUID) -> TripParties
         driver_name=name,
         plate=card.plate if card else "",
         final_total_santim=trip.final_total_santim,
+        city_id=trip.city_id,
+        status=trip.status,
+        delivered_at=trip.delivered_at,
     )

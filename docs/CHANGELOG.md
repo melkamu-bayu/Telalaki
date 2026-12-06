@@ -1,5 +1,35 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.24 — 2026-12-06 — Milestone 6.4 records (support and incidents)
+- **Tickets for customers and drivers (API-051…054, FR-CUS-26, DS-27):**
+  - Create, list (newest first, cursor), read and reply. A ticket may be linked to one of the user's own trips and carry up to 5 scanned attachments.
+  - References are `TK-000001` from a sequence. Users never see internal notes.
+  - Suspended users can still open tickets, so they can appeal (DOC-15 §19).
+  - Replying moves `WAITING_ON_USER` back to `IN_PROGRESS`. A reply within 3 days of resolution reopens the ticket. Closed tickets refuse replies (`TICKET_CLOSED`).
+- **Priorities and SLA [BASELINE] (DOC-15 §17):**
+  - SOS is URGENT (5 min). Payment tickets and tickets about an active trip are HIGH (30 min). Others are NORMAL (8 h). Feedback is LOW (2 days).
+  - Business hours are not defined yet (support hours TBD), so the targets run on calendar time.
+- **Incidents (API-050, FR-CUS-27):**
+  - The trip's customer or driver can report damage, loss, accident, safety or theft. This works during the trip and up to 72 h after delivery; later reports get `INCIDENT_WINDOW_CLOSED`.
+  - Severity sets the priority. Damage and loss become disputes.
+  - A CRITICAL incident raises `support.sos` for operations.
+- **Driver SOS (API-093, FR-DRV-22):** idempotent. Opens an URGENT ticket with the location and accuracy, linked to the current trip, and raises `support.sos`. Calling the driver back is done by operations.
+- **Cash mismatch:** a reported amount that differs from the fare now also opens a HIGH payment ticket for support.
+- **Support desk (API-310…314, FR-ADM-SUP-01/02):**
+  - Queue filters: open/status, priority, type, mine / unassigned / breaching SLA. Phones are masked in the queue and shown in full on the ticket.
+  - Assign, change priority, move through the DOC-15 §17 workflow. Resolving requires a resolution code.
+  - Public replies notify the user (`ticket.replied`, inbox and push templates in English and Amharic) and stop the SLA clock. Internal notes do neither.
+  - Incident investigation records notes, outcome, compensation decision and driver action, then closes. A closed incident is read-only.
+  - **The compensation is recorded, not paid:** paying it comes with refunds and adjustments (finance, M6.8).
+  - Rating moderation hides a review and removes it from the ratee's average.
+  - City-scoped agents only see tickets about trips in their cities. Every change is written to the audit log.
+- **Auto-close:** hourly job. Waiting on the user for 7 days, or resolved for 3 days, closes the ticket.
+- **Schema (migration 0017):** `support_tickets`, `ticket_messages`, `incidents` as in the reference schema, plus `ticket_reference_seq`.
+- **Not implemented yet:**
+  - Push delivery of replies (needs Firebase).
+  - Paying out compensation (finance).
+  - The admin web screens for the desk.
+
 ## 1.2.23 — 2026-12-06 — Milestone 6.3 records (notifications)
 - **Notification service (FR-SYS-06, FR-SYS-12):**
   - A worker task (every 5 s, `notifications` queue) turns committed outbox events into notifications for the right people, in each user's language. It falls back to the other language if a template is missing.
@@ -19,7 +49,7 @@
 - **Not implemented yet:**
   - The receiver's SMS with tracking link and delivery code (comes with public tracking, M6.6).
   - The "driver arrived" SMS when the app is inactive for 2 minutes.
-  - Payment reminders (digital payments), ticket replies (support, M6.4).
+  - Payment reminders (digital payments). Ticket replies were added in 1.2.24.
   - Document-expiry and performance notices (scheduled jobs).
   - SMS delivery reports (API-102), email.
 - **Note:** this worker is the outbox's only consumer and marks events processed. A future consumer (e.g. analytics) would need its own cursor.

@@ -50,6 +50,16 @@ async def messages_for(session: AsyncSession, event: OutboxEvent) -> list[Messag
         return await _trip_messages(session, event.aggregate_id, kind, payload)
     if kind in DRIVER_STATUS_EVENTS:
         return [Message(event.aggregate_id, "DRIVER", DRIVER_STATUS_EVENTS[kind])]
+    if kind == "ticket.replied":
+        return [
+            Message(
+                uuid.UUID(payload["requester_id"]),
+                payload["requester_role"],
+                "ticket.replied",
+                {"reference": payload["reference"]},
+                {"ticket_id": str(event.aggregate_id)},
+            )
+        ]
     if kind in ("wallet.below_warning", "wallet.blocked"):
         owed = birr(int(payload["owed_santim"]))
         return [Message(event.aggregate_id, "DRIVER", kind, {"amount": owed})]

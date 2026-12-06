@@ -17,12 +17,13 @@ from telalaki.modules.notifications import models as notifications_models
 from telalaki.modules.payments import models as payments_models
 from telalaki.modules.pricing import models as pricing_models
 from telalaki.modules.ratings import models as ratings_models
+from telalaki.modules.support import models as support_models
 from telalaki.modules.tracking import models as tracking_models
 
 MODEL_MODULES = (
     outbox, idempotency_model, admin_models, audit_models, booking_models, catalog_models,
     customer_models, dispatch_models, driver_models, fleet_models, identity_models,
     ledger_models, media_models, notifications_models, payments_models, pricing_models,
-    ratings_models, tracking_models,
+    ratings_models, support_models, tracking_models,
 )  # fmt: skip
 metadata = Base.metadata

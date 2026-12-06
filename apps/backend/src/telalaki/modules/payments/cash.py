@@ -7,8 +7,8 @@ and the trip moves to ``COMPLETED``. The driver kept the cash, so their wallet g
 what they owe Telalaki.
 
 A different amount is not settled: it is recorded for support (``trip.cash_mismatch``
-outbox event) and the trip stays delivered and unpaid until support resolves it or the
-driver confirms the full amount.
+outbox event and a HIGH payment ticket) and the trip stays delivered and unpaid until
+support resolves it or the driver confirms the full amount.
 """
 
 import datetime as dt
@@ -27,6 +27,7 @@ from telalaki.modules.bookings.api import (
     complete_paid_trip,
     driver_trip_view,
     lock_driver_trip,
+    trip_parties,
 )
 from telalaki.modules.ledger.api import (
     Account,
@@ -39,6 +40,7 @@ from telalaki.modules.ledger.api import (
 from telalaki.modules.payments.models import Payment
 from telalaki.modules.payments.schemas import CashConfirmationIn, CashMismatchOut, MoneyOut
 from telalaki.modules.pricing.api import settlement_for_quote
+from telalaki.modules.support.api import open_ticket
 
 ENDPOINT = "/v1/driver/trips/{id}/cash-confirmation"
 
@@ -108,6 +110,23 @@ async def confirm_cash(
                     "note": body.note,
                 },
             )
+        )
+        parties = await trip_parties(session, trip.id)
+        await open_ticket(
+            session,
+            requester_id=driver_id,
+            requester_role="DRIVER",
+            ticket_type="PAYMENT",
+            subject=f"Cash amount differs on {trip.reference}",
+            body=(
+                f"Expected ETB {expected / 100:,.2f}, driver received ETB "
+                f"{body.amount.amount / 100:,.2f}. Driver's note: {body.note}"
+            ),
+            now=now,
+            trip=parties,
+            category="cash_mismatch",
+            priority="HIGH",
+            author_type="SYSTEM",
         )
         out = CashMismatchOut(
             expected=MoneyOut(amount=expected), reported=MoneyOut(amount=body.amount.amount)

@@ -12,6 +12,7 @@ from telalaki.modules.ratings.service import (
     rated_trip_ids,
     rating_of,
     record,
+    set_hidden,
 )
 
 __all__ = [
@@ -23,4 +24,5 @@ __all__ = [
     "rated_trip_ids",
     "rating_of",
     "record",
+    "set_hidden",
 ]

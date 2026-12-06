@@ -155,6 +155,18 @@ async def cleanup(db: asyncpg.Connection, phones: list[str]) -> None:
             "UPDATE quotes SET used_by_trip_id = NULL WHERE used_by_trip_id = ANY($1)", trips
         )
         await remove_ledger_rows(trips, ids)
+        tickets = [
+            r["id"]
+            for r in await db.fetch(
+                "SELECT id FROM support_tickets WHERE requester_id = ANY($1) OR trip_id = ANY($2)",
+                ids,
+                trips,
+            )
+        ]
+        for table in ("ticket_messages", "incidents"):
+            await db.execute(f"DELETE FROM {table} WHERE ticket_id = ANY($1)", tickets)  # noqa: S608
+        await db.execute("DELETE FROM support_tickets WHERE id = ANY($1)", tickets)
+        await db.execute("DELETE FROM outbox_events WHERE aggregate_id = ANY($1)", tickets)
         await db.execute("DELETE FROM payments WHERE trip_id = ANY($1)", trips)
         await db.execute("DELETE FROM ratings WHERE trip_id = ANY($1)", trips)
         await db.execute("DELETE FROM notifications WHERE user_id = ANY($1)", ids)

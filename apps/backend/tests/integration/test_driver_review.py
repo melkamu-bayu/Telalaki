@@ -70,6 +70,7 @@ async def env() -> AsyncIterator[Env]:
                 "UPDATE vehicles SET approved_by = NULL WHERE approved_by = ANY($1)",
                 "UPDATE driver_documents SET reviewed_by = NULL WHERE reviewed_by = ANY($1)",
                 "UPDATE vehicle_documents SET reviewed_by = NULL WHERE reviewed_by = ANY($1)",
+                "UPDATE support_tickets SET assignee_id = NULL WHERE assignee_id = ANY($1)",
             ):
                 await auth.db.execute(sql, ids)
             await admin_cleanup(auth.db, admin.emails)

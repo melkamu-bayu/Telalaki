@@ -21,6 +21,7 @@ from telalaki.modules.bookings.history import (
     completed_earnings,
     job_summaries,
 )
+from telalaki.modules.bookings.models import ACTIVE_STATUSES
 from telalaki.modules.bookings.parties import TripParties, trip_parties
 from telalaki.modules.bookings.progress import EventOutcome, apply_driver_event
 from telalaki.modules.bookings.router import router
@@ -35,6 +36,7 @@ from telalaki.modules.bookings.settlement import (
 from telalaki.modules.bookings.state import SYSTEM, Actor
 
 __all__ = [
+    "ACTIVE_STATUSES",
     "SYSTEM",
     "Actor",
     "DriverTripOut",

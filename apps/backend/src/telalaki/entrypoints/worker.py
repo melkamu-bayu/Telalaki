@@ -21,6 +21,7 @@ from telalaki.modules.drivers.api import end_due_suspensions
 from telalaki.modules.ledger.api import reconcile
 from telalaki.modules.media.api import purge_stale_uploads
 from telalaki.modules.notifications.api import process_outbox, send_queued_sms
+from telalaki.modules.support.api import auto_close
 
 log = logging.getLogger("telalaki.worker")
 
@@ -64,6 +65,8 @@ def create_celery() -> Celery:
                 "schedule": 5.0,
                 "options": {"queue": "notifications", "expires": 5},
             },
+            # DOC-15 §17: idle and resolved tickets close by themselves.
+            "support-auto-close": {"task": "support.auto_close", "schedule": 3600},
             # DOC-16 §11: nightly ledger check, 02:00 Addis Ababa (23:00 UTC).
             "ledger-reconcile": {
                 "task": "ledger.reconcile",
@@ -93,6 +96,10 @@ def create_celery() -> Celery:
     def notify() -> int:
         return asyncio.run(_notify(settings))
 
+    @celery.task(name="support.auto_close")  # type: ignore[untyped-decorator]
+    def close_tickets() -> int:
+        return asyncio.run(_close_tickets(settings))
+
     @celery.task(name="ledger.reconcile")  # type: ignore[untyped-decorator]
     def reconcile_ledger() -> bool:
         return asyncio.run(_reconcile(settings))
@@ -115,6 +122,15 @@ async def _notify(settings: Settings) -> int:
         created = await process_outbox(factory, now)
         await send_queued_sms(factory, _sms(settings), now)
         return created
+    finally:
+        await engine.dispose()
+
+
+async def _close_tickets(settings: Settings) -> int:
+    engine = db.create_engine(settings.database_url.get_secret_value())
+    try:
+        async with db.create_session_factory(engine)() as session:
+            return await auto_close(session, dt.datetime.now(dt.UTC))
     finally:
         await engine.dispose()
 

@@ -140,3 +140,16 @@ async def rated_trip_ids(
         select(Rating.trip_id).where(Rating.trip_id.in_(trip_ids), Rating.rater_role == rater_role)
     )
     return set(rows)
+
+
+async def set_hidden(session: AsyncSession, rating_id: uuid.UUID, hidden: bool) -> Rating | None:
+    """Moderation (API-314): a hidden rating leaves the ratee's average."""
+    row = await session.get(Rating, rating_id, with_for_update=True)
+    if row is None:
+        return None
+    row.is_hidden = hidden
+    await session.flush()
+    await refresh_average(
+        session, row.ratee_id, "DRIVER" if row.rater_role == "CUSTOMER" else "CUSTOMER"
+    )
+    return row
