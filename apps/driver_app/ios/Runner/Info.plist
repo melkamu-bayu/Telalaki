@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Telalaki Driver shares your location while you are online or on a job, so customers see where their goods are and nearby jobs reach you. / ተላላኪ ሾፌር መስመር ላይ ሲሆኑ ወይም ስራ ላይ ሲሆኑ አካባቢዎን ያጋራል።</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Telalaki Driver uses the camera to take your selfie and photos of your documents and vehicle for verification.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

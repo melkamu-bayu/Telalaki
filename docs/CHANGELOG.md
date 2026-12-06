@@ -1,5 +1,18 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.34 — 2026-12-06 — Milestone 8.2 records (driver app: going online and doing jobs)
+- **Going online (DS-13/14, API-072/073):** an approved driver opens Work from the welcome screen. Going online asks for location permission first, and the backend's eligibility reasons are shown (inactive account, vehicle, expired documents, blocked wallet). While online, the app uploads its position every 10 s; this is also the heartbeat. Leaving the screen goes offline.
+- **Offers (DS-15, API-074…076):** the offer card shows the countdown, the driver's earning and the fare, pickup and drop-off areas with distances, goods size, weight and handling, helpers and payment method. There is no address or contact before accepting (FR-DRV-07). Accepting sends an `Idempotency-Key`; declining asks for a reason.
+- **The job (DS-16…22, API-077…080):** the buttons follow the backend's `allowed_events`. Each event carries the current GPS fix and a device `event_id` that is kept across retries, so a resent event is applied once.
+  - Arrival: outside the 300 m geofence is refused. With a poor fix (worse than 100 m) the driver may arrive by describing where they are, and the arrival is flagged.
+  - Pickup: 1-5 camera photos and a "goods differ" flag.
+  - Delivery: the receiver's 4-digit code (wrong codes show the attempts left), the receiver's name and photos.
+  - Exceptions: cannot deliver (reason and photos), driver cancel (reason), and customer no-show (the app logs each call opened from the job screen and sends them).
+  - Cash (API-090): the full amount completes the trip; a different amount needs a note and goes to support. Then the driver rates the customer (FR-DRV-20).
+- **Limits:** location is shared only while the app is open (foreground). Background tracking needs a foreground service and the platform reviews for it, and is not built. There is no map or navigation yet (no Google Maps key); the job shows the addresses, landmarks and coordinates. The offline event queue (FR-DRV-16) is partial: a retried event reuses its id, but events are not stored on the device across restarts.
+- **Amharic:** 120 new strings need a native speaker's review.
+- **Verified:** `flutter analyze` is clean. 13 driver widget tests pass, 4 of them new, against a fake that applies the backend's event rules. The fake covers the geofence and override, the photo and code checks, the state machine, cash and rating. Not yet run against the live API from the app.
+
 ## 1.2.33 — 2026-12-06 — Milestone 8.1 records (customer app: booking, tracking, cancel, rating)
 - **Booking (CS-06…CS-15):** home lists the service types and any active trips. The booking flow is: pickup, drop-off, goods, vehicle and price, then review and Book now.
   - Goods: category, size, weight and handling. Prohibited categories cannot be chosen; size is required where the category needs it. Photos come from the camera or gallery and are uploaded as `CARGO_PHOTO`. The prohibited-goods declaration is required.

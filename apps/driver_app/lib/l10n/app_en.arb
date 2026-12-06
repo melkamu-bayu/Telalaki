@@ -78,7 +78,6 @@
   "fileRejected": "This file could not be used. Take a new photo.",
   "fileTooLarge": "The photo is too large. Take it again.",
   "frontSide": "Front side",
-  "goingOnlineLater": "Going online and receiving jobs will be available in an upcoming app update.",
   "goodsOnlyNotice": "Telalaki jobs are goods only — never passengers.",
   "heightCm": "Height",
   "idNumberNotNeeded": "You do not need to type your ID number; our team reads it from the photo.",
@@ -219,5 +218,253 @@
         "type": "String"
       }
     }
-  }
+  },
+  "goToWork": "Go to work",
+  "workTitle": "Work",
+  "youAreOnline": "You are online",
+  "youAreOffline": "You are offline",
+  "onlineHelp": "Nearby jobs are offered to you.",
+  "offlineHelp": "Go online to receive jobs.",
+  "keepAppOpen": "Keep the app open while you are online: your location is shared only while it is open.",
+  "waitingForJobs": "Waiting for jobs…",
+  "cannotGoOnline": "You cannot go online yet:",
+  "notEligibleNotActive": "Your account is not active.",
+  "notEligibleProfile": "Complete your profile.",
+  "notEligibleVehicle": "You need an approved vehicle.",
+  "notEligibleDriverDocs": "One of your documents has expired.",
+  "notEligibleVehicleDocs": "A vehicle document has expired.",
+  "notEligibleWallet": "Your wallet balance is blocked. Settle it with Telalaki.",
+  "gpsOff": "Turn on location (GPS).",
+  "gpsDenied": "Location permission is off. Allow it in Settings to work.",
+  "gpsUnavailable": "Your location could not be found. Try again in the open.",
+  "newJob": "New job",
+  "secondsLeft": "{seconds} s",
+  "@secondsLeft": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "youEarnOf": "You earn this of a {fare} fare.",
+  "@youEarnOf": {
+    "placeholders": {
+      "fare": {
+        "type": "String"
+      }
+    }
+  },
+  "offerPickup": "Pickup: {area} ({distance} away)",
+  "@offerPickup": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "offerDropoff": "Drop-off: {area} ({distance} trip)",
+  "@offerDropoff": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "pieces": "{count, plural, =1{1 piece} other{{count} pieces}}",
+  "@pieces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "helpersCount": "{count, plural, =1{1 helper} other{{count} helpers}}",
+  "@helpersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "floorsCount": "{count, plural, =1{1 floor} other{{count} floors}}",
+  "@floorsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderRef": "Order {reference}",
+  "@orderRef": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "payCash": "Cash",
+  "payDigital": "Digital payment",
+  "categoryUpgrade": "Offered to a larger vehicle at the booked price.",
+  "accept": "Accept",
+  "decline": "Decline",
+  "declineWhy": "Why are you declining?",
+  "declineTooFar": "Too far",
+  "declineGoods": "Goods not suitable for my vehicle",
+  "declineBusy": "Busy",
+  "declineLowFare": "Fare too low",
+  "offerGone": "This job is no longer available.",
+  "handlingFragile": "Fragile",
+  "handlingUpright": "Keep upright",
+  "handlingTwoPerson": "Two-person lift",
+  "handlingDry": "Keep dry",
+  "jobGoToPickup": "Go to pickup",
+  "jobAtPickup": "At pickup",
+  "jobLoading": "Loading",
+  "jobInTransit": "Delivering",
+  "jobAtDropoff": "At drop-off",
+  "jobDelivered": "Delivered",
+  "jobCompleted": "Completed",
+  "jobDeliveryFailed": "Delivery not possible: operations will contact you",
+  "jobCancelled": "Cancelled",
+  "jobReleased": "This job is no longer yours",
+  "youEarn": "You earn {amount}",
+  "@youEarn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupLabel": "Pickup",
+  "dropoffLabel": "Drop-off",
+  "callTooltip": "Call",
+  "phoneCopied": "The phone could not open the dialler. The number was copied.",
+  "goodsTitle": "Goods",
+  "collectCashOnDelivery": "Collect {amount} in cash",
+  "@collectCashOnDelivery": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedPickup": "I have arrived at pickup",
+  "startLoading": "Start loading",
+  "pickedUp": "Goods picked up",
+  "arrivedDropoff": "I have arrived at drop-off",
+  "deliver": "Deliver",
+  "customerNoShow": "Customer did not come",
+  "cannotDeliver": "Cannot deliver",
+  "cancelJob": "Cancel job",
+  "notAtStop": "You are {distance} m away. Arrive within {limit} m.",
+  "@notAtStop": {
+    "placeholders": {
+      "distance": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "poorGpsHelp": "Your GPS signal is weak. If you are at the stop, say where you are.",
+  "overrideReason": "Where are you exactly? (at least 10 characters)",
+  "arriveAnyway": "Confirm arrival",
+  "codeWrong": "Wrong code. {left} attempts left.",
+  "@codeWrong": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "codeLocked": "Too many wrong codes. Call support to confirm the delivery.",
+  "photoNeeded": "Take at least one photo.",
+  "noShowTooEarly": "Please keep waiting: you can report a no-show in {minutes} min.",
+  "@noShowTooEarly": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "callsRequired": "Call the customer at least twice from the app first.",
+  "jobChanged": "The job has changed. It was refreshed.",
+  "pickedUpTitle": "Photos of the loaded goods",
+  "confirmPickedUp": "Confirm pickup",
+  "goodsDiffer": "The goods differ from the list",
+  "deliverTitle": "Proof of delivery",
+  "deliveryCode": "Delivery code",
+  "deliveryCodeHelp": "Ask the receiver for the 4-digit code.",
+  "receivedBy": "Received by",
+  "confirmDelivered": "Confirm delivery",
+  "cannotDeliverTitle": "Why can you not deliver?",
+  "confirmCannotDeliver": "Report",
+  "reasonReceiverAbsent": "Receiver not there",
+  "reasonReceiverRefused": "Receiver refused the goods",
+  "reasonAddressUnreachable": "Address cannot be reached",
+  "reasonCargoDamaged": "Goods damaged",
+  "reasonBreakdown": "Vehicle breakdown",
+  "reasonCargoMismatch": "Goods differ from the booking",
+  "reasonProhibited": "Prohibited goods",
+  "reasonVehicleUnsuitable": "My vehicle cannot carry it safely",
+  "reasonEmergency": "Emergency",
+  "cancelJobTitle": "Cancel this job?",
+  "cancelJobWarning": "The job goes back to other drivers. Frequent cancellations affect your account.",
+  "confirmCancelJob": "Cancel job",
+  "noShowTitle": "Report a no-show?",
+  "noShowBody": "You called the customer {count} times from the app. The trip is cancelled and the no-show fee applies.",
+  "@noShowBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmNoShow": "Report no-show",
+  "back": "Back",
+  "photosTaken": "{count, plural, =0{No photos yet} =1{1 photo} other{{count} photos}}",
+  "@photosTaken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noteOptional": "Note (optional)",
+  "collectCash": "Collect {amount}",
+  "@collectCash": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashReceived": "Amount received (ETB)",
+  "cashDiffers": "Why is the amount different?",
+  "confirmCash": "Confirm cash received",
+  "cashToSupport": "The different amount was sent to support for review.",
+  "rateCustomer": "Rate the customer",
+  "tagReadyOnTime": "Ready on time",
+  "tagGoodsAsDescribed": "Goods as described",
+  "tagPolite": "Polite",
+  "tagKeptWaiting": "Kept me waiting",
+  "tagGoodsNotAsDescribed": "Goods not as described",
+  "tagRude": "Rude",
+  "sendRating": "Send rating",
+  "youRatedCustomer": "You rated the customer {stars} stars.",
+  "@youRatedCustomer": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "backToWork": "Back to work"
 }

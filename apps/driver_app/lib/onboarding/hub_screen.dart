@@ -5,6 +5,7 @@ import 'package:telalaki_core/telalaki_core.dart';
 import 'package:telalaki_ui/telalaki_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../work/work_screen.dart';
 import 'identity_screen.dart';
 import 'models.dart';
 import 'onboarding_api.dart';
@@ -304,8 +305,14 @@ class _Welcome extends StatelessWidget {
             leading: const Icon(Icons.check),
             title: Text(line),
           ),
-        const SizedBox(height: TelalakiSpacing.sm),
-        Text(l10n.goingOnlineLater),
+        const SizedBox(height: TelalakiSpacing.lg),
+        PrimaryButton(
+          key: const Key('go-to-work'),
+          label: l10n.goToWork,
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const WorkScreen())),
+        ),
       ],
     );
   }
