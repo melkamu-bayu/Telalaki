@@ -4,6 +4,16 @@ Other modules import only from this file.
 """
 
 from telalaki.modules.fleet.admin_router import router as admin_router
+from telalaki.modules.fleet.fit import (
+    DEFAULT_FILL_FACTOR,
+    Capacity,
+    FitResult,
+    Handling,
+    Item,
+    LoadingHelp,
+    Reason,
+    evaluate_fit,
+)
 from telalaki.modules.fleet.onboarding import (
     DriverContext,
     add_vehicle_document,
@@ -58,12 +68,19 @@ from telalaki.modules.fleet.review_schemas import (
 from telalaki.modules.fleet.router import router
 
 __all__ = [
+    "DEFAULT_FILL_FACTOR",
     "AdminVehicleDetailOut",
     "AdminVehicleOut",
     "AdminVehiclesOut",
+    "Capacity",
     "DocumentReviewIn",
     "DriverContext",
+    "FitResult",
+    "Handling",
+    "Item",
+    "LoadingHelp",
     "PhotoAngle",
+    "Reason",
     "ReasonCode",
     "ReasonIn",
     "ReviewDocumentOut",
@@ -82,6 +99,7 @@ __all__ = [
     "category_of",
     "close_vehicles",
     "current_documents",
+    "evaluate_fit",
     "format_reason",
     "list_vehicles",
     "onboarding_vehicle",
