@@ -180,3 +180,105 @@ export const REASON_CODES = [
   "SUSPECTED_FRAUD",
   "OTHER",
 ] as const;
+
+// ------------------------------------------------------------------ pricing (API-260…269)
+export type HandlingFlag = "FRAGILE" | "KEEP_UPRIGHT" | "KEEP_DRY" | "TWO_PERSON_LIFT";
+export const HANDLING_FLAGS: readonly HandlingFlag[] = ["FRAGILE", "KEEP_UPRIGHT", "KEEP_DRY", "TWO_PERSON_LIFT"];
+
+export type PriceRule = {
+  vehicle_category: string;
+  base_fare_santim: number;
+  included_km: string;
+  per_km_santim: number;
+  per_minute_santim: number;
+  minimum_fare_santim: number;
+  included_weight_kg: number;
+  per_extra_kg_santim: number;
+  oversize_threshold_cm: number | null;
+  oversize_item_fee_santim: number;
+  handling_fees: Partial<Record<HandlingFlag, number>>;
+  waiting_per_minute_santim: number;
+  helper_fee_santim: number;
+  floor_fee_santim: number;
+  night_surcharge_bps: number;
+  night_start: string | null;
+  night_end: string | null;
+  rounding_santim: number;
+};
+
+export type ServiceAdjustment = {
+  service_type: string;
+  adjustment_bps: number;
+  free_wait_pickup_min: number;
+  free_wait_dropoff_min: number;
+};
+
+export type FeeItem = {
+  code: string;
+  label_en: string;
+  label_am: string;
+  amount_santim: number;
+  vehicle_categories: string[] | null;
+  service_types: string[] | null;
+  commission_applicable: boolean;
+  is_active: boolean;
+};
+
+export type RuleSetSummary = {
+  id: string;
+  city_id: string;
+  version: number;
+  status: "DRAFT" | "SCHEDULED" | "ACTIVE" | "RETIRED";
+  is_placeholder: boolean;
+  effective_from: string | null;
+  effective_to: string | null;
+  notes: string | null;
+  created_by: string | null;
+  approved_by: string | null;
+  published_by: string | null;
+  published_at: string | null;
+  created_at: string;
+};
+
+export type RuleSet = RuleSetSummary & {
+  editors: string[];
+  approval_reason: string | null;
+  lock_version: number;
+  rules: PriceRule[];
+  adjustments: ServiceAdjustment[];
+  fee_items: FeeItem[];
+  can_publish: boolean;
+};
+
+export type CommissionRule = {
+  id: string;
+  city_id: string;
+  vehicle_category: string | null;
+  commission_bps: number;
+  service_fee_santim: number;
+  effective_from: string;
+  effective_to: string | null;
+  created_by: string | null;
+};
+
+export type QuoteOption = {
+  vehicle_category: { id: string; code: string; name_en: string; name_am: string };
+  suitable: boolean;
+  recommended: boolean;
+  breakdown: { code: string; label: string; amount: { amount: number; currency: string } }[] | null;
+  total: { amount: number; currency: string } | null;
+  unsuitable_reasons: string[] | null;
+};
+
+export type Simulation = {
+  route: { distance_m: number; duration_s: number; polyline: string | null; distance_source: string };
+  active: QuoteOption[] | null;
+  active_version: number | null;
+  draft: QuoteOption[] | null;
+  draft_version: number | null;
+};
+
+/** Santim to "1,234.50" (ETB). */
+export function etb(santim: number): string {
+  return (santim / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}

@@ -4,7 +4,9 @@ import type { Problem } from "@/lib/shared/problem";
 
 import { readConfig } from "./config";
 
-export type BackendResult<T> = { ok: true; status: number; data: T } | { ok: false; problem: Problem };
+export type BackendResult<T> =
+  | { ok: true; status: number; data: T; etag?: string }
+  | { ok: false; problem: Problem };
 
 type CallOptions = {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
@@ -14,6 +16,8 @@ type CallOptions = {
   /** Browser address, forwarded for the backend's per-IP limits (trusted only behind the ingress). */
   clientIp?: string | null;
   userAgent?: string | null;
+  /** Optimistic concurrency on versioned admin resources (DOC-10 §7). */
+  ifMatch?: string | null;
 };
 
 const TIMEOUT_MS = 15_000;
@@ -26,6 +30,7 @@ export async function callBackend<T>(path: string, options: CallOptions = {}): P
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
   if (options.clientIp) headers["X-Forwarded-For"] = options.clientIp;
   if (options.userAgent) headers["User-Agent"] = options.userAgent.slice(0, 500);
+  if (options.ifMatch) headers["If-Match"] = options.ifMatch;
   let response: Response;
   try {
     response = await fetch(`${apiUrl}/v1/admin${path}`, {
@@ -45,7 +50,10 @@ export async function callBackend<T>(path: string, options: CallOptions = {}): P
   } catch {
     body = null;
   }
-  if (response.ok) return { ok: true, status: response.status, data: body as T };
+  if (response.ok) {
+    const etag = response.headers.get("etag") ?? undefined;
+    return { ok: true, status: response.status, data: body as T, ...(etag ? { etag } : {}) };
+  }
   const raw = (body ?? {}) as Record<string, unknown>;
   return {
     ok: false,

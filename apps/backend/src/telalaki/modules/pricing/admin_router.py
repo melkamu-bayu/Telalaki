@@ -13,6 +13,7 @@ from telalaki.modules.pricing.admin_schemas import (
     CommissionOut,
     CommissionsOut,
     FeeItemsPut,
+    PricingReferenceOut,
     PublishIn,
     RuleSetCreate,
     RuleSetOut,
@@ -140,3 +141,11 @@ async def add_commission(
 ) -> CommissionOut:
     """API-265."""
     return await admin.add_commission(session, principal, city_id, body, client_ip(request))
+
+
+@router.get("/reference")
+async def pricing_reference(
+    principal: View, session: DbSession, city_id: Annotated[uuid.UUID, Query()]
+) -> PricingReferenceOut:
+    """Vehicle categories, service types and bookable cargo for the pricing screens."""
+    return await admin.reference(session, principal, city_id)

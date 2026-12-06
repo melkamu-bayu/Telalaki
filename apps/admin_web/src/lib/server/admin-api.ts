@@ -9,7 +9,7 @@ import { callBackend } from "./backend";
 import { readConfig } from "./config";
 import { SESSION_COOKIE } from "./session";
 
-export type ReadResult<T> = { ok: true; data: T } | { ok: false; problem: Problem };
+export type ReadResult<T> = { ok: true; data: T; etag?: string } | { ok: false; problem: Problem };
 
 /**
  * Admin API read for Server Components, with the admin's session. An expired session goes
@@ -26,7 +26,7 @@ export async function adminGet<T>(path: string, query?: Record<string, string | 
   const search = params.size ? `?${params}` : "";
   const result = await callBackend<T>(`${path}${search}`, { token });
   if (!result.ok && result.problem.status === 401) redirect("/login?reason=expired");
-  return (result.ok ? { ok: true, data: result.data } : result) as ReadResult<T>;
+  return (result.ok ? { ok: true, data: result.data, etag: result.etag } : result) as ReadResult<T>;
 }
 
 export type City = { id: string; name_en: string; name_am: string };

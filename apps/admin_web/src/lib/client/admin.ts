@@ -2,18 +2,26 @@ import type { Problem } from "@/lib/shared/problem";
 
 import type { BffResult } from "./bff";
 
-/** Sends an admin write through the BFF (same-origin, CSRF header, session cookie). */
+export type WriteResult<T> = BffResult<T> & { etag?: string };
+
+/**
+ * Sends an admin write through the BFF (same-origin, CSRF header, session cookie).
+ * ``ifMatch`` carries the ETag of a versioned resource; the new ETag comes back.
+ */
 export async function adminWrite<T = unknown>(
   method: "POST" | "PATCH" | "PUT",
   path: string,
   body: unknown = {},
-): Promise<BffResult<T>> {
+  ifMatch?: string,
+): Promise<WriteResult<T>> {
   let response: Response;
+  const headers: Record<string, string> = { "Content-Type": "application/json", "X-Telalaki-CSRF": "1" };
+  if (ifMatch) headers["If-Match"] = ifMatch;
   try {
     response = await fetch(`/bff/admin/${path}`, {
       method,
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-Telalaki-CSRF": "1" },
+      headers,
       body: JSON.stringify(body),
     });
   } catch {
@@ -21,7 +29,7 @@ export async function adminWrite<T = unknown>(
   }
   if (response.status === 204) return { ok: true, data: undefined as T };
   const data = (await response.json().catch(() => null)) as unknown;
-  if (response.ok) return { ok: true, data: data as T };
+  if (response.ok) return { ok: true, data: data as T, etag: response.headers.get("etag") ?? undefined };
   const p = (data ?? {}) as Partial<Problem>;
   return {
     ok: false,

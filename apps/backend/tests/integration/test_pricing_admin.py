@@ -266,3 +266,20 @@ async def test_commission_versions(env: Env, restore: None) -> None:
         uuid.UUID(pickup["quote_id"]),
     )
     assert bps == "1600"
+
+
+async def test_reference_needs_only_pricing_view(env: Env) -> None:
+    async with env.auth.client() as c:
+        finance = Pricing(await _staff(env, c, "FINANCE_OFFICER"))  # no config.catalog
+        r = await finance.send("GET", f"/reference?city_id={ADDIS_ABABA}")
+        assert r.status_code == 200, r.text
+        ref = r.json()
+        vehicles = {v["code"]: v for v in ref["vehicle_categories"]}
+        assert vehicles["PICKUP"]["active_in_city"] is True
+        assert vehicles["TRUCK_MEDIUM"]["active_in_city"] is False
+        assert {s["code"] for s in ref["service_types"]} >= {"EXPRESS", "FURNITURE"}
+        cargo = {x["code"] for x in ref["cargo_categories"]}
+        assert "FURNITURE" in cargo
+        assert all(len(x["id"]) == 36 for x in ref["cargo_categories"])
+        support = Pricing(await _staff(env, c, "SUPPORT_AGENT"))
+        assert (await support.send("GET", f"/reference?city_id={ADDIS_ABABA}")).status_code == 403

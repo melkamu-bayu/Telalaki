@@ -1,5 +1,12 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.18 — 2026-12-05 — Milestone 4.4 records (admin pricing screens)
+- Admin portal `/pricing` (AS-37): versions per city with placeholder/approved status, "Create draft from active", commission history and a new-commission form (`pricing.approve`). `/pricing/{id}`: grid editor of the prices per vehicle category and of the service-type adjustments, with cells that differ from the active set highlighted; approved-fee catalogue editor; publish form for the checker (with "prices approved by the Owner" and its reason); price simulator comparing the active set and the draft. The red "Placeholder prices — not for production" banner (DOC-16 §17.3) shows on every pricing screen while the active set is a placeholder.
+- BFF: pricing writes added to the allowlist; `If-Match` is forwarded only in the backend's ETag format and the new `ETag` is returned; query parameters are allowed per route (only `city_id`, a UUID, on commission rules); body limit 64 KB. `GET /v1/admin/pricing/reference` gives the codes the screens need with `pricing.view` alone.
+- The web CI job now runs the unit tests (`npm test --if-present`).
+- Verified locally end to end (30 checks): customer quote, draft created and edited through the portal with If-Match (428 and 412 cases), maker refused, simulator equal to the customer quote, second admin invited and publishing, new quotes on the new version, commission version. Night window times are kept from the copied set; editing them in the grid is not offered yet.
+- Scope and requirements are unchanged.
+
 ## 1.2.17 — 2026-12-05 — Milestone 4.4 records (admin pricing, backend)
 - Admin pricing API under `/v1/admin/pricing`: rule set list and detail (API-260), draft copied from the active set (API-261), whole-draft edit of rules and service-type adjustments (API-262) and of the approved-fee catalogue (API-269), publish (API-263), simulator (API-264), commission rules (API-265). Every change is audited with its reason.
 - Maker-checker (DOC-12 §5): every admin who creates or edits a draft is recorded in `editors` (migration 0011, additive); publishing needs `pricing.approve` from someone outside that list (`403 MAKER_CHECKER_REQUIRED`). Drafts carry an ETag; edits need `If-Match` (428 without it, `412 VERSION_CONFLICT` when stale). A draft must price every active category of its city before it can be published.

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { handleAdminWrite, isAllowedWrite } from "@/lib/server/admin-write";
+import { allowedQuery, handleAdminWrite, isAllowedWrite } from "@/lib/server/admin-write";
 import { SESSION_COOKIE } from "@/lib/server/session";
 
 const ORIGIN = "http://localhost:3000";
@@ -10,19 +10,19 @@ const DOC = "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f";
 type Call = { url: string; init: RequestInit };
 let calls: Call[];
 
-function backend(status: number, body?: unknown) {
+function backend(status: number, body?: unknown, headers: Record<string, string> = {}) {
   calls = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       calls.push({ url, init });
-      return new Response(body === undefined ? null : JSON.stringify(body), { status });
+      return new Response(body === undefined ? null : JSON.stringify(body), { status, headers });
     }),
   );
 }
 
-function request(method: string, path: string, body: unknown, headers: Record<string, string> = {}, session = true) {
-  return new NextRequest(`${ORIGIN}/bff/admin/${path}`, {
+function request(method: string, path: string, body: unknown, headers: Record<string, string> = {}, session = true, query = "") {
+  return new NextRequest(`${ORIGIN}/bff/admin/${path}${query}`, {
     method,
     body: typeof body === "string" ? body : JSON.stringify(body),
     headers: {
@@ -133,8 +133,66 @@ describe("handleAdminWrite", () => {
     expect(res.status).toBe(422);
     res = await handleAdminWrite(request("PUT", "fit-matrix", "{not json"), ["fit-matrix"]);
     expect(res.status).toBe(422);
-    res = await handleAdminWrite(request("PUT", "fit-matrix", { reason: "x".repeat(30_000) }), ["fit-matrix"]);
+    res = await handleAdminWrite(request("PUT", "fit-matrix", { reason: "x".repeat(70_000) }), ["fit-matrix"]);
     expect(res.status).toBe(413);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("pricing writes", () => {
+  const ETAG = `"rs-${D}-3"`;
+
+  it("allows only the pricing routes, with city_id on commission rules", () => {
+    expect(isAllowedWrite("POST", "pricing/rule-sets")).toBe(true);
+    expect(isAllowedWrite("PUT", `pricing/rule-sets/${D}`)).toBe(true);
+    expect(isAllowedWrite("PUT", `pricing/rule-sets/${D}/fee-items`)).toBe(true);
+    expect(isAllowedWrite("POST", `pricing/rule-sets/${D}/publish`)).toBe(true);
+    expect(isAllowedWrite("POST", "pricing/simulate")).toBe(true);
+    expect(isAllowedWrite("POST", "pricing/commission-rules")).toBe(true);
+    expect(isAllowedWrite("PATCH", `pricing/rule-sets/${D}`)).toBe(false);
+    expect(isAllowedWrite("POST", `pricing/rule-sets/${D}/approve`)).toBe(false);
+    expect(allowedQuery("POST", "pricing/commission-rules", new URLSearchParams({ city_id: D }))).toBe(`?city_id=${D}`);
+    expect(allowedQuery("POST", "pricing/commission-rules", new URLSearchParams({ city_id: "x" }))).toBeNull();
+    expect(allowedQuery("POST", "pricing/commission-rules", new URLSearchParams({ admin: D }))).toBeNull();
+    expect(allowedQuery("POST", "pricing/simulate", new URLSearchParams({ city_id: D }))).toBeNull();
+    expect(allowedQuery("POST", "pricing/simulate", new URLSearchParams())).toBe("");
+  });
+
+  it("forwards If-Match and returns the new ETag", async () => {
+    backend(200, { id: D }, { etag: `"rs-${D}-4"` });
+    const res = await handleAdminWrite(
+      request("PUT", `pricing/rule-sets/${D}`, { rules: [], adjustments: [], reason: "x" }, { "if-match": ETAG }),
+      ["pricing", "rule-sets", D],
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("etag")).toBe(`"rs-${D}-4"`);
+    expect((calls[0].init.headers as Record<string, string>)["If-Match"]).toBe(ETAG);
+  });
+
+  it("refuses a malformed If-Match without calling the backend", async () => {
+    backend(200, {});
+    const res = await handleAdminWrite(
+      request("PUT", `pricing/rule-sets/${D}`, {}, { "if-match": '"anything"' }),
+      ["pricing", "rule-sets", D],
+    );
+    expect(res.status).toBe(412);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("forwards the commission city and refuses other query parameters", async () => {
+    backend(201, { id: D });
+    let res = await handleAdminWrite(
+      request("POST", "pricing/commission-rules", { commission_bps: 1500, reason: "x" }, {}, true, `?city_id=${D}`),
+      ["pricing", "commission-rules"],
+    );
+    expect(res.status).toBe(201);
+    expect(calls[0].url).toBe(`http://api.test/v1/admin/pricing/commission-rules?city_id=${D}`);
+    backend(201, { id: D });
+    res = await handleAdminWrite(
+      request("POST", "pricing/commission-rules", {}, {}, true, `?city_id=${D}&admin=1`),
+      ["pricing", "commission-rules"],
+    );
+    expect(res.status).toBe(422);
     expect(calls).toHaveLength(0);
   });
 });

@@ -173,3 +173,30 @@ class SimulationOut(BaseModel):
     active_version: int | None
     draft: list[OptionOut] | None
     draft_version: int | None
+
+
+class ReferenceCategoryOut(BaseModel):
+    code: str
+    name_en: str | None
+    active_in_city: bool
+    max_helpers: int | None
+
+
+class ReferenceServiceOut(BaseModel):
+    code: str
+    name_en: str
+    offers_helpers: bool
+    size_presets: list[str]
+    active_in_city: bool
+
+
+class ReferenceCargoOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name_en: str
+
+
+class PricingReferenceOut(BaseModel):
+    vehicle_categories: list[ReferenceCategoryOut]
+    service_types: list[ReferenceServiceOut]
+    cargo_categories: list[ReferenceCargoOut]

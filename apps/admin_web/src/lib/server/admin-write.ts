@@ -18,7 +18,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
  * BFF never becomes a general proxy. Body validation and permission checks stay in the
  * backend, which rejects unknown fields (extra=forbid) and checks the role and city scope.
  */
-const ROUTES: ReadonlyArray<readonly [WriteMethod, RegExp]> = [
+const ROUTES: ReadonlyArray<readonly [WriteMethod, RegExp, ReadonlyArray<string>?]> = [
   ["POST", new RegExp(`^drivers/${UUID}/documents/${UUID}/review$`)], // API-232
   ["POST", new RegExp(`^drivers/${UUID}/(approve|reject|request-changes|suspend|reactivate|deactivate)$`)], // API-233…238
   ["POST", new RegExp(`^vehicles/${UUID}/review$`)], // API-242
@@ -26,13 +26,39 @@ const ROUTES: ReadonlyArray<readonly [WriteMethod, RegExp]> = [
   ["POST", new RegExp(`^vehicles/${UUID}/suspend$`)], // API-244
   ["PATCH", new RegExp(`^(vehicle-categories|cargo-categories|service-types)/${UUID}$`)], // API-292/293/298
   ["PUT", /^fit-matrix$/], // API-299
+  ["POST", /^pricing\/rule-sets$/], // API-261
+  ["PUT", new RegExp(`^pricing/rule-sets/${UUID}(/fee-items)?$`)], // API-262, API-269
+  ["POST", new RegExp(`^pricing/rule-sets/${UUID}/publish$`)], // API-263
+  ["POST", /^pricing\/simulate$/], // API-264 (reads only)
+  ["POST", /^pricing\/commission-rules$/, ["city_id"]], // API-265
 ];
 
-export function isAllowedWrite(method: string, path: string): method is WriteMethod {
-  return ROUTES.some(([m, pattern]) => m === method && pattern.test(path));
+function route(method: string, path: string) {
+  return ROUTES.find(([m, pattern]) => m === method && pattern.test(path));
 }
 
-const MAX_BODY = 20_000;
+export function isAllowedWrite(method: string, path: string): method is WriteMethod {
+  return route(method, path) !== undefined;
+}
+
+/**
+ * Query parameters a route may carry: only the names it lists, each a UUID. Returns the
+ * query string to forward, or null when anything else was sent.
+ */
+export function allowedQuery(method: string, path: string, params: URLSearchParams): string | null {
+  const names = route(method, path)?.[2] ?? [];
+  const out = new URLSearchParams();
+  for (const [key, value] of params) {
+    if (!names.includes(key) || !new RegExp(`^${UUID}$`).test(value) || out.has(key)) return null;
+    out.set(key, value);
+  }
+  return out.size ? `?${out}` : "";
+}
+
+/** ETags of admin rule sets look like "rs-<uuid>-<version>" (DOC-10 §7); nothing else is sent on. */
+const IF_MATCH = new RegExp(`^"rs-${UUID}-[0-9]{1,9}"$`);
+
+const MAX_BODY = 64_000;
 
 function problem(p: Problem): NextResponse {
   const res = NextResponse.json(p, { status: p.status, headers: { "Cache-Control": "no-store" } });
@@ -50,6 +76,13 @@ export async function handleAdminWrite(request: NextRequest, segments: string[])
   const method = request.method;
   if (!isAllowedWrite(method, path)) return problem({ status: 404, code: "NOT_FOUND" });
 
+  const query = allowedQuery(method, path, request.nextUrl.searchParams);
+  if (query === null) return problem({ status: 422, code: "VALIDATION_ERROR", title: "Unexpected query parameters" });
+  const ifMatch = request.headers.get("if-match");
+  if (ifMatch !== null && !IF_MATCH.test(ifMatch)) {
+    return problem({ status: 412, code: "VERSION_CONFLICT", title: "Reload the page and try again" });
+  }
+
   const session = request.cookies.get(SESSION_COOKIE)?.value;
   if (!session) return problem({ status: 401, code: "UNAUTHENTICATED", title: "Sign in again" });
 
@@ -65,9 +98,10 @@ export async function handleAdminWrite(request: NextRequest, segments: string[])
     return problem({ status: 422, code: "VALIDATION_ERROR", title: "Expected a JSON object" });
   }
 
-  const result = await callBackend<unknown>(`/${path}`, {
+  const result = await callBackend<unknown>(`/${path}${query}`, {
     method,
     body,
+    ifMatch,
     token: session,
     clientIp: clientIp(request),
     userAgent: request.headers.get("user-agent"),
@@ -78,5 +112,7 @@ export async function handleAdminWrite(request: NextRequest, segments: string[])
     return res;
   }
   if (result.status === 204) return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
-  return NextResponse.json(result.data, { status: result.status, headers: { "Cache-Control": "no-store" } });
+  const headers: Record<string, string> = { "Cache-Control": "no-store" };
+  if (result.etag) headers.ETag = result.etag;
+  return NextResponse.json(result.data, { status: result.status, headers });
 }

@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from telalaki.core.errors import AppError
 from telalaki.modules.admin.api import AdminPrincipal
 from telalaki.modules.audit.api import AuditEntry, record
-from telalaki.modules.catalog.api import service_type_ids
+from telalaki.modules.catalog.api import list_cargo, list_service_types, service_type_ids
 from telalaki.modules.fleet.api import quotable_categories, vehicle_category_ids
 from telalaki.modules.pricing import errors
 from telalaki.modules.pricing.admin_schemas import (
@@ -33,7 +33,11 @@ from telalaki.modules.pricing.admin_schemas import (
     CommissionsOut,
     FeeItemOut,
     FeeItemsPut,
+    PricingReferenceOut,
     PublishIn,
+    ReferenceCargoOut,
+    ReferenceCategoryOut,
+    ReferenceServiceOut,
     RuleOut,
     RuleSetCreate,
     RuleSetOut,
@@ -606,4 +610,40 @@ async def simulate(
         active_version=None if active is None else active.version,
         draft=None if draft_eval is None else draft_eval.options,
         draft_version=None if draft is None else draft.version,
+    )
+
+
+# ------------------------------------------------------------------------------ reference
+async def reference(
+    session: AsyncSession, principal: AdminPrincipal, city_id: uuid.UUID
+) -> PricingReferenceOut:
+    """Codes and names the pricing screens need, readable with ``pricing.view`` alone."""
+    if not principal.allows(VIEW, city_id):
+        raise _forbidden()
+    active = {c.code: c for c in await quotable_categories(session, city_id)}
+    return PricingReferenceOut(
+        vehicle_categories=[
+            ReferenceCategoryOut(
+                code=code,
+                name_en=active[code].name_en if code in active else None,
+                active_in_city=code in active,
+                max_helpers=active[code].max_helpers if code in active else None,
+            )
+            for code in sorted(await vehicle_category_ids(session))
+        ],
+        service_types=[
+            ReferenceServiceOut(
+                code=s.code,
+                name_en=s.name_en,
+                offers_helpers=s.offers_helpers,
+                size_presets=s.size_presets,
+                active_in_city=s.is_active and s.cities.get(city_id, False),
+            )
+            for s in (await list_service_types(session)).items
+        ],
+        cargo_categories=[
+            ReferenceCargoOut(id=c.id, code=c.code, name_en=c.name_en)
+            for c in (await list_cargo(session)).items
+            if c.is_active and not c.is_prohibited
+        ],
     )
