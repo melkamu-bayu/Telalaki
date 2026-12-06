@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from telalaki.core import idempotency
 from telalaki.core.deps import DbSession
-from telalaki.modules.bookings.api import DriverTripOut, TripSecretsDep
+from telalaki.modules.bookings.api import DriverTripOut, TripEventIn, TripSecretsDep
 from telalaki.modules.dispatch import service
 from telalaki.modules.dispatch.schemas import AvailabilityIn, AvailabilityOut, DeclineIn, OfferOut
 from telalaki.modules.identity.api import ActiveDriver
@@ -69,3 +69,33 @@ async def active_trip(
     if trip is None:
         return Response(status_code=204, headers=NO_STORE)
     return JSONResponse(trip.model_dump(mode="json"), headers=NO_STORE)
+
+
+@router.get("/driver/trips/{trip_id}")
+async def get_trip(
+    trip_id: uuid.UUID,
+    principal: ActiveDriver,
+    session: DbSession,
+    secrets: TripSecretsDep,
+    response: Response,
+) -> DriverTripOut:
+    """Trip detail for its driver (API-079)."""
+    response.headers.update(NO_STORE)
+    return await service.driver_trip(session, secrets, principal.user_id, trip_id)
+
+
+@router.post("/driver/trips/{trip_id}/events", response_model=DriverTripOut)
+async def trip_event(
+    trip_id: uuid.UUID,
+    body: TripEventIn,
+    principal: ActiveDriver,
+    session: DbSession,
+    secrets: TripSecretsDep,
+) -> Response:
+    """Progress the trip (API-080). 204 after a cancellation: the trip is no longer yours."""
+    view = await service.trip_event(
+        session, secrets, principal.user_id, trip_id, body, dt.datetime.now(dt.UTC)
+    )
+    if view is None:
+        return Response(status_code=204, headers=NO_STORE)
+    return JSONResponse(view.model_dump(mode="json"), headers=NO_STORE)

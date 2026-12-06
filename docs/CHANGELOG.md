@@ -1,5 +1,22 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.20 — 2026-12-05 — Milestone 5.4 records (trip progress and proof of delivery)
+- **Driver trip events (API-080, FR-DRV-10…14):** arrived at pickup, start loading, picked up, arrived at drop-off, delivered, cannot deliver, and driver cancel. Each event carries the device's `event_id`, stored on the status history row, so an event replayed from the offline queue is applied once (FR-DRV-16); events no longer valid get `409 INVALID_STATE_TRANSITION`. Device time and location are recorded with each event. The driver view lists the `allowed_events` of the current status.
+- **Geofences:** arrivals within 300 m of the stop (settings `trip.pickup_geofence_m`, `trip.dropoff_geofence_m`); otherwise `422 GEOFENCE_VIOLATION` with the distance. With a poor GPS fix (worse than 100 m [BASELINE]) the driver may arrive by giving a reason; the arrival is flagged `GEOFENCE_OVERRIDE` in the history (DOC-15 §3).
+- **Pickup:** 1–5 loading photos required (`PHOTO_REQUIRED`); a pickup proof is stored with the distance from the stop; the driver may flag that the goods differ from the list (`CARGO_MISMATCH`, for an operations adjustment).
+- **Delivery (D-11, DOC-15 §10):** the receiver's 4-digit code, checked against its HMAC; wrong codes count even though the event is refused, and after 5 (`trip.delivery_code_max_attempts`) the delivery needs support. 1–5 delivery photos and the receiver's name are required; a signature is optional. The proof records time, place and distance from the drop-off. The trip's payment becomes `PENDING`.
+- **Cannot deliver (DOC-15 §15):** reason code and at least one photo → `DELIVERY_FAILED`; the driver may arrive again when a retry is agreed.
+- **Driver cancel before pickup (FR-DRV-12):** reason code → `SEARCHING`; the assignment ends `DRIVER_CANCELLED`, the driver is freed, the search starts again and never offers the trip to that driver. Not possible once loading has started.
+- **Customer view (FR-CUS-20):** proof of delivery (time, method, receiver name, signature present, distance) and signed links to the booking, pickup and delivery photos on `GET /v1/trips/{id}`; delivery and pickup photos for 7 days after delivery. `GET /v1/driver/trips/{id}` for the driver (API-079).
+- Migration 0013: `trip_proofs` as in the reference schema, and the three trip settings with the DOC-13 §11 defaults.
+- **Choices recorded for review:**
+  - The driver is freed and the assignment ends at delivery, so the driver can take the next job while the payment is settled; the driver confirms cash later.
+  - Photos of a failed delivery are kept as `INCIDENT` and not shown to the customer.
+  - A driver's cancellation answers `204`: the trip is no longer theirs.
+- **Not implemented yet:** customer no-show (needs the C4 fee), return to pickup and its proof (decided by operations), admin POD override (API-255), cash confirmation and completion (needs the ledger), receiver SMS on arrival, ops tickets for failed deliveries (events are in the outbox), the free-waiting clock and waiting fees.
+- Verified: integration tests (geofence, replay, photos, code attempts and lock-out, proof shown to the customer, driver cancel and re-offer, failed delivery and flagged retry) and a live run on the local stack from booking to delivery with real scanned photos.
+- Scope and requirements are unchanged.
+
 ## 1.2.19 — 2026-12-05 — Milestone 5.1–5.3 records (booking and dispatch)
 - **Bookings (API-039…041, API-043):** `POST /v1/trips` books one of the customer's own unexpired, unused quotes; route, goods, helpers, floors and price come from the quote (DOC-10 §10.3). Idempotency-Key required (DOC-10 §8: replay on the same body, `409 IDEMPOTENCY_KEY_REUSED` on another). One active trip per customer and no new booking while a delivered trip is unpaid (FR-CUS-14, enforced also by a unique index). References `TL-YYMMDD-NNNNN` in the city's local date. Booking photos are attached through the media rules. `GET /v1/trips` (history with active/completed/cancelled filters, order reference, cursor) and `GET /v1/trips/{id}` with server-computed `allowed_actions`.
 - **Trip state machine** (DOC-15 §3): every status change goes through one function that checks the move, stamps the timeline, bumps the version and writes the status history and an outbox event.

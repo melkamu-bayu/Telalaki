@@ -123,7 +123,7 @@ async def cleanup(db: asyncpg.Connection, phones: list[str]) -> None:
         await db.execute(
             "UPDATE quotes SET used_by_trip_id = NULL WHERE used_by_trip_id = ANY($1)", trips
         )
-        for table in ("trip_offers", "driver_assignments", "trip_status_history"):
+        for table in ("trip_offers", "driver_assignments", "trip_status_history", "trip_proofs"):
             await db.execute(f"DELETE FROM {table} WHERE trip_id = ANY($1)", trips)  # noqa: S608
         await db.execute("DELETE FROM trips WHERE id = ANY($1)", trips)  # stops, goods: cascade
         await db.execute("DELETE FROM outbox_events WHERE aggregate_id = ANY($1)", trips)

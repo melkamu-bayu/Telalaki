@@ -15,8 +15,9 @@ from telalaki.modules.bookings.dispatching import (
     trip_city,
     trip_status,
 )
+from telalaki.modules.bookings.progress import EventOutcome, apply_driver_event
 from telalaki.modules.bookings.router import router
-from telalaki.modules.bookings.schemas import DriverTripOut
+from telalaki.modules.bookings.schemas import DriverTripOut, TripEventIn
 from telalaki.modules.bookings.service import driver_trip_view
 from telalaki.modules.bookings.state import SYSTEM, Actor
 
@@ -24,9 +25,12 @@ __all__ = [
     "SYSTEM",
     "Actor",
     "DriverTripOut",
+    "EventOutcome",
+    "TripEventIn",
     "TripForDispatch",
     "TripSecrets",
     "TripSecretsDep",
+    "apply_driver_event",
     "assign_driver",
     "driver_trip_view",
     "lock_searching_trip",

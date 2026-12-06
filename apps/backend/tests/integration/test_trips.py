@@ -11,7 +11,8 @@ import asyncpg
 import httpx
 import pytest
 
-from telalaki.core.config import get_settings
+from telalaki.core.config import Settings, get_settings
+from telalaki.modules.media.api import build_media_static
 from tests.integration.auth_helpers import AuthEnv, make_auth_env
 from tests.integration.test_quotes import _cargo, _customer, _furniture_body
 
@@ -21,6 +22,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 async def env() -> AsyncIterator[AuthEnv]:
     async for e in make_auth_env():
+        e.app.state.media_static = build_media_static(Settings())  # type: ignore[call-arg]
         yield e
 
 

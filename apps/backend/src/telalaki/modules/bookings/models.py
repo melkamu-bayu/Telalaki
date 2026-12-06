@@ -263,3 +263,32 @@ class TripStatusHistory(Base):
     client_time: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     idempotency_key: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[CreatedAt]
+
+
+PROOF_TYPES = ("PICKUP", "DELIVERY", "RETURN")
+PROOF_METHODS = ("DELIVERY_CODE", "ADMIN_OVERRIDE", "PHOTO_ONLY")
+
+
+class TripProof(Base):
+    """Proof of pickup and of delivery (FR-DRV-10/11, DOC-15 §10): when, where (and how far
+    from the stop), by which method; photos are in ``trip_cargo_photos``."""
+
+    __tablename__ = "trip_proofs"
+    __table_args__ = (
+        UniqueConstraint("trip_id", "proof_type"),
+        CheckConstraint(one_of("proof_type", PROOF_TYPES), name="proof_type"),
+        CheckConstraint(one_of("method", PROOF_METHODS), name="method"),
+    )
+    id: Mapped[UuidPk]
+    trip_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("trips.id"))
+    proof_type: Mapped[str] = mapped_column(Text)
+    method: Mapped[str] = mapped_column(Text)
+    receiver_name: Mapped[str | None] = mapped_column(Text)
+    signature_file_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("files.id"))
+    location: Mapped[Any | None] = mapped_column(
+        Geography(geometry_type="POINT", srid=4326, spatial_index=False)
+    )
+    distance_to_stop_m: Mapped[int | None] = mapped_column(Integer)
+    override_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))
+    override_reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[CreatedAt]

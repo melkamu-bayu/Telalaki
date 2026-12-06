@@ -27,9 +27,11 @@ from telalaki.modules.bookings.models import (
     TripCargo,
     TripCargoPhoto,
     TripItem,
+    TripProof,
     TripStatusHistory,
     TripStop,
 )
+from telalaki.modules.bookings.progress import DRIVER_EVENTS
 from telalaki.modules.bookings.schemas import (
     CancelIn,
     CancellationOut,
@@ -40,7 +42,9 @@ from telalaki.modules.bookings.schemas import (
     ItemOut,
     MoneyOut,
     PaymentOut,
+    PhotoOut,
     PlaceOut,
+    ProofOut,
     ReceiverOut,
     RefOut,
     TimelineOut,
@@ -56,7 +60,7 @@ from telalaki.modules.customers.api import customer_profile_state
 from telalaki.modules.drivers.api import driver_rating
 from telalaki.modules.fleet.api import vehicle_card, vehicle_category_names
 from telalaki.modules.identity.api import users_by_id
-from telalaki.modules.media.api import attach_file
+from telalaki.modules.media.api import MediaStatic, attach_file, review_urls
 from telalaki.modules.pricing.api import mark_quote_used, quote_for_booking, quoted_driver_earning
 
 ENDPOINT_CREATE = "POST /v1/trips"
@@ -391,14 +395,61 @@ async def trip_view(session: AsyncSession, secrets: TripSecrets, trip: Trip) -> 
         ),
         cancellation=CancellationOut(allowed=trip.status == "SEARCHING", fee=MoneyOut(amount=0)),
         allowed_actions=allowed_actions(trip),
+        proof_of_delivery=await _proof(session, trip),
         created_at=trip.created_at,
     )
 
 
+async def _proof(session: AsyncSession, trip: Trip) -> ProofOut | None:
+    proof = await session.scalar(
+        select(TripProof).where(TripProof.trip_id == trip.id, TripProof.proof_type == "DELIVERY")
+    )
+    if proof is None:
+        return None
+    return ProofOut(
+        delivered_at=trip.delivered_at or proof.created_at,
+        method=proof.method,
+        receiver_name=proof.receiver_name,
+        has_signature=proof.signature_file_id is not None,
+        distance_to_dropoff_m=proof.distance_to_stop_m,
+    )
+
+
+POD_VISIBLE = dt.timedelta(days=7)  # DOC-15 §10: POD photos viewable for 7 days
+
+
+async def _photos(
+    session: AsyncSession, static: MediaStatic, trip: Trip, now: dt.datetime
+) -> list[PhotoOut]:
+    """Signed links to the trip's booking, pickup and delivery photos (FR-CUS-20)."""
+    rows = (
+        await session.execute(
+            select(TripCargoPhoto.file_id, TripCargoPhoto.stage)
+            .where(TripCargoPhoto.trip_id == trip.id, TripCargoPhoto.stage != "INCIDENT")
+            .order_by(TripCargoPhoto.created_at)
+        )
+    ).all()
+    if trip.delivered_at is not None and now - trip.delivered_at > POD_VISIBLE:
+        rows = [r for r in rows if r.stage == "BOOKING"]
+    urls = await review_urls(session, static, [r.file_id for r in rows])
+    return [
+        PhotoOut(stage=stage, url=urls[fid].url, expires_at=urls[fid].expires_at)
+        for fid, stage in rows
+        if fid in urls
+    ]
+
+
 async def get_trip(
-    session: AsyncSession, secrets: TripSecrets, customer_id: uuid.UUID, trip_id: uuid.UUID
+    session: AsyncSession,
+    secrets: TripSecrets,
+    static: MediaStatic,
+    customer_id: uuid.UUID,
+    trip_id: uuid.UUID,
 ) -> TripOut:
-    return await trip_view(session, secrets, await _own_trip(session, customer_id, trip_id))
+    trip = await _own_trip(session, customer_id, trip_id)
+    view = await trip_view(session, secrets, trip)
+    view.photos = await _photos(session, static, trip, dt.datetime.now(dt.UTC))
+    return view
 
 
 def _cursor(at: dt.datetime, trip_id: uuid.UUID) -> str:
@@ -559,4 +610,5 @@ async def driver_trip_view(
         quoted_total=MoneyOut(amount=trip.quoted_total_santim),
         driver_earning=MoneyOut(amount=await quoted_driver_earning(session, trip.quote_id)),
         status_timeline=view.status_timeline,
+        allowed_events=list(DRIVER_EVENTS.get(trip.status, ())),
     )

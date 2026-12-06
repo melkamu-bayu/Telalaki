@@ -6,7 +6,7 @@ import uuid
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from telalaki.core import idempotency
@@ -14,7 +14,10 @@ from telalaki.core.errors import AppError
 from telalaki.integrations.routes import Point, great_circle_m
 from telalaki.modules.bookings.api import (
     Actor,
+    DriverTripOut,
+    TripEventIn,
     TripSecrets,
+    apply_driver_event,
     assign_driver,
     driver_trip_view,
     searching_trip,
@@ -34,6 +37,7 @@ from telalaki.modules.drivers.api import (
     claim_for_trip,
     current_trip_of,
     ineligibility,
+    release_from_trip,
     set_online,
 )
 from telalaki.modules.fleet.api import dispatch_vehicles
@@ -244,3 +248,41 @@ async def _active_vehicle(
         return None
     v = (await dispatch_vehicles(session, [vehicle_id], today)).get(vehicle_id)
     return vehicle_id if v is not None and v.approved and not v.has_expired_document else None
+
+
+async def trip_event(
+    session: AsyncSession,
+    secrets: TripSecrets,
+    driver_id: uuid.UUID,
+    trip_id: uuid.UUID,
+    body: TripEventIn,
+    now: dt.datetime,
+) -> DriverTripOut | None:
+    """Apply a progress event (API-080). Delivery or a driver cancellation ends the
+    assignment and frees the driver for new offers. Returns the driver's view, or None when
+    the trip is no longer the driver's (after a cancellation)."""
+    outcome = await apply_driver_event(session, secrets, driver_id, trip_id, body, now)
+    if outcome.driver_released:
+        await session.execute(
+            update(DriverAssignment)
+            .where(
+                DriverAssignment.trip_id == trip_id,
+                DriverAssignment.driver_id == driver_id,
+                DriverAssignment.ended_at.is_(None),
+            )
+            .values(ended_at=now, end_reason=outcome.end_reason)
+        )
+        await release_from_trip(session, driver_id, trip_id)
+    await session.commit()
+    try:
+        return await driver_trip_view(session, secrets, trip_id, driver_id)
+    except AppError as exc:
+        if exc.status == 404:
+            return None
+        raise
+
+
+async def driver_trip(
+    session: AsyncSession, secrets: TripSecrets, driver_id: uuid.UUID, trip_id: uuid.UUID
+) -> DriverTripOut:
+    return await driver_trip_view(session, secrets, trip_id, driver_id)

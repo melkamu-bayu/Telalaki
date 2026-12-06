@@ -15,6 +15,7 @@ from telalaki.core.errors import AppError
 from telalaki.core.idempotency import parse_key, request_hash
 from telalaki.core.security.field_encryption import FieldEncryptionError, LocalAesGcmEncryptor
 from telalaki.modules.bookings.codes import TripSecrets
+from telalaki.modules.bookings.progress import DRIVER_EVENTS, TARGET
 from telalaki.modules.bookings.schemas import TripCreate
 from telalaki.modules.bookings.state import ALLOWED, can_move
 from telalaki.modules.dispatch.config import Weights
@@ -153,3 +154,12 @@ def test_booking_input_rules() -> None:
     for b in bad:
         with pytest.raises(ValidationError):
             TripCreate.model_validate(b)
+
+
+def test_driver_events_follow_the_state_machine() -> None:
+    for status, events in DRIVER_EVENTS.items():
+        for event in events:
+            assert can_move(status, TARGET[event]), (status, event)
+    # No driver event after delivery, and no cancelling once the goods are loaded.
+    assert "DELIVERED" not in DRIVER_EVENTS
+    assert all("DRIVER_CANCEL" not in DRIVER_EVENTS[s] for s in ("LOADING", "IN_TRANSIT"))

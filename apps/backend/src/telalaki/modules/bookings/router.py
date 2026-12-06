@@ -12,6 +12,7 @@ from telalaki.modules.bookings import service
 from telalaki.modules.bookings.codes import TripSecretsDep
 from telalaki.modules.bookings.schemas import CancelIn, TripCreate, TripOut, TripsOut
 from telalaki.modules.identity.api import ActiveCustomer
+from telalaki.modules.media.api import MediaStaticDep
 
 router = APIRouter(tags=["trips"])
 
@@ -60,10 +61,11 @@ async def get_trip(
     principal: ActiveCustomer,
     session: DbSession,
     secrets: TripSecretsDep,
+    static: MediaStaticDep,
     response: Response,
 ) -> TripOut:
     response.headers.update(NO_STORE)
-    return await service.get_trip(session, secrets, principal.user_id, trip_id)
+    return await service.get_trip(session, secrets, static, principal.user_id, trip_id)
 
 
 @router.post("/trips/{trip_id}/cancel", response_model=TripOut)

@@ -15,7 +15,9 @@ from typing import Any
 import httpx
 import pytest
 
+from telalaki.core.config import Settings
 from telalaki.modules.dispatch.api import tick
+from telalaki.modules.media.api import build_media_static
 from tests.integration.auth_helpers import AuthEnv, make_auth_env
 from tests.integration.test_driver_onboarding import Driver, _new_driver, _pickup
 from tests.integration.test_quotes import MERKATO, _customer
@@ -28,6 +30,7 @@ KM_LAT = 0.009  # about 1 km of latitude
 @pytest.fixture
 async def env() -> AsyncIterator[AuthEnv]:
     async for e in make_auth_env():
+        e.app.state.media_static = build_media_static(Settings())  # type: ignore[call-arg]
         yield e
 
 

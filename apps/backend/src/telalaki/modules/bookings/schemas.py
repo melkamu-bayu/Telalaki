@@ -160,6 +160,9 @@ class TripOut(BaseModel):
     payment: PaymentOut
     cancellation: CancellationOut
     allowed_actions: list[str]
+    # Proof of delivery (FR-CUS-20) and signed photo links (only on GET /v1/trips/{id}).
+    proof_of_delivery: "ProofOut | None" = None
+    photos: "list[PhotoOut]" = Field(default_factory=list)
     created_at: dt.datetime
 
 
@@ -205,3 +208,64 @@ class DriverTripOut(BaseModel):
     quoted_total: MoneyOut
     driver_earning: MoneyOut
     status_timeline: list[TimelineOut]
+    allowed_events: list[str]
+
+
+EventType = Literal[
+    "ARRIVED_AT_PICKUP", "START_LOADING", "PICKED_UP", "ARRIVED_AT_DROPOFF", "DELIVERED",
+    "CANNOT_DELIVER", "DRIVER_CANCEL",
+]  # fmt: skip
+CannotDeliverReason = Literal[
+    "RECEIVER_ABSENT", "RECEIVER_REFUSED", "ADDRESS_UNREACHABLE", "CARGO_DAMAGED",
+    "VEHICLE_BREAKDOWN", "OTHER",
+]  # fmt: skip
+DriverCancelReason = Literal[
+    "VEHICLE_BREAKDOWN", "CARGO_MISMATCH", "PROHIBITED_GOODS", "VEHICLE_UNSUITABLE",
+    "EMERGENCY", "OTHER",
+]  # fmt: skip
+
+
+class EventLocationIn(_In):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0, le=10_000)
+
+
+class EventPayloadIn(_In):
+    photo_file_ids: list[uuid.UUID] = Field(default_factory=list, max_length=5)
+    note: str | None = Field(default=None, max_length=500)
+    delivery_code: str | None = Field(default=None, max_length=8)
+    receiver_name: str | None = Field(default=None, min_length=2, max_length=100)
+    signature_file_id: uuid.UUID | None = None
+    reason_code: str | None = Field(default=None, max_length=40)
+    cargo_mismatch: bool = False  # PICKED_UP: goods differ from the list (DOC-15 §8)
+    # Arrival outside the geofence when the GPS fix is poor (DOC-15 §3, flagged).
+    geofence_override_reason: str | None = Field(default=None, min_length=10, max_length=300)
+
+
+class TripEventIn(_In):
+    """API-080 (DOC-10 §10.5). ``event_id`` is made on the device: a replayed event is applied
+    once (offline queue, FR-DRV-16)."""
+
+    event_id: uuid.UUID
+    type: EventType
+    client_time: dt.datetime | None = None
+    location: EventLocationIn
+    payload: EventPayloadIn = Field(default_factory=EventPayloadIn)
+
+
+class PhotoOut(BaseModel):
+    stage: str
+    url: str
+    expires_at: dt.datetime
+
+
+class ProofOut(BaseModel):
+    delivered_at: dt.datetime
+    method: str
+    receiver_name: str | None
+    has_signature: bool
+    distance_to_dropoff_m: int | None
+
+
+TripOut.model_rebuild()
