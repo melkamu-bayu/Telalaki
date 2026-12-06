@@ -86,7 +86,7 @@ def http_middleware(app_name: str) -> Callable[[Request, Next], Awaitable[Respon
 
 def serve(port: int) -> Any:
     """Starts the scrape endpoint; returns the server, to be shut down with the app."""
-    server, _thread = start_http_server(port, addr="0.0.0.0", registry=registry)  # noqa: S104 - in-cluster port, not routed by the ingress
+    server, _thread = start_http_server(port, addr="0.0.0.0", registry=registry)  # noqa: S104  # nosec B104 - in-cluster scrape port, never routed by the ingress
     log.info("metrics_listening", port=port)
     return server
 
