@@ -7,16 +7,20 @@ export type WriteResult<T> = BffResult<T> & { etag?: string };
 /**
  * Sends an admin write through the BFF (same-origin, CSRF header, session cookie).
  * ``ifMatch`` carries the ETag of a versioned resource; the new ETag comes back.
+ * ``idempotencyKey`` (a UUID) makes a retried write return the first answer: reuse the same
+ * key when the user retries the same action.
  */
 export async function adminWrite<T = unknown>(
   method: "POST" | "PATCH" | "PUT",
   path: string,
   body: unknown = {},
   ifMatch?: string,
+  idempotencyKey?: string,
 ): Promise<WriteResult<T>> {
   let response: Response;
   const headers: Record<string, string> = { "Content-Type": "application/json", "X-Telalaki-CSRF": "1" };
   if (ifMatch) headers["If-Match"] = ifMatch;
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   try {
     response = await fetch(`/bff/admin/${path}`, {
       method,

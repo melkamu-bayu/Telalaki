@@ -30,7 +30,7 @@ export function useAdminProblemText() {
         const fields = (problem.errors ?? [])
           .map((e) => (e.message ? `${e.field}: ${e.message}` : e.field))
           .join("; ");
-        const text = [problem.title, fields].filter(Boolean).join(" — ") || t("errors.generic");
+        const text = [problem.title, problem.detail, fields].filter(Boolean).join(" — ") || t("errors.generic");
         return problem.request_id ? `${text} ${t("requestId", { id: problem.request_id })}` : text;
       }
     }
@@ -38,7 +38,7 @@ export function useAdminProblemText() {
 }
 
 /** Runs one write, then reloads the server-rendered page so every panel shows the new state. */
-function useWrite() {
+export function useWrite() {
   const router = useRouter();
   const problemText = useAdminProblemText();
   const [busy, setBusy] = useState(false);
@@ -62,7 +62,7 @@ function useWrite() {
   return { busy, error, setError, run };
 }
 
-function ErrorText({ children }: { children: ReactNode }) {
+export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
     <p role="alert" className="mt-2 text-sm text-error">
@@ -71,13 +71,13 @@ function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
-const input =
+export const input =
   "rounded-md border border-border px-2 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary-container";
-const primaryButton =
+export const primaryButton =
   "rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-pressed disabled:opacity-50";
-const dangerButton =
+export const dangerButton =
   "rounded-md bg-error px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50";
-const plainButton = "rounded-md border border-border px-3 py-1.5 text-sm hover:bg-primary-container disabled:opacity-50";
+export const plainButton = "rounded-md border border-border px-3 py-1.5 text-sm hover:bg-primary-container disabled:opacity-50";
 
 function Labelled({ label, children }: { label: string; children: ReactNode }) {
   return (

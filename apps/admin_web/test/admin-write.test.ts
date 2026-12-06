@@ -196,3 +196,43 @@ describe("pricing writes", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("operations writes (M7.1)", () => {
+  const T = "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d";
+  const KEY = "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b";
+
+  it("allows the trip and customer actions only", () => {
+    for (const a of ["cancel", "assign", "pod-override"]) expect(isAllowedWrite("POST", `trips/${T}/${a}`)).toBe(true);
+    for (const a of ["suspend", "reactivate"]) expect(isAllowedWrite("POST", `customers/${T}/${a}`)).toBe(true);
+    expect(isAllowedWrite("POST", `trips/${T}/delete`)).toBe(false);
+    expect(isAllowedWrite("PUT", `trips/${T}/cancel`)).toBe(false);
+    expect(isAllowedWrite("POST", `trips/not-a-uuid/cancel`)).toBe(false);
+  });
+
+  it("requires a UUID Idempotency-Key on trip actions and forwards it", async () => {
+    backend(200, { ok: true });
+    let res = await handleAdminWrite(request("POST", `trips/${T}/assign`, {}), ["trips", T, "assign"]);
+    expect((await res.json()).code).toBe("IDEMPOTENCY_KEY_REQUIRED");
+    res = await handleAdminWrite(request("POST", `trips/${T}/assign`, {}, { "idempotency-key": "x;y" }), ["trips", T, "assign"]);
+    expect((await res.json()).code).toBe("IDEMPOTENCY_KEY_INVALID");
+    expect(calls).toHaveLength(0);
+    res = await handleAdminWrite(request("POST", `trips/${T}/assign`, {}, { "idempotency-key": KEY }), ["trips", T, "assign"]);
+    expect(res.status).toBe(200);
+    expect((calls[0].init.headers as Record<string, string>)["Idempotency-Key"]).toBe(KEY);
+  });
+
+  it("does not need or forward a key for customer actions", async () => {
+    backend(200, {});
+    const res = await handleAdminWrite(request("POST", `customers/${T}/suspend`, { reason: "Repeated no-shows" }), ["customers", T, "suspend"]);
+    expect(res.status).toBe(200);
+    expect((calls[0].init.headers as Record<string, string>)["Idempotency-Key"]).toBeUndefined();
+  });
+
+  it("passes fit reasons through, dropping non-string members", async () => {
+    backend(422, { status: 422, code: "FIT_OVERRIDE_REQUIRED", fit_reasons: ["WEIGHT_EXCEEDED"], reasons: [{ x: 1 }] });
+    const res = await handleAdminWrite(request("POST", `trips/${T}/assign`, {}, { "idempotency-key": KEY }), ["trips", T, "assign"]);
+    const body = await res.json();
+    expect(body.fit_reasons).toEqual(["WEIGHT_EXCEEDED"]);
+    expect(body.reasons).toBeUndefined();
+  });
+});

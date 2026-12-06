@@ -8,7 +8,19 @@ export type Problem = {
   errors?: FieldProblem[];
   retry_after?: number;
   request_id?: string;
+  /** Extra explanation from the Admin API, written for staff. */
+  detail?: string;
+  /** Why a driver cannot take trips (DRIVER_NOT_ELIGIBLE). */
+  reasons?: string[];
+  /** Failing fit rules F1-F7 (FIT_OVERRIDE_REQUIRED, GOODS_NOT_ALLOWED). */
+  fit_reasons?: string[];
 };
+
+/** String arrays only, at most 20 short items: extension members are shown, never trusted. */
+export function stringList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || value.length > 20) return undefined;
+  return value.every((v) => typeof v === "string" && v.length <= 60) ? (value as string[]) : undefined;
+}
 
 export function isProblem(value: unknown): value is Problem {
   return (

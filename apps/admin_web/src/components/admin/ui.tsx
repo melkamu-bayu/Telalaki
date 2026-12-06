@@ -158,3 +158,21 @@ export function offsetParam(value: string | string[] | undefined): number {
   const n = Number(param(value));
   return Number.isInteger(n) && n >= 0 && n <= 1_000_000 ? n : 0;
 }
+
+/** Santim as birr, e.g. "1,234.50 ETB" (all amounts are integer santim, DOC-16). */
+export function formatMoney(santim: number | null | undefined): string {
+  if (santim === null || santim === undefined) return "—";
+  const birr = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(santim / 100);
+  return `${birr} ETB`;
+}
+
+/** A labelled figure on the dashboard. */
+export function Tile({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-border bg-white p-4">
+      <p className="text-sm text-text-secondary">{label}</p>
+      <p className="mt-1 text-2xl font-semibold">{value}</p>
+      {hint && <p className="mt-1 text-xs text-text-secondary">{hint}</p>}
+    </div>
+  );
+}

@@ -31,7 +31,16 @@ const ROUTES: ReadonlyArray<readonly [WriteMethod, RegExp, ReadonlyArray<string>
   ["POST", new RegExp(`^pricing/rule-sets/${UUID}/publish$`)], // API-263
   ["POST", /^pricing\/simulate$/], // API-264 (reads only)
   ["POST", /^pricing\/commission-rules$/, ["city_id"]], // API-265
+  ["POST", new RegExp(`^trips/${UUID}/(cancel|assign|pod-override)$`)], // API-253…255 (I)
+  ["POST", new RegExp(`^customers/${UUID}/(suspend|reactivate)$`)], // API-222/223
 ];
+
+/** Writes the API inventory marks (I): they need an Idempotency-Key (DOC-10 §5). */
+const IDEMPOTENT: ReadonlyArray<RegExp> = [new RegExp(`^trips/${UUID}/(cancel|assign|pod-override)$`)];
+
+export function needsIdempotencyKey(path: string): boolean {
+  return IDEMPOTENT.some((pattern) => pattern.test(path));
+}
 
 function route(method: string, path: string) {
   return ROUTES.find(([m, pattern]) => m === method && pattern.test(path));
@@ -83,6 +92,14 @@ export async function handleAdminWrite(request: NextRequest, segments: string[])
     return problem({ status: 412, code: "VERSION_CONFLICT", title: "Reload the page and try again" });
   }
 
+  const idempotencyKey = request.headers.get("idempotency-key");
+  if (idempotencyKey !== null && !new RegExp(`^${UUID}$`).test(idempotencyKey)) {
+    return problem({ status: 400, code: "IDEMPOTENCY_KEY_INVALID", title: "Invalid Idempotency-Key" });
+  }
+  if (needsIdempotencyKey(path) && idempotencyKey === null) {
+    return problem({ status: 400, code: "IDEMPOTENCY_KEY_REQUIRED", title: "Idempotency-Key required" });
+  }
+
   const session = request.cookies.get(SESSION_COOKIE)?.value;
   if (!session) return problem({ status: 401, code: "UNAUTHENTICATED", title: "Sign in again" });
 
@@ -102,6 +119,7 @@ export async function handleAdminWrite(request: NextRequest, segments: string[])
     method,
     body,
     ifMatch,
+    idempotencyKey: needsIdempotencyKey(path) ? idempotencyKey : null,
     token: session,
     clientIp: clientIp(request),
     userAgent: request.headers.get("user-agent"),

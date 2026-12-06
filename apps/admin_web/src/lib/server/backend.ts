@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Problem } from "@/lib/shared/problem";
+import { stringList, type Problem } from "@/lib/shared/problem";
 
 import { readConfig } from "./config";
 
@@ -18,6 +18,8 @@ type CallOptions = {
   userAgent?: string | null;
   /** Optimistic concurrency on versioned admin resources (DOC-10 §7). */
   ifMatch?: string | null;
+  /** Retries of (I) writes return the first answer (DOC-10 §5). */
+  idempotencyKey?: string | null;
 };
 
 const TIMEOUT_MS = 15_000;
@@ -31,6 +33,7 @@ export async function callBackend<T>(path: string, options: CallOptions = {}): P
   if (options.clientIp) headers["X-Forwarded-For"] = options.clientIp;
   if (options.userAgent) headers["User-Agent"] = options.userAgent.slice(0, 500);
   if (options.ifMatch) headers["If-Match"] = options.ifMatch;
+  if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
   let response: Response;
   try {
     response = await fetch(`${apiUrl}/v1/admin${path}`, {
@@ -64,6 +67,9 @@ export async function callBackend<T>(path: string, options: CallOptions = {}): P
       errors: Array.isArray(raw.errors) ? (raw.errors as Problem["errors"]) : undefined,
       retry_after: typeof raw.retry_after === "number" ? raw.retry_after : undefined,
       request_id: response.headers.get("x-request-id") ?? undefined,
+      detail: typeof raw.detail === "string" ? raw.detail.slice(0, 500) : undefined,
+      reasons: stringList(raw.reasons),
+      fit_reasons: stringList(raw.fit_reasons),
     },
   };
 }

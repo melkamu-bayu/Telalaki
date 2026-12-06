@@ -1,5 +1,17 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.31 — 2026-12-06 — Milestone 7.1 records (admin web: operations screens)
+- **Dashboard (AS-04, API-210/211):** the home page shows live alerts (SOS, stuck trips, lost GPS, failed payments, expiring documents; linked to the trip or driver) and the figures for today, 7 days, 30 days or 12 months, with a daily table. Admins without `dashboard.view` see the welcome page.
+- **Trip desk (AS-13/14, API-250…255):** trip list with status tabs and search by reference or customer; trip detail with summary, parties, money, timeline, proofs, offers, payments, tickets and ledger postings. Actions, shown only with the permission and in the allowed states:
+  - cancel on behalf of the customer, driver or Telalaki, with a fee from 0 up to the amount the backend allows;
+  - assign or reassign by driver ID, with a reason. When the goods do not fit, the failing rules are listed and the admin must tick each F2–F7 rule to override it; F1 is shown as never overridable;
+  - proof-of-delivery override with the receiver's name and how delivery was verified.
+- **Customers (AS-16/17, API-220…223):** list with search, status tabs and an "owes money" filter; detail with profile, balance owed, trips, payments, tickets and ratings; suspend and reactivate with a reason.
+- **Live operations (AS-12, API-212):** online drivers as a list (state, current trip, plate, last position, stale marker). **The map view is not built: it needs the Google Maps key, which is not configured.**
+- **Audit log (AS-30, API-320):** read-only, filter by actor, action, entity, keyset pages, before/after state on demand.
+- **BFF:** the trip actions require a UUID `Idempotency-Key`, which is forwarded; the browser keeps the same key while the form is unchanged, so retrying after a network error cannot act twice. Problem extras (`detail`, `reasons`, `fit_reasons`) are passed to the browser only as short strings or string lists.
+- English only (DOC-13 §1).
+
 ## 1.2.30 — 2026-12-06 — Milestone 6.10 records (manual assignment, POD override)
 - **Manual assignment and reassignment (API-253, FR-ADM-TRP-02, FR-SYS-16):**
   - Assign a searching trip, or reassign one before loading starts (driver assigned or at pickup). A reason is required.
