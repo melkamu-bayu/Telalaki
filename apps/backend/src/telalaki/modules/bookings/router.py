@@ -1,5 +1,6 @@
 """Customer booking endpoints (API-039…041, API-043)."""
 
+import datetime as dt
 import uuid
 from typing import Annotated, Literal
 
@@ -10,8 +11,15 @@ from telalaki.core import idempotency
 from telalaki.core.deps import DbSession
 from telalaki.modules.bookings import service
 from telalaki.modules.bookings.codes import TripSecretsDep
-from telalaki.modules.bookings.schemas import CancelIn, TripCreate, TripOut, TripsOut
-from telalaki.modules.identity.api import ActiveCustomer
+from telalaki.modules.bookings.schemas import (
+    CancelIn,
+    RatingIn,
+    RatingOut,
+    TripCreate,
+    TripOut,
+    TripsOut,
+)
+from telalaki.modules.identity.api import ActiveCustomer, ActiveDriver
 from telalaki.modules.media.api import MediaStaticDep
 
 router = APIRouter(tags=["trips"])
@@ -81,3 +89,33 @@ async def cancel_trip(
     key = idempotency.parse_key(idempotency_key)
     status, out = await service.cancel_trip(session, secrets, principal.user_id, trip_id, body, key)
     return JSONResponse(out, status_code=status, headers=NO_STORE)
+
+
+@router.post("/trips/{trip_id}/rating", status_code=201)
+async def rate_driver(
+    trip_id: uuid.UUID, body: RatingIn, principal: ActiveCustomer, session: DbSession
+) -> RatingOut:
+    """Rate the driver within 7 days of completion; once per trip (API-049, FR-CUS-23)."""
+    return await service.rate_trip(
+        session,
+        rater_role="CUSTOMER",
+        rater_id=principal.user_id,
+        trip_id=trip_id,
+        body=body,
+        now=dt.datetime.now(dt.UTC),
+    )
+
+
+@router.post("/driver/trips/{trip_id}/rating", status_code=201, tags=["driver"])
+async def rate_customer(
+    trip_id: uuid.UUID, body: RatingIn, principal: ActiveDriver, session: DbSession
+) -> RatingOut:
+    """Rate the customer after the trip (API-082, FR-DRV-20)."""
+    return await service.rate_trip(
+        session,
+        rater_role="DRIVER",
+        rater_id=principal.user_id,
+        trip_id=trip_id,
+        body=body,
+        now=dt.datetime.now(dt.UTC),
+    )

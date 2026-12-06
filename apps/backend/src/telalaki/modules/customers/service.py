@@ -1,8 +1,9 @@
 """Customer profile (FR-CUS-01, FR-AUTH-04; API-030/031)."""
 
+import decimal
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -86,3 +87,14 @@ async def create_profile(
     profile = await get_profile(session, user_id)
     assert profile is not None
     return profile
+
+
+async def set_customer_rating(
+    session: AsyncSession, customer_id: uuid.UUID, average: decimal.Decimal | None, count: int
+) -> None:
+    """Shown to drivers on offers (FR-SYS-11: rolling average kept by ratings)."""
+    await session.execute(
+        update(Customer)
+        .where(Customer.user_id == customer_id)
+        .values(rating_avg=average, rating_count=count)
+    )

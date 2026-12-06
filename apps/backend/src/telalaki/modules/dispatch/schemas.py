@@ -57,3 +57,61 @@ class OfferOut(BaseModel):
     fare: MoneyOut
     driver_earning: MoneyOut
     is_category_upgrade: bool
+
+
+class JobOut(BaseModel):
+    trip_id: uuid.UUID
+    reference: str
+    outcome: str  # IN_PROGRESS | COMPLETED | DRIVER_CANCELLED | REASSIGNED | TRIP_CANCELLED
+    trip_status: str | None  # shown while the trip is still the driver's
+    pickup_area: str
+    dropoff_area: str
+    assigned_at: dt.datetime
+    ended_at: dt.datetime | None
+    earning: MoneyOut | None
+
+
+class JobsOut(BaseModel):
+    items: list[JobOut]
+    next_cursor: str | None
+
+
+class TripEarningOut(BaseModel):
+    trip_id: uuid.UUID
+    reference: str
+    completed_at: dt.datetime
+    payment_method: str
+    fare: MoneyOut
+    commission: MoneyOut
+    promo_compensation: MoneyOut
+    adjustments: MoneyOut
+    net: MoneyOut
+
+
+class EarningsOut(BaseModel):
+    period: Literal["today", "week", "custom"]
+    from_date: dt.date
+    to_date: dt.date
+    trips: int
+    gross_fares: MoneyOut
+    commission: MoneyOut
+    promo_compensation: MoneyOut
+    adjustments: MoneyOut
+    net: MoneyOut
+    cash_collected: MoneyOut
+    items: list[TripEarningOut]
+
+
+class PerformanceOut(BaseModel):
+    rating: float | None
+    rating_count: int
+    rating_last_50: float | None
+    period_days: int
+    offers: int
+    acceptance_rate: float | None
+    trips_assigned: int
+    trips_completed: int
+    completion_rate: float | None
+    driver_cancellations: int
+    cancellation_rate: float | None
+    flags: list[str]

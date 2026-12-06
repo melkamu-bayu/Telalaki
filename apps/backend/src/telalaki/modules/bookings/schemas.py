@@ -162,6 +162,7 @@ class TripOut(BaseModel):
     allowed_actions: list[str]
     # Proof of delivery (FR-CUS-20) and signed photo links (only on GET /v1/trips/{id}).
     proof_of_delivery: "ProofOut | None" = None
+    my_rating: "RatingOut | None" = None
     photos: "list[PhotoOut]" = Field(default_factory=list)
     created_at: dt.datetime
 
@@ -210,6 +211,8 @@ class DriverTripOut(BaseModel):
     status_timeline: list[TimelineOut]
     allowed_events: list[str]
     cash_to_collect: MoneyOut | None = None  # delivered cash trip awaiting confirmation
+    can_rate: bool = False  # the driver may still rate the customer (FR-DRV-20)
+    my_rating: "RatingOut | None" = None
 
 
 EventType = Literal[
@@ -261,6 +264,20 @@ class PhotoOut(BaseModel):
     expires_at: dt.datetime
 
 
+class RatingIn(_In):
+    """FR-CUS-23 / FR-DRV-20: 1-5 stars, optional tags and comment (<= 500)."""
+
+    stars: int = Field(ge=1, le=5)
+    tags: list[str] = Field(default_factory=list, max_length=7)
+    comment: str | None = Field(default=None, min_length=1, max_length=500)
+
+
+class RatingOut(BaseModel):
+    stars: int
+    tags: list[str]
+    comment: str | None
+
+
 class ProofOut(BaseModel):
     delivered_at: dt.datetime
     method: str
@@ -270,3 +287,4 @@ class ProofOut(BaseModel):
 
 
 TripOut.model_rebuild()
+DriverTripOut.model_rebuild()

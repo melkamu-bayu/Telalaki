@@ -1,5 +1,31 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.22 — 2026-12-06 — Milestone 6.2 records (ratings, driver history, earnings, performance)
+- **Ratings (API-049/082, FR-CUS-23, FR-DRV-20):**
+  - The trip's own customer rates the driver, and its driver rates the customer: 1–5 stars, optional tags, a comment of up to 500 characters.
+  - One rating per side per trip (enforced by the database). Ratings are accepted only for completed trips, within 7 days of completion.
+  - The customer's trip view shows `RATE` while a rating is possible, and the rating given; the driver's view has `can_rate` and `my_rating`.
+  - Customer tags follow DOC-11 CS-17.
+- **Rating averages (FR-SYS-11):**
+  - The averages shown on drivers and customers are recomputed on every rating from the last 100 visible ratings.
+  - Hidden (moderated) ratings are excluded, ready for API-314.
+- **Driver job history (API-078):** every job the driver took, with outcome (in progress, completed, cancelled by the driver, reassigned, cancelled), the pickup and drop-off area, and the earning for completed jobs. Filterable and paginated.
+- **Earnings (API-083, FR-DRV-17):**
+  - Covers today, this week (from Monday, in the city's timezone) or a custom range of up to 93 days.
+  - Totals: gross fares, commission, promo compensation (P on cash trips), adjustments, net, and cash collected; plus a per-trip breakdown.
+- **Performance (API-092, DOC-15 §19):**
+  - Shows the rating (last 100, and last 50) and the 30-day acceptance, completion and cancellation rates.
+  - Flags: `RATING_WARNING` below 4.2, `RATING_REVIEW` below 3.8 (once 50 trips are rated), `CANCELLATION_WARNING` above 15 % and `CANCELLATION_FLAG` above 25 %.
+  - Customers stay anonymous.
+- Migration 0015: `ratings` as in the reference schema.
+- **Choices recorded for review:**
+  - DS-20 lists no tags for drivers rating customers. Proposed: `READY_ON_TIME`, `GOODS_AS_DESCRIBED`, `POLITE`, `KEPT_WAITING`, `GOODS_NOT_AS_DESCRIBED`, `RUDE`.
+  - The driver's 7-day window matches the customer's (FR-DRV-20 gives none).
+  - The on-time pickup rate (FR-ADM-DRV-04) is not computed yet: it needs a promised pickup time per trip.
+  - The warnings and flags are shown to the driver. The notifications and ops review of DOC-15 §19 come with the notifications milestone.
+- Verified: integration tests for ratings (windows, ownership, tags, once only, averages), job history, earnings and performance (including a driver cancellation); unit tests for tag rules.
+- Scope and requirements are unchanged.
+
 ## 1.2.21 — 2026-12-05 — Milestone 6.1 records (ledger and cash confirmation)
 - **Double-entry ledger (ADR-011, DOC-16 §11):** `ledger_accounts`, `ledger_transactions` and `ledger_entries` as in the reference schema. Amounts are integer santim, positive = debit. Every posting is checked to sum to zero with at least two accounts; the database checks it again at commit with a deferred constraint trigger, so an unbalanced transaction cannot be stored even by a bug. Entries and transactions are append-only for the application role (DOC-09 §9; covered by the grant-policy test). Each transaction has a unique idempotency key, so the same business event is posted once. Account balances are a cache updated in the same transaction, under locks taken in a fixed order.
 - **Nightly reconciliation (DOC-16 §11):** a scheduled job (02:00 Addis Ababa) checks that every transaction sums to zero and every cached balance equals its entries, and logs an error otherwise.

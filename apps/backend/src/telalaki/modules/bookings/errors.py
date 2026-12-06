@@ -54,3 +54,12 @@ def profile_required() -> AppError:
 
 def service_unavailable() -> AppError:
     return AppError(503, "SERVICE_UNAVAILABLE", "Service temporarily unavailable")
+
+
+def rating_closed() -> AppError:
+    return AppError(
+        409,
+        "RATING_CLOSED",
+        "This trip cannot be rated",
+        detail="Trips can be rated within 7 days of completion.",
+    )

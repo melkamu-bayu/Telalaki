@@ -17,7 +17,12 @@ from telalaki.modules.drivers.availability import (
 )
 from telalaki.modules.drivers.review import end_due_suspensions
 from telalaki.modules.drivers.router import router
-from telalaki.modules.drivers.service import driver_profile_state, driver_rating
+from telalaki.modules.drivers.service import (
+    driver_city,
+    driver_profile_state,
+    driver_rating,
+    set_driver_rating,
+)
 
 __all__ = [
     "AvailableDriver",
@@ -26,12 +31,14 @@ __all__ = [
     "available_drivers",
     "claim_for_trip",
     "current_trip_of",
+    "driver_city",
     "driver_profile_state",
     "driver_rating",
     "end_due_suspensions",
     "ineligibility",
     "release_from_trip",
     "router",
+    "set_driver_rating",
     "set_online",
     "take_offline",
 ]

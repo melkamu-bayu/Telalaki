@@ -45,6 +45,8 @@ from telalaki.modules.bookings.schemas import (
     PhotoOut,
     PlaceOut,
     ProofOut,
+    RatingIn,
+    RatingOut,
     ReceiverOut,
     RefOut,
     TimelineOut,
@@ -62,6 +64,7 @@ from telalaki.modules.fleet.api import vehicle_card, vehicle_category_names
 from telalaki.modules.identity.api import users_by_id
 from telalaki.modules.media.api import MediaStatic, attach_file, review_urls
 from telalaki.modules.pricing.api import mark_quote_used, quote_for_booking, quoted_driver_earning
+from telalaki.modules.ratings.api import RatingView, rating_of, record
 
 ENDPOINT_CREATE = "POST /v1/trips"
 ENDPOINT_CANCEL = "POST /v1/trips/{id}/cancel"
@@ -275,7 +278,25 @@ def allowed_actions(trip: Trip) -> list[str]:
     return actions
 
 
+RATING_WINDOW = dt.timedelta(days=7)  # FR-CUS-23
+
+
+def rating_open(trip: Trip, now: dt.datetime) -> bool:
+    return (
+        trip.status == "COMPLETED"
+        and trip.completed_at is not None
+        and now - trip.completed_at <= RATING_WINDOW
+    )
+
+
+def _rating_out(view: RatingView | None) -> RatingOut | None:
+    return (
+        None if view is None else RatingOut(stars=view.stars, tags=view.tags, comment=view.comment)
+    )
+
+
 async def trip_view(session: AsyncSession, secrets: TripSecrets, trip: Trip) -> TripOut:
+    mine = await rating_of(session, trip.id, "CUSTOMER")
     stops = {
         s.stop_type: (s, lat, lng)
         for s, lat, lng in (
@@ -394,7 +415,9 @@ async def trip_view(session: AsyncSession, secrets: TripSecrets, trip: Trip) -> 
             final_total=_money(trip.final_total_santim),
         ),
         cancellation=CancellationOut(allowed=trip.status == "SEARCHING", fee=MoneyOut(amount=0)),
-        allowed_actions=allowed_actions(trip),
+        allowed_actions=allowed_actions(trip)
+        + (["RATE"] if rating_open(trip, dt.datetime.now(dt.UTC)) and mine is None else []),
+        my_rating=_rating_out(mine),
         proof_of_delivery=await _proof(session, trip),
         created_at=trip.created_at,
     )
@@ -590,6 +613,7 @@ async def driver_trip_view(
         raise errors.not_found()
     view = await trip_view(session, secrets, trip)
     customer = (await users_by_id(session, [trip.customer_id]))[trip.customer_id]
+    driver_rating_given = await rating_of(session, trip.id, "DRIVER")
     return DriverTripOut(
         id=view.id,
         reference=view.reference,
@@ -611,6 +635,8 @@ async def driver_trip_view(
         driver_earning=MoneyOut(amount=await quoted_driver_earning(session, trip.quote_id)),
         status_timeline=view.status_timeline,
         allowed_events=list(DRIVER_EVENTS.get(trip.status, ())),
+        can_rate=rating_open(trip, dt.datetime.now(dt.UTC)) and driver_rating_given is None,
+        my_rating=_rating_out(driver_rating_given),
         cash_to_collect=(
             MoneyOut(amount=trip.quoted_total_santim)
             if trip.status == "DELIVERED"
@@ -619,3 +645,34 @@ async def driver_trip_view(
             else None
         ),
     )
+
+
+async def rate_trip(
+    session: AsyncSession,
+    *,
+    rater_role: str,
+    rater_id: uuid.UUID,
+    trip_id: uuid.UUID,
+    body: RatingIn,
+    now: dt.datetime,
+) -> RatingOut:
+    """The trip's own customer rates its driver, or its driver the customer, within 7 days
+    of completion (FR-CUS-23, FR-DRV-20)."""
+    own = Trip.customer_id if rater_role == "CUSTOMER" else Trip.driver_id
+    trip = await session.scalar(select(Trip).where(Trip.id == trip_id, own == rater_id))
+    if trip is None:
+        raise errors.not_found()
+    if not rating_open(trip, now) or trip.driver_id is None:
+        raise errors.rating_closed()
+    await record(
+        session,
+        trip_id=trip.id,
+        rater_role=rater_role,
+        rater_id=rater_id,
+        ratee_id=trip.driver_id if rater_role == "CUSTOMER" else trip.customer_id,
+        stars=body.stars,
+        tags=body.tags,
+        comment=body.comment,
+    )
+    await session.commit()
+    return RatingOut(stars=body.stars, tags=body.tags, comment=body.comment)

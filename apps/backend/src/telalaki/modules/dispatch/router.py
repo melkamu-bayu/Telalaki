@@ -2,16 +2,24 @@
 
 import datetime as dt
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Header, Response
+from fastapi import APIRouter, Header, Query, Response
 from fastapi.responses import JSONResponse
 
 from telalaki.core import idempotency
 from telalaki.core.deps import DbSession
 from telalaki.modules.bookings.api import DriverTripOut, TripEventIn, TripSecretsDep
-from telalaki.modules.dispatch import service
-from telalaki.modules.dispatch.schemas import AvailabilityIn, AvailabilityOut, DeclineIn, OfferOut
+from telalaki.modules.dispatch import insights, service
+from telalaki.modules.dispatch.schemas import (
+    AvailabilityIn,
+    AvailabilityOut,
+    DeclineIn,
+    EarningsOut,
+    JobsOut,
+    OfferOut,
+    PerformanceOut,
+)
 from telalaki.modules.identity.api import ActiveDriver
 
 router = APIRouter(tags=["driver"])
@@ -99,3 +107,42 @@ async def trip_event(
     if view is None:
         return Response(status_code=204, headers=NO_STORE)
     return JSONResponse(view.model_dump(mode="json"), headers=NO_STORE)
+
+
+@router.get("/driver/trips")
+async def job_history(
+    principal: ActiveDriver,
+    session: DbSession,
+    response: Response,
+    outcome: Annotated[Literal["completed", "cancelled"] | None, Query()] = None,
+    cursor: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> JobsOut:
+    """Jobs the driver took, newest first (API-078, FR-DRV-20)."""
+    response.headers.update(NO_STORE)
+    return await insights.jobs(session, principal.user_id, outcome, cursor, limit)
+
+
+@router.get("/driver/earnings")
+async def earnings(
+    principal: ActiveDriver,
+    session: DbSession,
+    response: Response,
+    period: Annotated[Literal["today", "week", "custom"], Query()] = "today",
+    from_date: Annotated[dt.date | None, Query(alias="from")] = None,
+    to_date: Annotated[dt.date | None, Query(alias="to")] = None,
+) -> EarningsOut:
+    """Earnings by period with the per-trip breakdown (API-083, FR-DRV-17)."""
+    response.headers.update(NO_STORE)
+    return await insights.earnings(
+        session, principal.user_id, period, from_date, to_date, dt.datetime.now(dt.UTC)
+    )
+
+
+@router.get("/driver/performance")
+async def performance(
+    principal: ActiveDriver, session: DbSession, response: Response
+) -> PerformanceOut:
+    """Ratings and 30-day KPIs with DOC-15 §19 flags (API-092)."""
+    response.headers.update(NO_STORE)
+    return await insights.performance(session, principal.user_id, dt.datetime.now(dt.UTC))

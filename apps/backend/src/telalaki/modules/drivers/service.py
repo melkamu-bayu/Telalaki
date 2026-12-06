@@ -2,9 +2,10 @@
 are added by later onboarding milestones (FR-DRV-02/03)."""
 
 import datetime as dt
+import decimal
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -123,3 +124,18 @@ async def create_profile(
 async def driver_rating(session: AsyncSession, driver_id: uuid.UUID) -> float | None:
     rating = await session.scalar(select(Driver.rating_avg).where(Driver.user_id == driver_id))
     return float(rating) if rating is not None else None
+
+
+async def set_driver_rating(
+    session: AsyncSession, driver_id: uuid.UUID, average: decimal.Decimal | None, count: int
+) -> None:
+    """Shown on offers and to customers (FR-SYS-11: rolling average kept by ratings)."""
+    await session.execute(
+        update(Driver)
+        .where(Driver.user_id == driver_id)
+        .values(rating_avg=average, rating_count=count)
+    )
+
+
+async def driver_city(session: AsyncSession, driver_id: uuid.UUID) -> uuid.UUID | None:
+    return await session.scalar(select(Driver.city_id).where(Driver.user_id == driver_id))
