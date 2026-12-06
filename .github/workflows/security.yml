@@ -25,6 +25,24 @@ jobs:
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0
           git /repo --redact --no-banner --exit-code 1
 
+  python:
+    name: python dependency audit and static analysis
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.13"
+      - name: Export the locked runtime dependencies
+        run: uv export --frozen --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
+      - name: pip-audit (known vulnerabilities in locked dependencies)
+        run: uvx --from 'pip-audit>=2.9,<3' pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --strict
+      - name: Bandit (static analysis, medium severity and confidence and above)
+        run: uvx --from 'bandit>=1.8,<2' bandit -r src -ll -ii
+
   schema:
     name: reference schema runs on PostGIS
     runs-on: ubuntu-latest
@@ -42,3 +60,8 @@ jobs:
       - run: docker build -t telalaki-public-web:ci apps/public_web
       - name: Backend image runs as non-root
         run: test "$(docker run --rm --entrypoint id telalaki-backend:ci -u)" = "10001"
+      - name: Image vulnerabilities (Trivy, fixable HIGH/CRITICAL)
+        run: |
+          for image in telalaki-backend:ci telalaki-admin-web:ci telalaki-public-web:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1               image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$image"
+          done
