@@ -26,7 +26,8 @@ export function proxy(request: NextRequest): NextResponse {
   headers.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", csp);
-  if (request.nextUrl.pathname.startsWith("/t/")) {
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/t/") || path === "/track") {
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("X-Robots-Tag", "noindex");

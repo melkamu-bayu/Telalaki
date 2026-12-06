@@ -1,5 +1,16 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.39 — 2026-12-06 — Milestone 8.7 records (public landing page)
+- **Landing page (DOC-07 §3: public web is landing + tracking; DOC-01: nothing beyond a landing page):** replaces the "under development" placeholder. All content is in English and Amharic:
+  - what Telalaki does, how it works in four steps, and the five vehicle categories active at launch (trucks later, per DOC-01);
+  - that goods only are carried (never passengers) and dangerous or illegal goods are refused;
+  - "Drive with Telalaki";
+  - the cities served and the support phone, read from the public app configuration (API-014) and omitted when unavailable;
+  - a "track a delivery" form that accepts the SMS link or the bare token and works without JavaScript.
+- **No invented facts:** no prices, no store links (the apps are not published; the page says links will appear), and no terms or privacy links until counsel-approved texts exist.
+- **Defect avoided (verified on a running server):** Next.js turns redirects from route handlers into absolute URLs using the server's own host name, ignoring the proxy's `Host` and `X-Forwarded-Host`. In the container that would have sent visitors to `0.0.0.0:3001`. `/track` therefore answers with a relative meta refresh (no-store, no-referrer, noindex) and never echoes the input. The admin portal's `redirect()` responses were checked and stay relative.
+- **Tests:** vitest 11 (link parsing, refusal of anything else, the config fetch and its failure, the `/track` response). Lint, type check and production build pass. The page was checked against the local API.
+
 ## 1.2.38 — 2026-12-06 — Milestone 8.6 records (driver location while online)
 - **Defect fixed:** the driver's position was sent only by the work-screen heartbeat, which pauses while a job is open. During a job, which is when customers and receivers track their goods, no positions reached the server. Positions are now reported by their own service for as long as the driver is online, on a job or not. Regression test added.
 - **Background location (DOC-12 §7, §10):**
