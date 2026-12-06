@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Telalaki uses the camera for photos of the goods you send. / ተላላኪ የሚላኩ እቃዎችን ፎቶ ለማንሳት ካሜራውን ይጠቀማል።</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Telalaki lets you choose photos of the goods you send. / ተላላኪ የሚላኩ እቃዎችን ፎቶ እንዲመርጡ ያስችላል።</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Telalaki uses your location to set the pickup or drop-off point. / ተላላኪ የመጫኛ ወይም የማውረጃ ቦታን ለማዘጋጀት አካባቢዎን ይጠቀማል።</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

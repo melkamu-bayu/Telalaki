@@ -60,7 +60,12 @@ from telalaki.modules.bookings.schemas import (
     VehicleOut,
 )
 from telalaki.modules.bookings.state import Actor, transition
-from telalaki.modules.catalog.api import cargo_category_names, city_timezone, service_type_names
+from telalaki.modules.catalog.api import (
+    cargo_category_names,
+    city_timezone,
+    photo_required_categories,
+    service_type_names,
+)
 from telalaki.modules.customers.api import customer_profile_state, ensure_can_book
 from telalaki.modules.drivers.api import driver_rating
 from telalaki.modules.fleet.api import vehicle_card, vehicle_category_names
@@ -135,6 +140,10 @@ async def create_trip(
     if quote.expires_at <= now:
         raise errors.quote_expired()
     await _check_can_book(session, customer_id)
+    if not body.cargo.photo_file_ids and await photo_required_categories(
+        session, {uuid.UUID(i["cargo_category_id"]) for i in quote.items}
+    ):
+        raise errors.photo_required()
     # DOC-16 §7: an unpaid cancellation fee is collected with the next cash trip.
     owed = max(0, await receivable_balance(session, customer_id))
     if owed and body.payment_method != "CASH":

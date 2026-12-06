@@ -3,6 +3,8 @@ customer's own quote, idempotently, one active trip per customer, and can be can
 charge while searching."""
 
 import datetime as dt
+import hashlib
+import io
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any
@@ -10,6 +12,7 @@ from typing import Any
 import asyncpg
 import httpx
 import pytest
+from PIL import Image
 
 from telalaki.core.config import Settings, get_settings
 from telalaki.modules.media.api import build_media_static
@@ -26,12 +29,42 @@ async def env() -> AsyncIterator[AuthEnv]:
         yield e
 
 
+# Furniture needs a booking photo (FR-CUS-06): each quote's customer uploads one.
+_PHOTOS: dict[str, str] = {}
+
+
+async def _cargo_photo(c: httpx.AsyncClient, auth: dict[str, str]) -> str:
+    out = io.BytesIO()
+    Image.new("RGB", (32, 24), (len(_PHOTOS) * 7 % 255, 90, 60)).save(out, format="JPEG")
+    data = out.getvalue()
+    r = await c.post(
+        "/v1/files/upload-url",
+        json={
+            "purpose": "CARGO_PHOTO",
+            "content_type": "image/jpeg",
+            "size_bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+        },
+        headers=auth,
+    )
+    assert r.status_code == 201, r.text
+    signed = r.json()
+    async with httpx.AsyncClient() as storage:
+        put = await storage.put(signed["upload_url"], content=data, headers=signed["headers"])
+    assert put.status_code == 200
+    r = await c.post(f"/v1/files/{signed['file_id']}/complete", headers=auth)
+    assert r.json()["scan_status"] == "CLEAN", r.text
+    return str(signed["file_id"])
+
+
 async def _quote(c: httpx.AsyncClient, auth: dict[str, str], code: str = "PICKUP") -> str:
     cargo = await _cargo(c, auth)
     r = await c.post("/v1/quotes", headers=auth, json=_furniture_body(cargo))
     assert r.status_code == 200, r.text
     option = next(o for o in r.json()["options"] if o["vehicle_category"]["code"] == code)
-    return str(option["quote_id"])
+    quote_id = str(option["quote_id"])
+    _PHOTOS[quote_id] = await _cargo_photo(c, auth)
+    return quote_id
 
 
 def _booking(quote_id: str, **extra: Any) -> dict[str, Any]:
@@ -40,7 +73,11 @@ def _booking(quote_id: str, **extra: Any) -> dict[str, Any]:
         "payment_method": "CASH",
         "receiver": {"name": "Mulu Alemu", "phone": "0922000111"},
         "customer_order_reference": "SO-10482",
-        "cargo": {"description": "Living-room furniture", "prohibited_goods_declared": True},
+        "cargo": {
+            "description": "Living-room furniture",
+            "prohibited_goods_declared": True,
+            "photo_file_ids": [_PHOTOS[quote_id]] if quote_id in _PHOTOS else [],
+        },
         **extra,
     }
 
@@ -87,7 +124,12 @@ async def test_trip_is_created_from_the_quote(env: AuthEnv) -> None:
 
         r = await c.get(f"/v1/trips/{trip['id']}", headers=auth)
         assert r.status_code == 200
-        assert r.json() == trip
+        read = r.json()
+        # Signed photo links expire, so only reads carry them, never the stored
+        # (replayable) create response.
+        assert trip["photos"] == []
+        assert [p["stage"] for p in read.pop("photos")] == ["BOOKING"]
+        assert read == {k: v for k, v in trip.items() if k != "photos"}
 
     db = await _db()
     try:
@@ -196,6 +238,13 @@ async def test_quote_must_be_valid_and_own(env: AuthEnv) -> None:
         no_declaration["cargo"]["prohibited_goods_declared"] = False
         r = await c.post("/v1/trips", headers=auth | _key(), json=no_declaration)
         assert r.status_code == 422
+
+        no_photo = _booking(quote_id)
+        no_photo["cargo"]["photo_file_ids"] = []
+        r = await c.post("/v1/trips", headers=auth | _key(), json=no_photo)
+        assert r.status_code == 422
+        assert r.json()["code"] == "PHOTO_REQUIRED"  # FR-CUS-06: furniture
+        assert r.json()["errors"][0]["field"] == "cargo.photo_file_ids"
 
         photo = _booking(quote_id)
         photo["cargo"]["photo_file_ids"] = [str(uuid.uuid4())]

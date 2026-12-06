@@ -1,5 +1,17 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.33 — 2026-12-06 — Milestone 8.1 records (customer app: booking, tracking, cancel, rating)
+- **Booking (CS-06…CS-15):** home lists the service types and any active trips. The booking flow is: pickup, drop-off, goods, vehicle and price, then review and Book now.
+  - Goods: category, size, weight and handling. Prohibited categories cannot be chosen; size is required where the category needs it. Photos come from the camera or gallery and are uploaded as `CARGO_PHOTO`. The prohibited-goods declaration is required.
+  - Vehicle and price: every category is shown with its total, breakdown and pickup ETA, or the reasons it does not fit. Changing helpers or floors re-quotes. The test-price banner is shown while `pricing_status` is `PLACEHOLDER`.
+  - Review: receiver (me or someone else, with Ethiopian phone validation), the customer's own order reference, and a booking `Idempotency-Key`.
+- **No map yet:** no Google Maps key is configured. A place is the phone's location (geolocator; permission denial is handled) or a saved place, checked against the service area, plus a typed address and landmark. Address search and the map pin wait for the key.
+- **Cash only:** digital payment is shown but disabled ("Not available yet") until Chapa is configured. The app does not offer a checkout it cannot complete.
+- **Trip (CS-16…CS-21):** status, driver, vehicle and plate, the delivery code, and the price. The screen refreshes every 10 s and on pull. Cancel shows the fee preview, asks for a reason and sends an `Idempotency-Key`. Rating offers stars and tags. The Trips tab shows history.
+- **Backend fix (FR-CUS-06):** booking now refuses furniture or large appliances without a photo (`422 PHOTO_REQUIRED`, field `cargo.photo_file_ids`). The rule was in the spec but was not enforced. Integration tests now upload a real cargo photo; a new check covers the refusal.
+- **Amharic:** about 150 new strings need a native speaker's review before release.
+- **Verified:** `flutter analyze` is clean. 9 widget tests pass, covering the full furniture booking, rating, and denied location permission against a fake that follows the API contracts. The quote models were also parsed against the real local API. Backend: 245 unit and 183 integration tests pass.
+
 ## 1.2.32 — 2026-12-06 — Milestone 7.2 records (admin web: finance and support screens)
 - **Finance (AS-20…24, API-270…284):** tabs for payout batches, adjustments, payments and cash reconciliation (global finance roles only; the backend refuses city-scoped grants).
   - Payout batches: generate last week's batch, approve (not by the admin who generated it), cancel with a reason, execute and download the transfer file. **No payout provider is connected:** batches are paid by manual bank transfer, and finance records each payout's result (bank reference, or why it failed).

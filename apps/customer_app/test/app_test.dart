@@ -4,6 +4,8 @@ import 'package:telalaki_auth/testing.dart';
 import 'package:telalaki_core/telalaki_core.dart';
 import 'package:telalaki_customer/main.dart';
 
+import 'booking_fake.dart';
+
 final _config = AppConfig.parse(flavor: 'dev');
 
 Future<FakeBackend> _launch(
@@ -14,6 +16,7 @@ Future<FakeBackend> _launch(
   bool signedIn = false,
 }) async {
   final fake = backend ?? FakeBackend();
+  if (fake.extra == null) BookingFake(fake);
   final store = TokenStore(fake.kv, TelalakiApp.customer);
   if (language != null) await store.writeLanguage(language);
   if (signedIn) {

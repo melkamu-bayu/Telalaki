@@ -141,7 +141,7 @@ async def test_pickup_to_delivery_with_proof(env: AuthEnv) -> None:
         assert proof["receiver_name"] == "Mulu Alemu"
         assert proof["has_signature"] is False
         assert proof["distance_to_dropoff_m"] < 300
-        assert [p["stage"] for p in trip["photos"]] == ["PICKUP", "PICKUP", "DELIVERY"]
+        assert [p["stage"] for p in trip["photos"]] == ["BOOKING", "PICKUP", "PICKUP", "DELIVERY"]
         async with httpx.AsyncClient() as storage:
             assert (await storage.get(trip["photos"][2]["url"])).status_code == 200
         assert [t["status"] for t in trip["status_timeline"]] == [

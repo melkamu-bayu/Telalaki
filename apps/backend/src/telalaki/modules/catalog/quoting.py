@@ -126,6 +126,16 @@ async def cargo_category_names(session: AsyncSession) -> dict[uuid.UUID, Named]:
     return {i: Named(c, en, am) for i, c, en, am in rows.all()}
 
 
+async def photo_required_categories(session: AsyncSession, ids: set[uuid.UUID]) -> set[uuid.UUID]:
+    """Those of ``ids`` whose cargo category needs a booking photo (FR-CUS-06)."""
+    if not ids:
+        return set()
+    rows = await session.scalars(
+        select(CargoCategory.id).where(CargoCategory.id.in_(ids), CargoCategory.requires_photo)
+    )
+    return set(rows.all())
+
+
 async def setting_value(session: AsyncSession, key: str) -> object:
     """A system setting's JSON value; a missing one is a configuration error."""
     value = await session.scalar(select(SystemSetting.value).where(SystemSetting.key == key))

@@ -12,6 +12,16 @@ def validation(field: str, code: str, message: str) -> AppError:
     )
 
 
+def photo_required() -> AppError:
+    return AppError(
+        422,
+        "PHOTO_REQUIRED",
+        "Photo required",
+        detail="These goods need at least one photo before booking.",
+        errors=[{"field": "cargo.photo_file_ids", "code": "required", "message": "Add a photo."}],
+    )
+
+
 def not_found() -> AppError:
     return AppError(404, "NOT_FOUND", "Not found")
 
