@@ -157,6 +157,7 @@ async def cleanup(db: asyncpg.Connection, phones: list[str]) -> None:
         await remove_ledger_rows(trips, ids)
         await db.execute("DELETE FROM payments WHERE trip_id = ANY($1)", trips)
         await db.execute("DELETE FROM ratings WHERE trip_id = ANY($1)", trips)
+        await db.execute("DELETE FROM notifications WHERE user_id = ANY($1)", ids)
         for table in ("trip_offers", "driver_assignments", "trip_status_history", "trip_proofs"):
             await db.execute(f"DELETE FROM {table} WHERE trip_id = ANY($1)", trips)  # noqa: S608
         await db.execute("DELETE FROM trips WHERE id = ANY($1)", trips)  # stops, goods: cascade

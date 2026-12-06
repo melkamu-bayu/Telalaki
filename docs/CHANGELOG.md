@@ -1,5 +1,34 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.23 — 2026-12-06 — Milestone 6.3 records (notifications)
+- **Notification service (FR-SYS-06, FR-SYS-12):**
+  - A worker task (every 5 s, `notifications` queue) turns committed outbox events into notifications for the right people, in each user's language. It falls back to the other language if a template is missing.
+  - Each event is handled in its own savepoint: a failing event is retried up to 5 times with the error recorded, and never blocks the others.
+- **Events covered:**
+  - Customers (DOC-11 §6): driver assigned, driver arrived, picked up, at drop-off, delivered, delivery failed, no driver found, driver cancelled (re-searching), payment received.
+  - Drivers (DOC-12 §9): application approved / changes requested / rejected, account suspended / reactivated, wallet below warning / blocked, trip cancelled by the customer (once that cancellation exists).
+  - Cash confirmation now raises the wallet events when a driver's balance crosses a limit.
+- **Templates (migration 0016):**
+  - `notification_templates` and `notifications` as in the reference schema, with 80 default templates (English and Amharic, inbox / push / SMS per the matrices).
+  - An event's channels are the channels it has active templates for, so admins will control them through API-294.
+  - Rendering only substitutes `{{name}}` placeholders and evaluates nothing.
+  - **The Amharic texts need review by a native speaker.**
+- **Inbox (API-024…026, DS-28):** newest first with unread count and cursor, mark one or all read. Each user sees only their own entries for the app they are signed in to; suspended users still see theirs.
+- **SMS:** sent through the configured SMS provider (local: Mailpit). Failures retry once after 10 s (DOC-17 §5), then become `FAILED`. Without a provider each SMS is recorded `FAILED` ("SMS provider not configured") and never reported as sent.
+- **Push is not sent:** Firebase Cloud Messaging needs a Firebase project and service account (owner action), so push templates are skipped. Nothing is recorded as pushed.
+- **Not implemented yet:**
+  - The receiver's SMS with tracking link and delivery code (comes with public tracking, M6.6).
+  - The "driver arrived" SMS when the app is inactive for 2 minutes.
+  - Payment reminders (digital payments), ticket replies (support, M6.4).
+  - Document-expiry and performance notices (scheduled jobs).
+  - SMS delivery reports (API-102), email.
+- **Note:** this worker is the outbox's only consumer and marks events processed. A future consumer (e.g. analytics) would need its own cursor.
+- Verified:
+  - Integration tests: trip events into the customer inbox in Amharic, privacy between users and apps, read and paging, processing once, driver SMS with retry and a recorded failure without a provider, and a broken event not blocking others.
+  - Unit tests: rendering.
+  - A live run with the real worker: 6 notifications delivered to the customer within seconds, and no failed outbox events.
+- Scope and requirements are unchanged.
+
 ## 1.2.22 — 2026-12-06 — Milestone 6.2 records (ratings, driver history, earnings, performance)
 - **Ratings (API-049/082, FR-CUS-23, FR-DRV-20):**
   - The trip's own customer rates the driver, and its driver rates the customer: 1–5 stars, optional tags, a comment of up to 500 characters.

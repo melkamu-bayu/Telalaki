@@ -5,6 +5,7 @@ Run: ``celery -A telalaki.entrypoints.worker worker -Q default,...``.
 """
 
 import asyncio
+import datetime as dt
 import logging
 
 from celery import Celery
@@ -12,11 +13,14 @@ from celery.schedules import crontab
 
 from telalaki.core import db
 from telalaki.core.config import Settings, get_settings
+from telalaki.integrations.sms.base import SmsConfigError, SmsSender
+from telalaki.integrations.sms.factory import sms_sender_from_settings
 from telalaki.integrations.storage import storage_from_settings
 from telalaki.modules.dispatch.api import tick as dispatch_tick
 from telalaki.modules.drivers.api import end_due_suspensions
 from telalaki.modules.ledger.api import reconcile
 from telalaki.modules.media.api import purge_stale_uploads
+from telalaki.modules.notifications.api import process_outbox, send_queued_sms
 
 log = logging.getLogger("telalaki.worker")
 
@@ -54,6 +58,12 @@ def create_celery() -> Celery:
                 "schedule": 2.0,
                 "options": {"queue": "dispatch", "expires": 2},
             },
+            # FR-SYS-06: committed events become notifications within seconds.
+            "notifications-dispatch": {
+                "task": "notifications.dispatch",
+                "schedule": 5.0,
+                "options": {"queue": "notifications", "expires": 5},
+            },
             # DOC-16 §11: nightly ledger check, 02:00 Addis Ababa (23:00 UTC).
             "ledger-reconcile": {
                 "task": "ledger.reconcile",
@@ -79,11 +89,34 @@ def create_celery() -> Celery:
     def dispatch() -> int:
         return asyncio.run(_dispatch(settings))
 
+    @celery.task(name="notifications.dispatch")  # type: ignore[untyped-decorator]
+    def notify() -> int:
+        return asyncio.run(_notify(settings))
+
     @celery.task(name="ledger.reconcile")  # type: ignore[untyped-decorator]
     def reconcile_ledger() -> bool:
         return asyncio.run(_reconcile(settings))
 
     return celery
+
+
+def _sms(settings: Settings) -> SmsSender | None:
+    try:
+        return sms_sender_from_settings(settings)
+    except SmsConfigError:
+        return None  # recorded as FAILED on each SMS, never pretended as sent
+
+
+async def _notify(settings: Settings) -> int:
+    engine = db.create_engine(settings.database_url.get_secret_value())
+    try:
+        factory = db.create_session_factory(engine)
+        now = dt.datetime.now(dt.UTC)
+        created = await process_outbox(factory, now)
+        await send_queued_sms(factory, _sms(settings), now)
+        return created
+    finally:
+        await engine.dispose()
 
 
 async def _reconcile(settings: Settings) -> bool:

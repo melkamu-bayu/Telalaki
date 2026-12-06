@@ -13,6 +13,8 @@ from telalaki.modules.ledger.service import (
     reconcile,
     wallet_balance,
     wallet_blocked,
+    wallet_limits,
+    wallet_state,
 )
 
 __all__ = [
@@ -25,4 +27,6 @@ __all__ = [
     "router",
     "wallet_balance",
     "wallet_blocked",
+    "wallet_limits",
+    "wallet_state",
 ]

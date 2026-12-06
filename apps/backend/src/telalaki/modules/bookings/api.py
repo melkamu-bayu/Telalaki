@@ -21,6 +21,7 @@ from telalaki.modules.bookings.history import (
     completed_earnings,
     job_summaries,
 )
+from telalaki.modules.bookings.parties import TripParties, trip_parties
 from telalaki.modules.bookings.progress import EventOutcome, apply_driver_event
 from telalaki.modules.bookings.router import router
 from telalaki.modules.bookings.schemas import DriverTripOut, TripEventIn
@@ -43,6 +44,7 @@ __all__ = [
     "TripEarning",
     "TripEventIn",
     "TripForDispatch",
+    "TripParties",
     "TripSecrets",
     "TripSecretsDep",
     "TripToSettle",
@@ -60,6 +62,7 @@ __all__ = [
     "searching_trip_ids",
     "set_matching_round",
     "trip_city",
+    "trip_parties",
     "trip_secrets_from_settings",
     "trip_status",
 ]

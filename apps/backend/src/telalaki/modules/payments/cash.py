@@ -28,7 +28,14 @@ from telalaki.modules.bookings.api import (
     driver_trip_view,
     lock_driver_trip,
 )
-from telalaki.modules.ledger.api import Account, driver_wallet, post
+from telalaki.modules.ledger.api import (
+    Account,
+    driver_wallet,
+    post,
+    wallet_balance,
+    wallet_limits,
+    wallet_state,
+)
 from telalaki.modules.payments.models import Payment
 from telalaki.modules.payments.schemas import CashConfirmationIn, CashMismatchOut, MoneyOut
 from telalaki.modules.pricing.api import settlement_for_quote
@@ -126,6 +133,8 @@ async def confirm_cash(
     )
     session.add(payment)
     await session.flush()
+    limits = await wallet_limits(session)
+    state_before = wallet_state(await wallet_balance(session, driver_id), limits)
     await post(
         session,
         tx_type="TRIP_CASH_SETTLEMENT",
@@ -139,6 +148,18 @@ async def confirm_cash(
         trip_id=trip.id,
         payment_id=payment.id,
     )
+    balance = await wallet_balance(session, driver_id)
+    state_after = wallet_state(balance, limits)
+    if state_after != state_before and state_after in ("WARNING", "BLOCKED"):
+        # DOC-12 §9: the driver is told when the wallet crosses a limit.
+        session.add(
+            OutboxEvent(
+                aggregate_type="driver",
+                aggregate_id=driver_id,
+                event_type="wallet.blocked" if state_after == "BLOCKED" else "wallet.below_warning",
+                payload={"owed_santim": -balance},
+            )
+        )
     await complete_paid_trip(
         session,
         trip.id,

@@ -103,6 +103,11 @@ async def transition(
             aggregate_type="trip",
             aggregate_id=trip.id,
             event_type=f"trip.{to_status.lower()}",
-            payload={"from_status": before, "to_status": to_status, **(event_payload or {})},
+            payload={
+                "from_status": before,
+                "to_status": to_status,
+                "actor_type": actor.type,
+                **(event_payload or {}),
+            },
         )
     )
