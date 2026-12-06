@@ -6,6 +6,8 @@ import 'package:telalaki_core/telalaki_core.dart';
 import 'package:telalaki_driver/main.dart';
 import 'package:telalaki_driver/onboarding/capture.dart';
 import 'package:telalaki_driver/onboarding/onboarding_api.dart';
+import 'package:telalaki_driver/work/job_screen.dart' show jobRefresh;
+import 'package:telalaki_driver/work/outbox.dart';
 import 'package:telalaki_driver/work/work_api.dart';
 import 'package:telalaki_driver/work/work_screen.dart';
 
@@ -18,6 +20,8 @@ class _Env {
   _Env(this.onboarding, this.work, this.gps, this.dialer, this.camera);
   final OnboardingFake onboarding;
   final WorkFake work;
+  final outbox = MemoryOutboxStore();
+  late FakeBackend backend;
   final FakeGps gps;
   final FakeDialer dialer;
   final FakeCamera camera;
@@ -36,6 +40,7 @@ Future<_Env> _launch(WidgetTester tester) async {
     FakeDialer(),
     FakeCamera(),
   );
+  env.backend = backend;
   final store = TokenStore(backend.kv, TelalakiApp.driver);
   await store.writeLanguage('en');
   await store.writeTokens(
@@ -45,7 +50,14 @@ Future<_Env> _launch(WidgetTester tester) async {
       accessExpiresAt: DateTime.now().add(const Duration(minutes: 10)),
     ),
   );
-  final controller = backend.controller(TelalakiApp.driver);
+  await _start(tester, env);
+  return env;
+}
+
+/// Starts the app (again, after a restart: same server, same device storage).
+Future<void> _start(WidgetTester tester, _Env env) async {
+  final controller = env.backend.controller(TelalakiApp.driver);
+  final onboarding = env.onboarding;
   await tester.pumpWidget(
     DriverApp(
       config: _config,
@@ -61,14 +73,16 @@ Future<_Env> _launch(WidgetTester tester) async {
         ),
         fixSourceProvider.overrideWithValue(env.gps),
         dialerProvider.overrideWithValue(env.dialer),
+        outboxStoreProvider.overrideWithValue(env.outbox),
       ],
     ),
   );
   await tester.runAsync(controller.start);
   await _settle(tester);
   await _tap(tester, find.byKey(const Key('go-to-work')));
-  expect(find.text('You are offline'), findsOneWidget);
-  return env;
+  if (env.work.status == null) {
+    expect(find.text('You are offline'), findsOneWidget);
+  }
 }
 
 /// Ends the test with the screens (and their timers) disposed.
@@ -358,6 +372,113 @@ void main() {
     await _tap(tester, find.byKey(const Key('online')));
     expect(env.work.online, isFalse);
     expect(find.textContaining('Location permission is off'), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('steps taken without network are kept, in order, and sent once', (
+    tester,
+  ) async {
+    final env = await _launch(tester);
+    await _online(tester, env);
+    await _acceptOffer(tester, env);
+    env.gps.at = pickupAt;
+
+    // The network drops: the driver keeps working.
+    env.work.down = true;
+    await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+    expect(await _status(tester), 'At pickup');
+    expect(find.text('Saved – waiting for network'), findsOneWidget);
+    // Cancelling and no-show are decided online only.
+    expect(find.byKey(const Key('event-DRIVER_CANCEL')), findsNothing);
+    expect(find.byKey(const Key('event-CUSTOMER_NO_SHOW')), findsNothing);
+    await _tap(tester, find.byKey(const Key('event-START_LOADING')));
+    await _tap(tester, find.byKey(const Key('event-PICKED_UP')));
+    await _tap(tester, find.byKey(const Key('take-photo')));
+    await _tap(tester, find.byKey(const Key('submit-proof')));
+    expect(await _status(tester), 'Delivering');
+    expect(find.text('Saved – waiting for network'), findsNWidgets(3));
+    expect(env.work.events, isEmpty);
+    expect(env.outbox.saved, hasLength(3));
+    expect(env.outbox.photos, hasLength(1));
+
+    // Still down at the next sync: nothing is lost or reordered.
+    await tester.pump(jobRefresh);
+    await _settle(tester);
+    expect(env.outbox.saved, hasLength(3));
+
+    // Back online; the first answer is lost after the server applied it.
+    env.work
+      ..down = false
+      ..loseNextReply = true;
+    await tester.pump(jobRefresh);
+    await _settle(tester);
+    expect(env.work.events, hasLength(1));
+    await tester.pump(jobRefresh);
+    await _settle(tester);
+    expect(
+      [for (final e in env.work.events) e['type']],
+      ['ARRIVED_AT_PICKUP', 'START_LOADING', 'PICKED_UP'],
+    );
+    expect(env.work.eventIds, hasLength(3));
+    final picked = env.work.events.last['payload']! as Map;
+    expect(picked['photo_file_ids'], hasLength(1));
+    expect(env.onboarding.uploads.values, contains('PICKUP_PHOTO'));
+    expect(env.outbox.saved, isEmpty);
+    expect(env.outbox.photos, isEmpty);
+    expect(find.text('Saved – waiting for network'), findsNothing);
+    expect(await _status(tester), 'Delivering');
+    await _close(tester);
+  });
+
+  testWidgets('saved steps survive the app being closed', (tester) async {
+    final env = await _launch(tester);
+    await _online(tester, env);
+    await _acceptOffer(tester, env);
+    env.gps.at = pickupAt;
+    env.work.down = true;
+    await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+    await _tap(tester, find.byKey(const Key('event-START_LOADING')));
+    final saved = [for (final s in env.outbox.saved) s['event_id']];
+    final takenAt = env.outbox.saved.first['client_time'];
+
+    // The app is killed, and opened again later with the network back.
+    await _close(tester);
+    env.work.down = false;
+    await _start(tester, env);
+    // The open job comes back first, and its saved steps are sent.
+    await _settle(tester);
+    expect(
+      [for (final e in env.work.events) e['event_id']],
+      saved,
+      reason: 'sent with the ids chosen when the steps were taken',
+    );
+    expect(env.work.events.first['client_time'], takenAt);
+    expect(env.outbox.saved, isEmpty);
+    expect(await _status(tester), 'Loading');
+    await _close(tester);
+  });
+
+  testWidgets('a saved step the server refuses is shown with support', (
+    tester,
+  ) async {
+    final env = await _launch(tester);
+    await _online(tester, env);
+    await _acceptOffer(tester, env);
+    env.gps.at = pickupAt;
+    env.work.down = true;
+    await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+
+    // Meanwhile operations cancelled the trip.
+    env.work
+      ..status = 'CANCELLED'
+      ..down = false;
+    await tester.pump(jobRefresh);
+    await _settle(tester);
+    expect(find.byKey(const Key('failed-ARRIVED_AT_PICKUP')), findsOneWidget);
+    expect(find.textContaining('Not accepted'), findsOneWidget);
+    expect(env.outbox.saved.single['failed_code'], 'INVALID_STATE_TRANSITION');
+    await _tap(tester, find.byKey(const Key('dismiss-failed')));
+    expect(env.outbox.saved, isEmpty);
     await _close(tester);
   });
 }

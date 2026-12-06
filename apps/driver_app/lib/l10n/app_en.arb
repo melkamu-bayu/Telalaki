@@ -583,5 +583,17 @@
   "flagRatingReview": "Your rating is below the minimum: your account will be reviewed.",
   "flagCancellationWarning": "You cancel many jobs. Accept only jobs you can do.",
   "flagCancellationReview": "You cancel too many jobs: your account will be reviewed.",
-  "performanceExplained": "Customers' names are never shown with ratings. Low ratings or many cancellations lead to a warning, then a review by Telalaki."
+  "performanceExplained": "Customers' names are never shown with ratings. Low ratings or many cancellations lead to a warning, then a review by Telalaki.",
+  "savedWaitingForNetwork": "Saved – waiting for network",
+  "stepRefused": "Not accepted: {step}",
+  "@stepRefused": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "stepRefusedHelp": "This step was saved while you were offline, but Telalaki could not accept it (the trip may have changed). Contact support before continuing.",
+  "callSupport": "Call support",
+  "stepResolved": "Resolved with support"
 }

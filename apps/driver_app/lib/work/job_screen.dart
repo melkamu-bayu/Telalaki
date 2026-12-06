@@ -9,6 +9,7 @@ import 'package:telalaki_ui/telalaki_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../onboarding/capture.dart';
+import 'outbox.dart';
 import 'work_api.dart';
 import 'work_screen.dart';
 
@@ -65,7 +66,9 @@ class _JobScreenState extends ConsumerState<JobScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(jobRefresh, (_) => _reload(quiet: true));
+    _timer = Timer.periodic(jobRefresh, (_) => _sync());
+    // Steps saved before a restart are sent as soon as the job is open.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
   }
 
   @override
@@ -85,8 +88,34 @@ class _JobScreenState extends ConsumerState<JobScreen> {
     }
   }
 
-  /// Sends one event; returns an error text, or null when applied.
-  Future<String?> _send(String type, [Json payload = const {}]) async {
+  /// Steps saved on the device and not yet accepted, oldest first.
+  List<PendingStep> get _queued => ref.read(outboxProvider).stepsFor(_job.id);
+
+  /// The status the driver has reached, counting steps still queued.
+  String get _status {
+    final q = _queued.where((s) => !s.failed);
+    return q.isEmpty ? _job.status : stepTarget[q.last.type]!;
+  }
+
+  Set<String> get _allowed {
+    final q = _queued;
+    if (q.any((s) => s.failed)) return const {};
+    if (q.isEmpty) return _job.allowedEvents.toSet();
+    return offlineNext(_status).toSet();
+  }
+
+  Future<void> _sync() async {
+    await ref.read(outboxProvider).sync();
+    if (mounted) await _reload(quiet: true);
+  }
+
+  /// Takes one step; returns an error text, or null when applied or saved.
+  Future<String?> _send(
+    String type, [
+    Json payload = const {},
+    List<Uint8List> photos = const [],
+    String? purpose,
+  ]) async {
     setState(() {
       _busy = true;
       _error = null;
@@ -94,21 +123,51 @@ class _JobScreenState extends ConsumerState<JobScreen> {
     Fix? fix;
     try {
       fix = await ref.read(fixSourceProvider).current();
+      if (offlineSteps.contains(type)) {
+        final result = await ref
+            .read(outboxProvider)
+            .take(
+              tripId: _job.id,
+              type: type,
+              fix: fix,
+              payload: payload,
+              photos: [for (final b in photos) (purpose!, b)],
+            );
+        switch (result) {
+          case StepApplied(:final job):
+            if (mounted) {
+              setState(() {
+                _job = job;
+                _overrideFor = null;
+                _overrideReason.clear();
+              });
+            }
+            return null;
+          case StepQueued():
+            if (mounted) {
+              setState(() {
+                _overrideFor = null;
+                _overrideReason.clear();
+              });
+            }
+            return null;
+          case StepRejected(:final error):
+            throw error;
+        }
+      }
+      // Cancellations and no-shows are decided online only.
       final id = _eventIds.putIfAbsent(type, newUuid);
       final job = await _api.event(
         _job.id,
         eventId: id,
         type: type,
-        fix: fix,
+        clientTime: DateTime.now(),
+        location: fix.toEventLocation(),
         payload: payload,
       );
       _eventIds.remove(type);
       if (!mounted) return null;
-      setState(() {
-        _job = job;
-        _overrideFor = null;
-        _overrideReason.clear();
-      });
+      setState(() => _job = job);
       return null;
     } on Object catch (e) {
       if (!mounted) return null;
@@ -165,7 +224,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
         purpose: 'PICKUP_PHOTO',
         askMismatch: true,
         confirmLabel: l10n.confirmPickedUp,
-        onSubmit: (p) => _send('PICKED_UP', p),
+        onSubmit: (p, photos) => _send('PICKED_UP', p, photos, 'PICKUP_PHOTO'),
       ),
     );
   }
@@ -179,7 +238,8 @@ class _JobScreenState extends ConsumerState<JobScreen> {
         askCode: true,
         receiverName: _job.receiverName,
         confirmLabel: l10n.confirmDelivered,
-        onSubmit: (p) => _send('DELIVERED', p),
+        onSubmit: (p, photos) =>
+            _send('DELIVERED', p, photos, 'DELIVERY_PHOTO'),
       ),
     );
   }
@@ -199,7 +259,8 @@ class _JobScreenState extends ConsumerState<JobScreen> {
           'OTHER': l10n.reasonOther,
         },
         confirmLabel: l10n.confirmCannotDeliver,
-        onSubmit: (p) => _send('CANNOT_DELIVER', p),
+        onSubmit: (p, photos) =>
+            _send('CANNOT_DELIVER', p, photos, 'DELIVERY_PHOTO'),
       ),
     );
   }
@@ -220,7 +281,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
         },
         warning: l10n.cancelJobWarning,
         confirmLabel: l10n.confirmCancelJob,
-        onSubmit: (p) => _send('DRIVER_CANCEL', p),
+        onSubmit: (p, _) => _send('DRIVER_CANCEL', p),
       ),
     );
   }
@@ -269,7 +330,8 @@ class _JobScreenState extends ConsumerState<JobScreen> {
   }
 
   List<Widget> _actions(AppLocalizations l10n) {
-    final e = _job.allowedEvents.toSet();
+    final e = _allowed;
+    final online = _queued.isEmpty;
     final ready = !_busy;
     return [
       if (e.contains('ARRIVED_AT_PICKUP'))
@@ -328,7 +390,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
         ),
       ],
       const SizedBox(height: TelalakiSpacing.sm),
-      if (e.contains('CUSTOMER_NO_SHOW'))
+      if (online && e.contains('CUSTOMER_NO_SHOW'))
         OutlinedButton(
           key: const Key('event-CUSTOMER_NO_SHOW'),
           onPressed: ready ? _noShow : null,
@@ -340,7 +402,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
           onPressed: ready ? _cannotDeliver : null,
           child: Text(l10n.cannotDeliver),
         ),
-      if (e.contains('DRIVER_CANCEL'))
+      if (online && e.contains('DRIVER_CANCEL'))
         TextButton(
           key: const Key('event-DRIVER_CANCEL'),
           onPressed: ready ? _cancel : null,
@@ -353,9 +415,12 @@ class _JobScreenState extends ConsumerState<JobScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    ref.watch(outboxProvider);
+    final queued = _queued;
     final j = _job;
     final toPickup = j.beforePickup;
     final finished =
+        queued.isEmpty &&
         j.allowedEvents.isEmpty &&
         j.cashSantim == null &&
         !(j.canRate && j.myStars == null);
@@ -367,7 +432,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
           padding: const EdgeInsets.all(TelalakiSpacing.screenMargin),
           children: [
             Text(
-              jobStatusLabel(l10n, j.status),
+              jobStatusLabel(l10n, _status),
               key: const Key('job-status'),
               style: text.headlineSmall,
             ),
@@ -413,6 +478,28 @@ class _JobScreenState extends ConsumerState<JobScreen> {
               ].join(' · '),
             ),
             const SizedBox(height: TelalakiSpacing.lg),
+            for (final s in queued)
+              if (s.failed)
+                _FailedStep(
+                  step: s,
+                  supportPhone: ref
+                      .watch(authControllerProvider)
+                      .config
+                      ?.supportPhone,
+                  onCall: _call,
+                  onDismiss: () async {
+                    await ref.read(outboxProvider).dismiss(s);
+                    await _reload();
+                  },
+                )
+              else
+                ListTile(
+                  key: Key('queued-${s.type}'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.cloud_upload_outlined),
+                  title: Text(jobStepLabel(l10n, s.type)),
+                  subtitle: Text(l10n.savedWaitingForNetwork),
+                ),
             if (_error != null) ErrorMessage(_error!),
             ..._actions(l10n),
             if (j.cashSantim != null)
@@ -481,14 +568,16 @@ class ProofSheet extends ConsumerStatefulWidget {
   final Map<String, String>? reasons;
   final bool askCode, askMismatch;
   final String? receiverName, warning;
-  final Future<String?> Function(Json payload) onSubmit;
+
+  /// The inputs and the photos taken (sent with the step, offline too).
+  final Future<String?> Function(Json payload, List<Uint8List> photos) onSubmit;
 
   @override
   ConsumerState<ProofSheet> createState() => _ProofSheetState();
 }
 
 class _ProofSheetState extends ConsumerState<ProofSheet> {
-  final _photos = <String>[];
+  final _photos = <Uint8List>[];
   final _code = TextEditingController();
   late final _receiver = TextEditingController(text: widget.receiverName);
   final _note = TextEditingController();
@@ -513,8 +602,7 @@ class _ProofSheetState extends ConsumerState<ProofSheet> {
     try {
       final bytes = await ref.read(photoSourceProvider).take(selfie: false);
       if (bytes == null) return;
-      final id = await ref.read(workApiProvider).upload(widget.purpose!, bytes);
-      setState(() => _photos.add(id));
+      setState(() => _photos.add(bytes));
     } on Object catch (e) {
       if (mounted) setState(() => _error = workErrorText(context, e));
     } finally {
@@ -537,13 +625,12 @@ class _ProofSheetState extends ConsumerState<ProofSheet> {
     });
     final note = _note.text.trim();
     final error = await widget.onSubmit({
-      if (_photos.isNotEmpty) 'photo_file_ids': _photos,
       if (widget.reasons != null) 'reason_code': _reason,
       if (widget.askCode) 'delivery_code': _code.text.trim(),
       if (widget.askCode) 'receiver_name': _receiver.text.trim(),
       if (widget.askMismatch) 'cargo_mismatch': _mismatch,
       if (note.isNotEmpty) 'note': note,
-    });
+    }, _photos);
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop();
@@ -814,6 +901,70 @@ class _RateCustomerState extends State<RateCustomer> {
                 },
         ),
       ],
+    );
+  }
+}
+
+String jobStepLabel(AppLocalizations l10n, String type) => switch (type) {
+  'ARRIVED_AT_PICKUP' => l10n.arrivedPickup,
+  'START_LOADING' => l10n.startLoading,
+  'PICKED_UP' => l10n.pickedUp,
+  'ARRIVED_AT_DROPOFF' => l10n.arrivedDropoff,
+  'DELIVERED' => l10n.deliver,
+  'CANNOT_DELIVER' => l10n.cannotDeliver,
+  _ => type,
+};
+
+/// DOC-12 §8: a saved step the server refused, with a support action.
+class _FailedStep extends StatelessWidget {
+  const _FailedStep({
+    required this.step,
+    required this.supportPhone,
+    required this.onCall,
+    required this.onDismiss,
+  });
+
+  final PendingStep step;
+  final String? supportPhone;
+  final void Function(String phone) onCall;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      key: Key('failed-${step.type}'),
+      color: TelalakiColors.error.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(TelalakiSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.stepRefused(jobStepLabel(l10n, step.type)),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text(l10n.stepRefusedHelp),
+            Wrap(
+              spacing: TelalakiSpacing.sm,
+              children: [
+                if (supportPhone != null)
+                  OutlinedButton.icon(
+                    key: const Key('call-support'),
+                    onPressed: () => onCall(supportPhone!),
+                    icon: const Icon(Icons.support_agent),
+                    label: Text(l10n.callSupport),
+                  ),
+                TextButton(
+                  key: const Key('dismiss-failed'),
+                  onPressed: onDismiss,
+                  child: Text(l10n.stepResolved),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

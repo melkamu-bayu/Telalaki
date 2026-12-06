@@ -15,6 +15,7 @@ import 'package:telalaki_ui/telalaki_ui.dart';
 import 'l10n/app_localizations.dart';
 import 'onboarding/hub_screen.dart';
 import 'profile_screen.dart';
+import 'work/outbox.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +25,15 @@ Future<void> main() async {
     app: TelalakiApp.driver,
   );
   unawaited(controller.start());
-  runApp(DriverApp(config: config, controller: controller));
+  // Job steps saved offline survive restarts (DOC-12 §8).
+  final outbox = await FileOutboxStore.open();
+  runApp(
+    DriverApp(
+      config: config,
+      controller: controller,
+      overrides: [outboxStoreProvider.overrideWithValue(outbox)],
+    ),
+  );
 }
 
 class DriverApp extends StatefulWidget {

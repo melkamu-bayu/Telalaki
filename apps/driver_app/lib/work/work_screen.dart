@@ -8,6 +8,7 @@ import 'package:telalaki_ui/telalaki_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'job_screen.dart';
+import 'outbox.dart';
 import 'work_api.dart';
 
 /// How often the app reports its position and looks for offers while online.
@@ -180,6 +181,8 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
       } on FixException catch (e) {
         if (mounted) setState(() => _gpsProblem = workErrorText(context, e));
       }
+      // Steps saved offline (also before an app restart) go first.
+      await ref.read(outboxProvider).sync();
       final job = await _api.activeJob();
       if (!mounted) return;
       if (job != null) {

@@ -152,7 +152,8 @@ void main() {
           tripId,
           eventId: newUuid(),
           type: 'ARRIVED_AT_PICKUP',
-          fix: _at(_dropoff),
+          clientTime: DateTime.now(),
+          location: _at(_dropoff).toEventLocation(),
         );
         fail('arrived 3 km away');
       } on ApiException catch (e) {
@@ -166,14 +167,16 @@ void main() {
         tripId,
         eventId: arrival,
         type: 'ARRIVED_AT_PICKUP',
-        fix: _at(_pickup),
+        clientTime: DateTime.now(),
+        location: _at(_pickup).toEventLocation(),
       );
       expect(job.status, 'ARRIVED_AT_PICKUP');
       job = await api.event(
         tripId,
         eventId: arrival,
         type: 'ARRIVED_AT_PICKUP',
-        fix: _at(_pickup),
+        clientTime: DateTime.now(),
+        location: _at(_pickup).toEventLocation(),
       );
       expect(job.status, 'ARRIVED_AT_PICKUP');
 
@@ -181,7 +184,8 @@ void main() {
         tripId,
         eventId: newUuid(),
         type: 'START_LOADING',
-        fix: _at(_pickup),
+        clientTime: DateTime.now(),
+        location: _at(_pickup).toEventLocation(),
       );
       expect(job.status, 'LOADING');
 
@@ -190,7 +194,8 @@ void main() {
           tripId,
           eventId: newUuid(),
           type: 'PICKED_UP',
-          fix: _at(_pickup),
+          clientTime: DateTime.now(),
+          location: _at(_pickup).toEventLocation(),
         );
         fail('picked up without photos');
       } on ApiException catch (e) {
@@ -201,7 +206,8 @@ void main() {
         tripId,
         eventId: newUuid(),
         type: 'PICKED_UP',
-        fix: _at(_pickup),
+        clientTime: DateTime.now(),
+        location: _at(_pickup).toEventLocation(),
         payload: {
           'photo_file_ids': [pickupPhoto],
         },
@@ -213,7 +219,8 @@ void main() {
         tripId,
         eventId: newUuid(),
         type: 'ARRIVED_AT_DROPOFF',
-        fix: _at(_dropoff),
+        clientTime: DateTime.now(),
+        location: _at(_dropoff).toEventLocation(),
       );
       expect(job.status, 'ARRIVED_AT_DROPOFF');
 
@@ -229,7 +236,8 @@ void main() {
           tripId,
           eventId: newUuid(),
           type: 'DELIVERED',
-          fix: _at(_dropoff),
+          clientTime: DateTime.now(),
+          location: _at(_dropoff).toEventLocation(),
           payload: {
             'delivery_code': wrong,
             'receiver_name': 'Mulu Alemu',
@@ -245,7 +253,8 @@ void main() {
         tripId,
         eventId: newUuid(),
         type: 'DELIVERED',
-        fix: _at(_dropoff),
+        clientTime: DateTime.now(),
+        location: _at(_dropoff).toEventLocation(),
         payload: {
           'delivery_code': code,
           'receiver_name': 'Mulu Alemu',

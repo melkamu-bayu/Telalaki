@@ -310,7 +310,8 @@ class WorkApi {
     String tripId, {
     required String eventId,
     required String type,
-    required Fix fix,
+    required DateTime clientTime,
+    required Json location,
     Json payload = const {},
   }) async => Job.fromJson(
     (await _call(
@@ -320,8 +321,8 @@ class WorkApi {
         body: {
           'event_id': eventId,
           'type': type,
-          'client_time': DateTime.now().toUtc().toIso8601String(),
-          'location': fix.toEventLocation(),
+          'client_time': clientTime.toUtc().toIso8601String(),
+          'location': location,
           'payload': payload,
         },
       ),

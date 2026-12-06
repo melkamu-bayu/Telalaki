@@ -1,5 +1,17 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.37 — 2026-12-06 — Milestone 8.5 records (offline job steps, image scan clean-up, local test data)
+- **Driver steps without network (DOC-12 §8, FR-DRV-16):** arrival at pickup, start loading, picked up, arrival at drop-off, delivered and cannot deliver are saved on the device and sent in order.
+  - Each step keeps its event id, time and location from when it was taken. Proof photos are stored on the device and uploaded first.
+  - The queue file is replaced atomically and survives the app being killed. It is sent when the job screen opens, on every heartbeat and every 15 s.
+  - A step the server refuses later (e.g. the trip changed) is kept, marked failed and shown with a support call.
+  - A step refused while the driver is still online (too far from the stop, wrong code) is returned at once for correction, as before.
+  - Driver cancellation and customer no-show remain online-only.
+  - **Deviation:** a JSON journal file (`lib/work/outbox.dart`) is used instead of drift, which would add code generation and a native SQLite dependency for a short queue. The behaviour specified in §8 is unchanged.
+  - **Tests:** network loss across three steps, a reply lost after the server applied a step (sent once), an app restart with queued steps (same event ids and times), a later refusal with the support banner, and the file store across instances.
+- **Container scans:** the web runtime images no longer include npm and corepack. Their bundled `tar` was the remaining HIGH finding; the servers run with `node` alone.
+- **Local data:** the live test's driver, vehicle, customer and three trips were removed from the local development database in one checked transaction, along with their ledger rows (shared account balances re-verified) and six local photos.
+
 ## 1.2.36 — 2026-12-06 — Milestone 8.4 records (driver money screens, live job check, security gates)
 - **Security CI:** the security workflow now runs pip-audit on the locked Python runtime dependencies and Bandit on the backend source (medium severity and confidence and above), both failing the build. It also runs Trivy on the three container images (fixable HIGH/CRITICAL). First results:
   - pip-audit: no known vulnerabilities.

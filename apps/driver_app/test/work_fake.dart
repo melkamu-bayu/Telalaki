@@ -82,6 +82,13 @@ class WorkFake {
   }
 
   final FakeBackend backend;
+
+  /// No network: every request fails before reaching the server.
+  bool down = false;
+
+  /// The next event is applied, but its answer is lost on the way back.
+  bool loseNextReply = false;
+
   bool online = false;
   List<String> ineligible = const [];
   bool offered = false;
@@ -270,10 +277,15 @@ class WorkFake {
     eventIds.add(id);
     events.add(body);
     status = _target[type];
+    if (loseNextReply) {
+      loseNextReply = false;
+      throw http.ClientException('connection reset');
+    }
     return _json(job);
   }
 
   Future<http.Response?> _handle(http.Request r) async {
+    if (down) throw http.ClientException('network down', r.url);
     final path = r.url.path;
     final body = r.body.isEmpty
         ? const <String, Object?>{}
