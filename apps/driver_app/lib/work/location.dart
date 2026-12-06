@@ -1,0 +1,213 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+
+import 'work_api.dart';
+
+/// The ongoing notification shown while the position is shared; Android
+/// requires one for a location foreground service (DOC-12 §10).
+class TrackingNotice {
+  const TrackingNotice(this.title, this.text);
+  final String title, text;
+}
+
+/// Continuous positions while the driver is online, also with the app in the
+/// background. Android runs it as a location foreground service with an
+/// ongoing notification; no background-location permission is asked
+/// (DOC-12 §10: "Background location: avoided").
+abstract interface class LocationTracker {
+  Stream<Fix> start(TrackingNotice notice);
+  Future<void> stop();
+}
+
+class DeviceLocationTracker implements LocationTracker {
+  StreamSubscription<Position>? _sub;
+  StreamController<Fix>? _out;
+
+  @override
+  Stream<Fix> start(TrackingNotice notice) {
+    unawaited(stop());
+    final out = _out = StreamController<Fix>.broadcast();
+    final LocationSettings settings = switch (defaultTargetPlatform) {
+      TargetPlatform.android => AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        // [BASELINE] battery: a fix every 10 s or 25 m, whichever is later.
+        distanceFilter: 25,
+        intervalDuration: const Duration(seconds: 10),
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: notice.title,
+          notificationText: notice.text,
+          notificationChannelName: notice.title,
+          setOngoing: true,
+        ),
+      ),
+      TargetPlatform.iOS => AppleSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 25,
+        activityType: ActivityType.automotiveNavigation,
+        pauseLocationUpdatesAutomatically: false,
+        allowBackgroundLocationUpdates: true,
+        showBackgroundLocationIndicator: true,
+      ),
+      _ => const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 25,
+      ),
+    };
+    _sub = Geolocator.getPositionStream(locationSettings: settings).listen(
+      (p) => out.add(
+        Fix(
+          lat: p.latitude,
+          lng: p.longitude,
+          at: p.timestamp,
+          accuracyM: p.accuracy,
+          headingDeg: p.heading,
+          speedMps: p.speed,
+          mock: p.isMocked,
+        ),
+      ),
+      onError: (Object e) => out.addError(
+        e is LocationServiceDisabledException
+            ? const FixException(FixFailure.serviceOff)
+            : e is PermissionDeniedException
+            ? const FixException(FixFailure.denied)
+            : const FixException(FixFailure.unavailable),
+      ),
+    );
+    return out.stream;
+  }
+
+  @override
+  Future<void> stop() async {
+    await _sub?.cancel();
+    _sub = null;
+    await _out?.close();
+    _out = null;
+  }
+}
+
+/// No continuous positions (tests, unsupported platforms): the reporter
+/// asks for one fix per beat instead.
+class NoLocationTracker implements LocationTracker {
+  const NoLocationTracker();
+  @override
+  Stream<Fix> start(TrackingNotice notice) => const Stream.empty();
+  @override
+  Future<void> stop() async {}
+}
+
+/// Sends the driver's positions while online, on a job or not (FR-DRV-08,
+/// customer tracking). Positions are batched every [beat] (at most 100,
+/// API-071) and kept for the next beat when the network is down.
+class LocationReporter {
+  LocationReporter(
+    this._api,
+    this._tracker,
+    this._fallback, {
+    this.beat = const Duration(seconds: 10),
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  final WorkApi _api;
+  final LocationTracker _tracker;
+  final FixSource _fallback;
+  final Duration beat;
+  final DateTime Function() _now;
+
+  final _buffer = <Fix>[];
+  StreamSubscription<Fix>? _sub;
+  Timer? _timer;
+  bool _sending = false;
+
+  /// Last GPS problem (null when fixes arrive), for the work screen.
+  final problem = ValueNotifier<FixException?>(null);
+
+  /// When the driver last moved [movedM] or more; for auto-offline.
+  DateTime? lastMovedAt;
+  Fix? _anchor;
+  static const movedM = 100.0;
+
+  bool get running => _timer != null;
+
+  void start(TrackingNotice notice) {
+    if (running) return;
+    lastMovedAt = _now();
+    _anchor = null;
+    _sub = _tracker
+        .start(notice)
+        .listen(
+          _add,
+          onError: (Object e) {
+            if (e is FixException) problem.value = e;
+          },
+        );
+    _timer = Timer.periodic(beat, (_) => flush());
+    unawaited(flush());
+  }
+
+  Future<void> stop() async {
+    _timer?.cancel();
+    _timer = null;
+    await _sub?.cancel();
+    _sub = null;
+    await _tracker.stop();
+    _buffer.clear();
+  }
+
+  void _add(Fix f) {
+    problem.value = null;
+    final a = _anchor;
+    if (a == null || _distanceM(a, f) >= movedM) {
+      _anchor = f;
+      if (a != null) lastMovedAt = _now();
+    }
+    _buffer.add(f);
+    if (_buffer.length > 100) _buffer.removeRange(0, _buffer.length - 100);
+  }
+
+  /// Sends what was collected; with nothing collected, takes one fix.
+  Future<void> flush() async {
+    if (_sending) return;
+    _sending = true;
+    try {
+      if (_buffer.isEmpty) {
+        try {
+          _add(await _fallback.current());
+        } on FixException catch (e) {
+          problem.value = e;
+          return;
+        }
+      }
+      final batch = List.of(_buffer);
+      await _api.sendLocations(batch);
+      _buffer.removeWhere(batch.contains);
+    } on Object {
+      // Kept for the next beat (network down); the newest 100 are kept.
+    } finally {
+      _sending = false;
+    }
+  }
+
+  static double _distanceM(Fix a, Fix b) =>
+      Geolocator.distanceBetween(a.lat, a.lng, b.lat, b.lng);
+}
+
+/// The clock for idle and movement times (tests move it forward).
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+final locationTrackerProvider = Provider<LocationTracker>(
+  (ref) => DeviceLocationTracker(),
+);
+
+final locationReporterProvider = Provider<LocationReporter>((ref) {
+  final r = LocationReporter(
+    ref.watch(workApiProvider),
+    ref.watch(locationTrackerProvider),
+    ref.watch(fixSourceProvider),
+    now: ref.watch(clockProvider),
+  );
+  ref.onDispose(r.stop);
+  return r;
+});

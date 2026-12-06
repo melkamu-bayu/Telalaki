@@ -1,5 +1,15 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.38 — 2026-12-06 — Milestone 8.6 records (driver location while online)
+- **Defect fixed:** the driver's position was sent only by the work-screen heartbeat, which pauses while a job is open. During a job, which is when customers and receivers track their goods, no positions reached the server. Positions are now reported by their own service for as long as the driver is online, on a job or not. Regression test added.
+- **Background location (DOC-12 §7, §10):**
+  - While online, positions come from a location foreground service with an ongoing notification ("Telalaki: you are online") on Android (`FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`). On iOS the when-in-use permission is used with the background indicator (`UIBackgroundModes: location`).
+  - Background-location ("Always") permission is not requested, as the spec says.
+  - Fixes arrive every 10 s or 25 m and are sent in batches of up to 100. They are kept when the network is down.
+- **Consent:** before the first time online, the driver is told what is shared, when, that it stops offline, and how to allow background running in battery settings. The answer is kept on the device.
+- **Auto-offline:** after 30 minutes without movement (100 m) or a tap, the driver is asked whether they are still working. With no answer within 2 minutes they go offline and are told why. The 30-minute value is from the spec; the 2-minute wait is a [BASELINE] choice.
+- **Not verified on a device:** there is no Android SDK or device on the development machine. CI builds the Android debug APK (manifest merge), but the foreground service, notification, screen-off behaviour and battery-optimisation behaviour on real phones (e.g. Tecno, Infinix, Samsung) must be checked on hardware. The Android 13+ notification permission prompt is not yet requested at runtime: it belongs with push-notification onboarding, which needs the FCM project.
+
 ## 1.2.37 — 2026-12-06 — Milestone 8.5 records (offline job steps, image scan clean-up, local test data)
 - **Driver steps without network (DOC-12 §8, FR-DRV-16):** arrival at pickup, start loading, picked up, arrival at drop-off, delivered and cannot deliver are saved on the device and sent in order.
   - Each step keeps its event id, time and location from when it was taken. Proof photos are stored on the device and uploaded first.

@@ -4,6 +4,12 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Telalaki Driver shares your location while you are online or on a job, so customers see where their goods are and nearby jobs reach you. / ተላላኪ ሾፌር መስመር ላይ ሲሆኑ ወይም ስራ ላይ ሲሆኑ አካባቢዎን ያጋራል።</string>
+	<!-- Positions continue with the screen off while online, using the when-in-use
+	     permission and the blue location indicator (no "Always" permission). -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Telalaki Driver uses the camera to take your selfie and photos of your documents and vehicle for verification.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

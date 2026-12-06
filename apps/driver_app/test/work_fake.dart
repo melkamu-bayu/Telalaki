@@ -2,11 +2,13 @@
 // API-090, API-110) following the real request and response contracts and
 // the backend's event rules (bookings/progress.py). App code never uses it.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
 import 'package:telalaki_auth/testing.dart';
+import 'package:telalaki_driver/work/location.dart';
 import 'package:telalaki_driver/work/work_api.dart';
 
 const offerId = '0193a6f0-0000-7000-8000-00000000f001';
@@ -99,6 +101,7 @@ class WorkFake {
   Map<String, Object?>? rating;
   int codeAttempts = 0;
   final pings = <Map<String, Object?>>[];
+  int batches = 0;
   final events = <Map<String, Object?>>[];
   final eventIds = <String>{};
   final acceptKeys = <String>[];
@@ -304,6 +307,7 @@ class WorkFake {
         online = want;
         return _json({'online': online});
       case 'POST /v1/driver/locations':
+        batches++;
         pings.addAll([
           for (final p in body['points']! as List) p as Map<String, Object?>,
         ]);
@@ -352,4 +356,28 @@ class WorkFake {
     }
     return null;
   }
+}
+
+/// Continuous positions under the test's control (the foreground service).
+class FakeTracker implements LocationTracker {
+  StreamController<Fix>? controller;
+  TrackingNotice? notice;
+  int stops = 0;
+
+  @override
+  Stream<Fix> start(TrackingNotice notice) {
+    this.notice = notice;
+    return (controller = StreamController<Fix>()).stream;
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    await controller?.close();
+    controller = null;
+  }
+
+  void emit(double lat, double lng) => controller!.add(
+    Fix(lat: lat, lng: lng, at: DateTime.now(), accuracyM: 8),
+  );
 }

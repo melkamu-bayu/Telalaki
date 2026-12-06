@@ -225,7 +225,6 @@
   "youAreOffline": "You are offline",
   "onlineHelp": "Nearby jobs are offered to you.",
   "offlineHelp": "Go online to receive jobs.",
-  "keepAppOpen": "Keep the app open while you are online: your location is shared only while it is open.",
   "waitingForJobs": "Waiting for jobs…",
   "cannotGoOnline": "You cannot go online yet:",
   "notEligibleNotActive": "Your account is not active.",
@@ -595,5 +594,15 @@
   },
   "stepRefusedHelp": "This step was saved while you were offline, but Telalaki could not accept it (the trip may have changed). Contact support before continuing.",
   "callSupport": "Call support",
-  "stepResolved": "Resolved with support"
+  "stepResolved": "Resolved with support",
+  "locationConsentTitle": "Sharing your location",
+  "locationConsentBody": "While you are online, Telalaki shares your location to send you nearby jobs and to show customers and receivers where their goods are. This continues when the app is in the background or the screen is off, and an ongoing notification shows it. Sharing stops when you go offline. Telalaki does not track you while you are offline.\n\nSome phones stop apps to save battery. If offers or tracking stop while the screen is off, allow Telalaki to run in the background in your phone's battery settings.",
+  "notNow": "Not now",
+  "agreeAndGoOnline": "Agree and go online",
+  "trackingNoticeTitle": "Telalaki: you are online",
+  "trackingNoticeText": "Your location is shared until you go offline.",
+  "trackingWhileOnline": "Your location is shared while you are online, also with the screen off. Go offline to stop.",
+  "stillWorking": "Still working? You have not moved for 30 minutes. You will go offline in 2 minutes.",
+  "stillHere": "I'm still working",
+  "wentOffline": "You went offline after 30 minutes without activity."
 }

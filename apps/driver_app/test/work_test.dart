@@ -7,6 +7,7 @@ import 'package:telalaki_driver/main.dart';
 import 'package:telalaki_driver/onboarding/capture.dart';
 import 'package:telalaki_driver/onboarding/onboarding_api.dart';
 import 'package:telalaki_driver/work/job_screen.dart' show jobRefresh;
+import 'package:telalaki_driver/work/location.dart';
 import 'package:telalaki_driver/work/outbox.dart';
 import 'package:telalaki_driver/work/work_api.dart';
 import 'package:telalaki_driver/work/work_screen.dart';
@@ -21,6 +22,8 @@ class _Env {
   final OnboardingFake onboarding;
   final WorkFake work;
   final outbox = MemoryOutboxStore();
+  final tracker = FakeTracker();
+  var now = DateTime(2026, 12, 6, 9);
   late FakeBackend backend;
   final FakeGps gps;
   final FakeDialer dialer;
@@ -28,7 +31,7 @@ class _Env {
 }
 
 /// An approved driver on the work screen.
-Future<_Env> _launch(WidgetTester tester) async {
+Future<_Env> _launch(WidgetTester tester, {bool consented = true}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   addTearDown(tester.view.resetPhysicalSize);
   final backend = FakeBackend(profileStatus: 'DRIVER_REGISTERED');
@@ -43,6 +46,7 @@ Future<_Env> _launch(WidgetTester tester) async {
   env.backend = backend;
   final store = TokenStore(backend.kv, TelalakiApp.driver);
   await store.writeLanguage('en');
+  if (consented) await store.writeSetting('location_consent', 'v1');
   await store.writeTokens(
     StoredTokens(
       accessToken: 'access',
@@ -74,6 +78,8 @@ Future<void> _start(WidgetTester tester, _Env env) async {
         fixSourceProvider.overrideWithValue(env.gps),
         dialerProvider.overrideWithValue(env.dialer),
         outboxStoreProvider.overrideWithValue(env.outbox),
+        locationTrackerProvider.overrideWithValue(env.tracker),
+        clockProvider.overrideWithValue(() => env.now),
       ],
     ),
   );
@@ -479,6 +485,94 @@ void main() {
     expect(env.outbox.saved.single['failed_code'], 'INVALID_STATE_TRANSITION');
     await _tap(tester, find.byKey(const Key('dismiss-failed')));
     expect(env.outbox.saved, isEmpty);
+    await _close(tester);
+  });
+
+  testWidgets('location: consent first, then shared on and off a job', (
+    tester,
+  ) async {
+    final env = await _launch(tester, consented: false);
+
+    // Explained before the first time online; "not now" stays offline.
+    await _tap(tester, find.byKey(const Key('online')));
+    expect(find.text('Sharing your location'), findsOneWidget);
+    await _tap(tester, find.text('Not now'));
+    expect(env.work.online, isFalse);
+    expect(env.tracker.notice, isNull);
+    await _tap(tester, find.byKey(const Key('online')));
+    await _tap(tester, find.byKey(const Key('location-consent')));
+    expect(env.work.online, isTrue);
+    expect(env.tracker.notice!.title, 'Telalaki: you are online');
+
+    // Positions from the service are batched on each beat.
+    final before = env.work.batches;
+    env.tracker
+      ..emit(9.0101, 38.7101)
+      ..emit(9.0102, 38.7102)
+      ..emit(9.0103, 38.7103);
+    await _heartbeat(tester);
+    expect(env.work.batches, before + 1);
+    expect(env.work.pings.length, greaterThanOrEqualTo(3));
+
+    // No network: kept and sent together later.
+    env.work.down = true;
+    env.tracker.emit(9.0104, 38.7104);
+    await _heartbeat(tester);
+    env.tracker.emit(9.0105, 38.7105);
+    env.work.down = false;
+    final sent = env.work.pings.length;
+    await _heartbeat(tester);
+    expect(env.work.pings.length, sent + 2);
+
+    // On a job the position keeps being shared (customer tracking).
+    await _acceptOffer(tester, env);
+    final onJob = env.work.pings.length;
+    env.tracker.emit(9.0106, 38.7106);
+    await _heartbeat(tester);
+    expect(env.work.pings.length, onJob + 1);
+
+    // Closing the work screen stops the service.
+    await _close(tester);
+    await _settle(tester);
+    expect(env.tracker.stops, greaterThanOrEqualTo(1));
+    expect(env.tracker.controller, isNull);
+  });
+
+  testWidgets('30 minutes without moving: asked, then offline', (tester) async {
+    final env = await _launch(tester);
+    // Single fixes come from where the driver stands.
+    env.gps.at = (9.04, 38.75);
+    await _online(tester, env);
+
+    // Moving keeps the driver online without a question.
+    env.now = env.now.add(const Duration(minutes: 20));
+    env.tracker.emit(9.03, 38.74);
+    await _heartbeat(tester);
+    env.now = env.now.add(const Duration(minutes: 20));
+    env.tracker.emit(9.04, 38.75);
+    await _heartbeat(tester);
+    expect(find.byKey(const Key('idle-prompt')), findsNothing);
+
+    // Standing still for 30 minutes: asked; answering keeps the driver online.
+    env.now = env.now.add(const Duration(minutes: 31));
+    await _heartbeat(tester);
+    expect(find.byKey(const Key('idle-prompt')), findsOneWidget);
+    await _tap(tester, find.byKey(const Key('still-here')));
+    expect(find.byKey(const Key('idle-prompt')), findsNothing);
+
+    // Asked again later, and no answer within 2 minutes: offline.
+    env.now = env.now.add(const Duration(minutes: 31));
+    await _heartbeat(tester);
+    expect(find.byKey(const Key('idle-prompt')), findsOneWidget);
+    env.now = env.now.add(const Duration(minutes: 3));
+    await _heartbeat(tester);
+    await _settle(tester);
+    expect(env.work.online, isFalse);
+    expect(find.text('You are offline'), findsOneWidget);
+    expect(
+      find.text('You went offline after 30 minutes without activity.'),
+      findsOneWidget,
+    );
     await _close(tester);
   });
 }

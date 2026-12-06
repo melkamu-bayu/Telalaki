@@ -57,4 +57,11 @@ class TokenStore {
 
   Future<void> writeInstallId(String id) =>
       _store.write('$_prefix.install_id', id);
+
+  /// A small device setting of this app (e.g. a consent already given).
+  Future<String?> readSetting(String name) =>
+      _store.read('$_prefix.setting.$name');
+
+  Future<void> writeSetting(String name, String value) =>
+      _store.write('$_prefix.setting.$name', value);
 }

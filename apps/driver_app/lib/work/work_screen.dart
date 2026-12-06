@@ -8,6 +8,7 @@ import 'package:telalaki_ui/telalaki_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'job_screen.dart';
+import 'location.dart';
 import 'outbox.dart';
 import 'work_api.dart';
 
@@ -94,18 +95,67 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
 
   // Read once: ref cannot be used in dispose.
   late final WorkApi _api = ref.read(workApiProvider);
+  late final LocationReporter _location = ref.read(locationReporterProvider);
+
+  /// Last tap on this screen; with [LocationReporter.lastMovedAt] it decides
+  /// the auto-offline prompt (DOC-12 §7).
+  late final DateTime Function() _now = ref.read(clockProvider);
+  late DateTime _touchedAt = _now();
+  DateTime? _idleAskedAt;
 
   @override
   void initState() {
     super.initState();
     // A job left open (app restarted) comes first.
     WidgetsBinding.instance.addPostFrameCallback((_) => _resumeJob());
+    _location.problem.addListener(_onProblem);
+  }
+
+  void _onProblem() {
+    final p = _location.problem.value;
+    if (mounted) {
+      setState(
+        () => _gpsProblem = p == null ? null : workErrorText(context, p),
+      );
+    }
+  }
+
+  /// DOC-12 §10: explained before the first time online; kept on the device.
+  Future<bool> _consent() async {
+    final store = ref.read(authControllerProvider).store;
+    if (await store.readSetting('location_consent') == 'v1') return true;
+    if (!mounted) return false;
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.locationConsentTitle),
+        content: SingleChildScrollView(child: Text(l10n.locationConsentBody)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.notNow),
+          ),
+          TextButton(
+            key: const Key('location-consent'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.agreeAndGoOnline),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return false;
+    await store.writeSetting('location_consent', 'v1');
+    return true;
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _clock?.cancel();
+    _location.problem.removeListener(_onProblem);
+    unawaited(_location.stop());
     // Leaving the screen stops the heartbeat, so stop being offered jobs too.
     if (_online) unawaited(_api.setOnline(false).then((_) {}, onError: (_) {}));
     super.dispose();
@@ -137,6 +187,7 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
     });
     try {
       if (online) {
+        if (!await _consent()) return;
         // Permission first: an online driver must be locatable.
         await ref.read(fixSourceProvider).current();
       }
@@ -145,13 +196,25 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
       _timer?.cancel();
       _clock?.cancel();
       if (now) {
+        _touchedAt = _now();
+        _idleAskedAt = null;
+        if (!mounted) return;
+        final l10n = AppLocalizations.of(context);
+        _location.start(
+          TrackingNotice(l10n.trackingNoticeTitle, l10n.trackingNoticeText),
+        );
         _timer = Timer.periodic(workTick, (_) => _tick());
         _clock = Timer.periodic(const Duration(seconds: 1), (_) {
           if (_offer != null && mounted) setState(() {});
         });
         await _tick();
       } else {
-        setState(() => _offer = null);
+        await _location.stop();
+        setState(() {
+          _offer = null;
+          _gpsProblem = null;
+          _idleAskedAt = null;
+        });
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -172,15 +235,9 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
   /// Heartbeat: send the position, then look for a job or an offer.
   Future<void> _tick() async {
     if (_ticking || _onJob || !_online) return;
+    if (_idle()) return;
     _ticking = true;
     try {
-      try {
-        final fix = await ref.read(fixSourceProvider).current();
-        await _api.sendLocations([fix]);
-        if (mounted) setState(() => _gpsProblem = null);
-      } on FixException catch (e) {
-        if (mounted) setState(() => _gpsProblem = workErrorText(context, e));
-      }
       // Steps saved offline (also before an app restart) go first.
       await ref.read(outboxProvider).sync();
       final job = await _api.activeJob();
@@ -197,6 +254,40 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
       _ticking = false;
     }
   }
+
+  /// Auto-offline after 30 min without movement or a tap: asked first, and
+  /// offline 2 min after an unanswered question (DOC-12 §7, [BASELINE]).
+  static const idleAfter = Duration(minutes: 30);
+  static const idleAnswer = Duration(minutes: 2);
+
+  bool _idle() {
+    final now = _now();
+    final moved = _location.lastMovedAt ?? _touchedAt;
+    final last = moved.isAfter(_touchedAt) ? moved : _touchedAt;
+    if (now.difference(last) < idleAfter) {
+      if (_idleAskedAt != null) setState(() => _idleAskedAt = null);
+      return false;
+    }
+    final asked = _idleAskedAt;
+    if (asked == null) {
+      setState(() => _idleAskedAt = now);
+    } else if (now.difference(asked) >= idleAnswer) {
+      unawaited(
+        _toggle(false).then((_) {
+          if (mounted) {
+            setState(() => _error = AppLocalizations.of(context).wentOffline);
+          }
+        }),
+      );
+      return true;
+    }
+    return false;
+  }
+
+  void _stillHere() => setState(() {
+    _touchedAt = _now();
+    _idleAskedAt = null;
+  });
 
   Future<void> _accept(Offer offer) async {
     setState(() {
@@ -263,51 +354,66 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
     final left = offer?.expiresAt.difference(DateTime.now()).inSeconds;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.workTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(TelalakiSpacing.screenMargin),
-        children: [
-          Card(
-            child: SwitchListTile(
-              key: const Key('online'),
-              value: _online,
-              onChanged: _busy ? null : _toggle,
-              title: Text(_online ? l10n.youAreOnline : l10n.youAreOffline),
-              subtitle: Text(_online ? l10n.onlineHelp : l10n.offlineHelp),
-            ),
-          ),
-          if (_online) ...[
-            const SizedBox(height: TelalakiSpacing.sm),
-            Text(l10n.keepAppOpen, style: text.bodySmall),
-          ],
-          if (_gpsProblem != null) ErrorMessage(_gpsProblem!),
-          if (_reasons.isNotEmpty) ...[
-            const SizedBox(height: TelalakiSpacing.md),
-            Text(l10n.cannotGoOnline, style: text.titleSmall),
-            for (final r in _reasons)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.block, color: TelalakiColors.error),
-                title: Text(_ineligible(l10n, r)),
+      body: Listener(
+        onPointerDown: (_) => _touchedAt = _now(),
+        child: ListView(
+          padding: const EdgeInsets.all(TelalakiSpacing.screenMargin),
+          children: [
+            if (_idleAskedAt != null)
+              Card(
+                key: const Key('idle-prompt'),
+                child: ListTile(
+                  title: Text(AppLocalizations.of(context).stillWorking),
+                  trailing: TextButton(
+                    key: const Key('still-here'),
+                    onPressed: _stillHere,
+                    child: Text(AppLocalizations.of(context).stillHere),
+                  ),
+                ),
               ),
-          ],
-          if (_error != null) ErrorMessage(_error!),
-          const SizedBox(height: TelalakiSpacing.lg),
-          if (offer != null && left != null && left > 0)
-            _OfferCard(
-              offer: offer,
-              secondsLeft: left,
-              busy: _busy,
-              onAccept: () => _accept(offer),
-              onDecline: () => _decline(offer),
-            )
-          else if (_online)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(TelalakiSpacing.lg),
-                child: Text(l10n.waitingForJobs, key: const Key('waiting')),
+            Card(
+              child: SwitchListTile(
+                key: const Key('online'),
+                value: _online,
+                onChanged: _busy ? null : _toggle,
+                title: Text(_online ? l10n.youAreOnline : l10n.youAreOffline),
+                subtitle: Text(_online ? l10n.onlineHelp : l10n.offlineHelp),
               ),
             ),
-        ],
+            if (_online) ...[
+              const SizedBox(height: TelalakiSpacing.sm),
+              Text(l10n.trackingWhileOnline, style: text.bodySmall),
+            ],
+            if (_gpsProblem != null) ErrorMessage(_gpsProblem!),
+            if (_reasons.isNotEmpty) ...[
+              const SizedBox(height: TelalakiSpacing.md),
+              Text(l10n.cannotGoOnline, style: text.titleSmall),
+              for (final r in _reasons)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.block, color: TelalakiColors.error),
+                  title: Text(_ineligible(l10n, r)),
+                ),
+            ],
+            if (_error != null) ErrorMessage(_error!),
+            const SizedBox(height: TelalakiSpacing.lg),
+            if (offer != null && left != null && left > 0)
+              _OfferCard(
+                offer: offer,
+                secondsLeft: left,
+                busy: _busy,
+                onAccept: () => _accept(offer),
+                onDecline: () => _decline(offer),
+              )
+            else if (_online)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(TelalakiSpacing.lg),
+                  child: Text(l10n.waitingForJobs, key: const Key('waiting')),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
