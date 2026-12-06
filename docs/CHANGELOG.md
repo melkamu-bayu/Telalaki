@@ -8,6 +8,7 @@
 - **Cannot deliver (DOC-15 §15):** reason code and at least one photo → `DELIVERY_FAILED`; the driver may arrive again when a retry is agreed.
 - **Driver cancel before pickup (FR-DRV-12):** reason code → `SEARCHING`; the assignment ends `DRIVER_CANCELLED`, the driver is freed, the search starts again and never offers the trip to that driver. Not possible once loading has started.
 - **Customer view (FR-CUS-20):** proof of delivery (time, method, receiver name, signature present, distance) and signed links to the booking, pickup and delivery photos on `GET /v1/trips/{id}`; delivery and pickup photos for 7 days after delivery. `GET /v1/driver/trips/{id}` for the driver (API-079).
+- `make backend-test-integration` pauses the stack's scheduler while the tests run: the tests drive the dispatcher with an explicit clock, and the scheduler's ticks on the same database raced them (first CI run of this change failed in a test clean-up).
 - Migration 0013: `trip_proofs` as in the reference schema, and the three trip settings with the DOC-13 §11 defaults.
 - **Choices recorded for review:**
   - The driver is freed and the assignment ends at delivery, so the driver can take the next job while the payment is settled; the driver confirms cash later.

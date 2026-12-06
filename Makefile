@@ -43,8 +43,11 @@ backend-check:
 
 backend-test: backend-check
 
+# The tests drive the dispatcher themselves with an explicit clock; the stack's scheduler
+# would race them on the same database, so it is paused during the run.
 backend-test-integration:
-	$(COMPOSE) --profile test run --rm --build backend-test
+	-$(COMPOSE) stop scheduler
+	$(COMPOSE) --profile test run --rm --build backend-test; status=$$?; 		$(COMPOSE) start scheduler >/dev/null 2>&1; exit $$status
 
 schema-check:
 	docker run --rm -v "$(CURDIR)/docs/05-database-design:/schema:ro" -v "$(CURDIR)/infra/ci:/ci:ro" postgis/postgis:16-3.4 sh /ci/schema-check.sh
