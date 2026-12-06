@@ -1,6 +1,7 @@
 """Cash collection (DOC-16 §8.3, §9, §11; FR-DRV-15).
 
-When the driver confirms the full amount ``T`` the trip is paid and completed in one
+When the driver confirms the full amount ``T`` (plus any earlier unpaid cancellation fee
+``B`` carried onto this trip, DOC-16 §7) the trip is paid and completed in one
 transaction: a ``CASH`` payment is recorded, the ledger posts the cash settlement
 (Dr DRIVER_WALLET ``T - E``, Dr PROMO_EXPENSE ``P``, Cr PLATFORM_REVENUE ``K + S + rounding``)
 and the trip moves to ``COMPLETED``. The driver kept the cash, so their wallet goes down by
@@ -31,6 +32,7 @@ from telalaki.modules.bookings.api import (
 )
 from telalaki.modules.ledger.api import (
     Account,
+    customer_receivable,
     driver_wallet,
     post,
     wallet_balance,
@@ -94,7 +96,8 @@ async def confirm_cash(
     if trip.status != "DELIVERED" or trip.payment_status != "PENDING":
         raise not_due()
 
-    expected = trip.quoted_total_santim
+    prior = trip.prior_balance_santim
+    expected = trip.quoted_total_santim + prior
     if body.amount.amount != expected:
         if body.note is None:
             raise note_required()
@@ -138,7 +141,7 @@ async def confirm_cash(
         return 202, out
 
     s = await settlement_for_quote(session, trip.quote_id)
-    if s.total != expected:  # pragma: no cover - the trip's total is the quote's
+    if s.total != trip.quoted_total_santim:  # pragma: no cover - the trip's total is the quote's
         raise RuntimeError(f"trip {trip.id} total differs from its quote")
     payment = Payment(
         purpose="TRIP",
@@ -162,6 +165,7 @@ async def confirm_cash(
             (driver_wallet(driver_id), expected - s.driver_earning),
             (Account("PROMO_EXPENSE"), s.discount),
             (Account("PLATFORM_REVENUE"), -s.platform_revenue),
+            (customer_receivable(trip.customer_id), -prior),
         ],
         idempotency_key=f"trip-cash:{trip.id}",
         trip_id=trip.id,
@@ -192,7 +196,7 @@ async def confirm_cash(
         Actor("DRIVER", driver_id),
         now=now,
         idempotency_key=key,
-        event_payload={"payment_method": "CASH", "amount_santim": expected},
+        event_payload={"payment_method": "CASH", "amount_santim": s.total},
     )
     await session.flush()
     out = (await driver_trip_view(session, secrets, trip.id, driver_id)).model_dump(mode="json")

@@ -85,6 +85,8 @@ async def _trip_messages(
         return [to_customer("trip.cancelled_by_driver")]
     if kind == "trip.completed" and trip.final_total_santim:
         return [to_customer("payment.succeeded", amount=birr(trip.final_total_santim))]
+    if kind == "trip.cancelled" and payload.get("event") == "CUSTOMER_NO_SHOW":
+        return [to_customer("trip.cancelled_no_show", amount=birr(int(payload["fee_santim"])))]
     if kind == "trip.cancelled" and payload.get("actor_type") == "CUSTOMER":
         driver = payload.get("driver_id")
         if driver:

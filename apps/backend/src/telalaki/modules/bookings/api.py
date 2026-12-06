@@ -24,9 +24,9 @@ from telalaki.modules.bookings.history import (
 from telalaki.modules.bookings.models import ACTIVE_STATUSES
 from telalaki.modules.bookings.parties import TripParties, trip_parties
 from telalaki.modules.bookings.progress import EventOutcome, apply_driver_event
-from telalaki.modules.bookings.router import router
-from telalaki.modules.bookings.schemas import DriverTripOut, TripEventIn
-from telalaki.modules.bookings.service import driver_trip_view
+from telalaki.modules.bookings.router import IdempotencyKey, router
+from telalaki.modules.bookings.schemas import CancelIn, DriverTripOut, TripEventIn, TripOut
+from telalaki.modules.bookings.service import cancel_trip, driver_trip_view
 from telalaki.modules.bookings.settlement import (
     FinalFigures,
     TripToSettle,
@@ -39,19 +39,23 @@ __all__ = [
     "ACTIVE_STATUSES",
     "SYSTEM",
     "Actor",
+    "CancelIn",
     "DriverTripOut",
     "EventOutcome",
     "FinalFigures",
+    "IdempotencyKey",
     "JobSummary",
     "TripEarning",
     "TripEventIn",
     "TripForDispatch",
+    "TripOut",
     "TripParties",
     "TripSecrets",
     "TripSecretsDep",
     "TripToSettle",
     "apply_driver_event",
     "assign_driver",
+    "cancel_trip",
     "complete_paid_trip",
     "completed_earnings",
     "driver_trip_view",

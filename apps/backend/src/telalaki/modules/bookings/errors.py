@@ -48,6 +48,27 @@ def invalid_transition() -> AppError:
     return AppError(409, "INVALID_STATE_TRANSITION", "This is not possible at this stage")
 
 
+def cancellation_fee_not_accepted(fee: int) -> AppError:
+    """The fee was not shown to (or has changed since) the customer confirmed (FR-CUS-19)."""
+    return AppError(
+        409,
+        "CANCELLATION_FEE_CHANGED",
+        "Please confirm the cancellation fee",
+        detail=f"Cancelling now costs ETB {fee / 100:,.2f}.",
+        extra={"fee": {"amount": fee, "currency": "ETB"}},
+    )
+
+
+def outstanding_balance(amount: int) -> AppError:
+    return AppError(
+        409,
+        "OUTSTANDING_BALANCE",
+        "You have an unpaid cancellation fee",
+        detail=f"ETB {amount / 100:,.2f} is added to your next cash trip. Choose cash to book.",
+        extra={"outstanding": {"amount": amount, "currency": "ETB"}},
+    )
+
+
 def profile_required() -> AppError:
     return AppError(409, "PROFILE_REQUIRED", "Complete your profile first")
 

@@ -141,6 +141,33 @@ class CommissionRule(Base):
     created_at: Mapped[CreatedAt]
 
 
+CANCELLATION_SCENARIOS = ("CUSTOMER_AFTER_GRACE", "CUSTOMER_AFTER_ARRIVAL", "CUSTOMER_NO_SHOW")
+
+
+class CancellationFeeRule(Base):
+    """DOC-16 §7 customer cancellation fees per city (and optionally vehicle category)."""
+
+    __tablename__ = "cancellation_fee_rules"
+    __table_args__ = (
+        CheckConstraint(one_of("scenario", CANCELLATION_SCENARIOS), name="scenario"),
+        CheckConstraint("grace_seconds >= 0", name="grace_seconds"),
+        CheckConstraint("fee_santim >= 0", name="fee_santim"),
+        CheckConstraint("fee_bps_of_fare BETWEEN 0 AND 10000", name="fee_bps_of_fare"),
+        Index("ix_cancellation_fee_rules_city", "city_id", "scenario", "effective_from"),
+    )
+    id: Mapped[UuidPk]
+    city_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cities.id"))
+    vehicle_category_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("vehicle_categories.id")
+    )  # NULL = city default
+    scenario: Mapped[str] = mapped_column(Text)
+    grace_seconds: Mapped[int] = mapped_column(Integer, server_default=text("120"))
+    fee_santim: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+    fee_bps_of_fare: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    effective_from: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
+    effective_to: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 DISTANCE_SOURCES = ("ROUTES", "ESTIMATED")
 
 

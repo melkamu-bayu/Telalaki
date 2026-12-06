@@ -1,5 +1,32 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.25 — 2026-12-06 — Milestone 6.5 records (cancellation fees and no-show)
+- **Customer cancellation until pickup (API-043, FR-CUS-15/19, DOC-16 §7):**
+  - Free while searching and within 120 s of assignment.
+  - After the grace period: 50 ETB. **Waived** when the driver is more than 10 min later than the ETA given at assignment (now stored on the trip as `pickup_eta_at`).
+  - After the driver arrives (or while loading): 20 % of the transport fare, at least the base fare. Never more than the fare.
+  - After pickup cancellation is refused (exception flows only).
+  - **A fee is charged only if the customer accepted that amount:** the cancel request carries `accepted_fee` from the preview. Otherwise `409 CANCELLATION_FEE_CHANGED` with the current fee.
+  - The driver's assignment ends (`TRIP_CANCELLED`), the driver is free for new offers and is notified.
+- **Preview (API-042):** scenario, fee, whether it was waived for a late driver, and when the free period ends. The trip view's `cancellation` and `allowed_actions` now use the same rules.
+- **Customer no-show (FR-DRV-13, X9):**
+  - The driver reports `CUSTOMER_NO_SHOW` after 15 min at the pickup and at least 2 calls logged by the app after arrival.
+  - The trip is cancelled with the C4 fee. It is recorded as `SYSTEM` with reason `CUSTOMER_NO_SHOW`, so it does not count as the driver's cancellation.
+  - The customer is notified (inbox, push and SMS templates in English and Amharic; **Amharic to be reviewed**).
+- **Ledger:** a fee posts Dr CUSTOMER_RECEIVABLE C, Cr DRIVER_WALLET C − Kc, Cr PLATFORM_REVENUE Kc, at the trip's commission rate.
+- **Unpaid fees:**
+  - The next cash booking carries the amount (`payment.previous_balance`, `prior_balance_santim`). The driver collects fare plus fee, and the confirmation clears the receivable.
+  - Digital bookings are refused while a fee is owed (`OUTSTANDING_BALANCE`), since digital payment is not available yet.
+- **Rules (migration 0018):**
+  - `cancellation_fee_rules` as in the reference schema, seeded per city with the [BASELINE] values. A vehicle category's own rule wins over the city default.
+  - Settings `trip.no_show_wait_s` (900), `trip.no_show_min_calls` (2), `trip.late_driver_waiver_s` (600).
+  - Cities added later need their own fee rules; without them the fee is 0.
+- **Not implemented yet:**
+  - Admin cancellation with fee override (API-254, admin trips).
+  - Editing fee rules (API-266).
+  - Releasing promotion redemptions on cancellation (promotions).
+  - Paying a fee digitally.
+
 ## 1.2.24 — 2026-12-06 — Milestone 6.4 records (support and incidents)
 - **Tickets for customers and drivers (API-051…054, FR-CUS-26, DS-27):**
   - Create, list (newest first, cursor), read and reply. A ticket may be linked to one of the user's own trips and carry up to 5 scanned attachments.

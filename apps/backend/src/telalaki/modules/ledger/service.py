@@ -56,6 +56,10 @@ def driver_wallet(driver_id: uuid.UUID) -> Account:
     return Account("DRIVER_WALLET", driver_id)
 
 
+def customer_receivable(customer_id: uuid.UUID) -> Account:
+    return Account("CUSTOMER_RECEIVABLE", customer_id)
+
+
 @dataclass(frozen=True)
 class Posted:
     transaction_id: uuid.UUID
@@ -181,6 +185,19 @@ async def wallet_balance(session: AsyncSession, driver_id: uuid.UUID) -> int:
         )
     )
     return -(cached or 0)
+
+
+async def receivable_balance(session: AsyncSession, customer_id: uuid.UUID) -> int:
+    """What the customer owes Telalaki (unpaid cancellation fees, DOC-16 §7); never negative
+    in normal operation."""
+    cached = await session.scalar(
+        select(LedgerAccount.balance_santim).where(
+            LedgerAccount.account_type == "CUSTOMER_RECEIVABLE",
+            LedgerAccount.owner_user_id == customer_id,
+            LedgerAccount.currency == "ETB",
+        )
+    )
+    return cached or 0
 
 
 def wallet_state(balance: int, limits: WalletLimits) -> str:

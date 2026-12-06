@@ -60,9 +60,16 @@ class TripCreate(_In):
     cargo: CargoIn
 
 
+class AcceptedFeeIn(_In):
+    amount: int = Field(ge=0, le=100_000_000)  # santim
+    currency: Literal["ETB"] = "ETB"
+
+
 class CancelIn(_In):
     reason_code: CancelReason
     note: str | None = Field(default=None, max_length=300)
+    # The fee from the preview (API-042) the customer agreed to; required when a fee applies.
+    accepted_fee: AcceptedFeeIn | None = None
 
 
 class MoneyOut(BaseModel):
@@ -132,11 +139,26 @@ class PaymentOut(BaseModel):
     status: str
     quoted_total: MoneyOut
     final_total: MoneyOut | None
+    # An earlier unpaid cancellation fee collected with this cash trip (DOC-16 §7).
+    previous_balance: MoneyOut | None = None
+    cancellation_fee: MoneyOut | None = None
 
 
 class CancellationOut(BaseModel):
     allowed: bool
     fee: MoneyOut
+
+
+class CancellationPreviewOut(BaseModel):
+    """API-042: what cancelling now would cost (DOC-16 §7)."""
+
+    allowed: bool
+    scenario: Literal[
+        "FREE", "WITHIN_GRACE", "CUSTOMER_AFTER_GRACE", "CUSTOMER_AFTER_ARRIVAL", "NOT_ALLOWED"
+    ]
+    fee: MoneyOut
+    fee_waived_driver_late: bool
+    free_until: dt.datetime | None
 
 
 class TripOut(BaseModel):
@@ -217,7 +239,7 @@ class DriverTripOut(BaseModel):
 
 EventType = Literal[
     "ARRIVED_AT_PICKUP", "START_LOADING", "PICKED_UP", "ARRIVED_AT_DROPOFF", "DELIVERED",
-    "CANNOT_DELIVER", "DRIVER_CANCEL",
+    "CANNOT_DELIVER", "DRIVER_CANCEL", "CUSTOMER_NO_SHOW",
 ]  # fmt: skip
 CannotDeliverReason = Literal[
     "RECEIVER_ABSENT", "RECEIVER_REFUSED", "ADDRESS_UNREACHABLE", "CARGO_DAMAGED",
@@ -245,6 +267,8 @@ class EventPayloadIn(_In):
     cargo_mismatch: bool = False  # PICKED_UP: goods differ from the list (DOC-15 §8)
     # Arrival outside the geofence when the GPS fix is poor (DOC-15 §3, flagged).
     geofence_override_reason: str | None = Field(default=None, min_length=10, max_length=300)
+    # CUSTOMER_NO_SHOW: when the driver called the customer, as logged by the app (FR-DRV-13).
+    call_attempts: list[dt.datetime] = Field(default_factory=list, max_length=20)
 
 
 class TripEventIn(_In):

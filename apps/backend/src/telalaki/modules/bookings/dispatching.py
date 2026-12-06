@@ -180,6 +180,7 @@ async def assign_driver(
     actor: Actor,
     now: dt.datetime,
     idempotency_key: str | None = None,
+    pickup_eta_s: int | None = None,
 ) -> bool:
     """SEARCHING -> DRIVER_ASSIGNED under the trip lock; False if the trip moved on."""
     trip = await session.scalar(select(Trip).where(Trip.id == trip_id).with_for_update())
@@ -187,6 +188,7 @@ async def assign_driver(
         return False
     trip.driver_id = driver_id
     trip.vehicle_id = vehicle_id
+    trip.pickup_eta_at = None if pickup_eta_s is None else now + dt.timedelta(seconds=pickup_eta_s)
     # A fresh tracking token for the receiver's SMS (sent from the outbox event once
     # notifications exist); only its hash is stored.
     _, trip.tracking_token_hash = secrets.new_tracking_token()

@@ -25,6 +25,7 @@ class TripToSettle:
     payment_method: str
     payment_status: str
     quoted_total_santim: int
+    prior_balance_santim: int = 0  # an earlier unpaid fee collected with this trip
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,7 @@ async def lock_driver_trip(
         payment_method=trip.payment_method,
         payment_status=trip.payment_status,
         quoted_total_santim=trip.quoted_total_santim,
+        prior_balance_santim=trip.prior_balance_santim,
     )
 
 

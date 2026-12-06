@@ -9,6 +9,7 @@ import base64
 import datetime as dt
 import json
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -20,6 +21,7 @@ from telalaki.core import idempotency
 from telalaki.core.ids import uuid7
 from telalaki.core.outbox import OutboxEvent
 from telalaki.modules.bookings import errors
+from telalaki.modules.bookings.cancellation import CUSTOMER_CANCELLABLE, assess, charge_fee
 from telalaki.modules.bookings.codes import TripSecrets
 from telalaki.modules.bookings.models import (
     ACTIVE_STATUSES,
@@ -35,6 +37,7 @@ from telalaki.modules.bookings.progress import DRIVER_EVENTS
 from telalaki.modules.bookings.schemas import (
     CancelIn,
     CancellationOut,
+    CancellationPreviewOut,
     CargoOut,
     CustomerContactOut,
     DriverOut,
@@ -62,6 +65,7 @@ from telalaki.modules.customers.api import customer_profile_state
 from telalaki.modules.drivers.api import driver_rating
 from telalaki.modules.fleet.api import vehicle_card, vehicle_category_names
 from telalaki.modules.identity.api import users_by_id
+from telalaki.modules.ledger.api import receivable_balance
 from telalaki.modules.media.api import MediaStatic, attach_file, review_urls
 from telalaki.modules.pricing.api import mark_quote_used, quote_for_booking, quoted_driver_earning
 from telalaki.modules.ratings.api import RatingView, rating_of, record
@@ -130,6 +134,10 @@ async def create_trip(
     if quote.expires_at <= now:
         raise errors.quote_expired()
     await _check_can_book(session, customer_id)
+    # DOC-16 §7: an unpaid cancellation fee is collected with the next cash trip.
+    owed = max(0, await receivable_balance(session, customer_id))
+    if owed and body.payment_method != "CASH":
+        raise errors.outstanding_balance(owed)
 
     trip_id = uuid7()
     code = secrets.new_delivery_code(trip_id)
@@ -155,6 +163,7 @@ async def create_trip(
         floors_dropoff=quote.floors_dropoff,
         promotion_id=quote.promotion_id,
         quoted_total_santim=quote.total_santim,
+        prior_balance_santim=owed,
         requested_at=now,
     )
     session.add(trip)
@@ -271,7 +280,7 @@ def _money(amount: int | None) -> MoneyOut | None:
 def allowed_actions(trip: Trip) -> list[str]:
     """Computed on the server so the apps do not re-implement the rules (DOC-10 §10.4)."""
     actions = []
-    if trip.status == "SEARCHING":
+    if trip.status in CUSTOMER_CANCELLABLE:
         actions.append("CANCEL")
     if trip.status in CODE_VISIBLE and trip.driver_id is not None:
         actions.append("CALL_DRIVER")
@@ -297,6 +306,7 @@ def _rating_out(view: RatingView | None) -> RatingOut | None:
 
 async def trip_view(session: AsyncSession, secrets: TripSecrets, trip: Trip) -> TripOut:
     mine = await rating_of(session, trip.id, "CUSTOMER")
+    cancel = await assess(session, trip, dt.datetime.now(dt.UTC))
     stops = {
         s.stop_type: (s, lat, lng)
         for s, lat, lng in (
@@ -413,8 +423,12 @@ async def trip_view(session: AsyncSession, secrets: TripSecrets, trip: Trip) -> 
             status=trip.payment_status,
             quoted_total=MoneyOut(amount=trip.quoted_total_santim),
             final_total=_money(trip.final_total_santim),
+            previous_balance=_money(trip.prior_balance_santim or None),
+            cancellation_fee=_money(trip.cancellation_fee_santim or None),
         ),
-        cancellation=CancellationOut(allowed=trip.status == "SEARCHING", fee=MoneyOut(amount=0)),
+        cancellation=CancellationOut(
+            allowed=cancel.allowed, fee=MoneyOut(amount=cancel.fee.amount)
+        ),
         allowed_actions=allowed_actions(trip)
         + (["RATE"] if rating_open(trip, dt.datetime.now(dt.UTC)) and mine is None else []),
         my_rating=_rating_out(mine),
@@ -557,6 +571,24 @@ async def list_trips(
     return TripsOut(items=items, next_cursor=next_cursor)
 
 
+ReleaseDriver = Callable[[AsyncSession, uuid.UUID, uuid.UUID, dt.datetime], Awaitable[None]]
+
+
+async def cancellation_preview(
+    session: AsyncSession, customer_id: uuid.UUID, trip_id: uuid.UUID, now: dt.datetime
+) -> CancellationPreviewOut:
+    """API-042: the fee that cancelling now would cost (FR-CUS-19, DOC-16 §7)."""
+    trip = await _own_trip(session, customer_id, trip_id)
+    a = await assess(session, trip, now)
+    return CancellationPreviewOut(
+        allowed=a.allowed,
+        scenario=a.scenario,
+        fee=MoneyOut(amount=a.fee.amount),
+        fee_waived_driver_late=a.waived,
+        free_until=a.free_until,
+    )
+
+
 async def cancel_trip(
     session: AsyncSession,
     secrets: TripSecrets,
@@ -564,10 +596,12 @@ async def cancel_trip(
     trip_id: uuid.UUID,
     body: CancelIn,
     key: str,
+    release_driver: ReleaseDriver,
     now: dt.datetime | None = None,
 ) -> tuple[int, dict[str, Any]]:
-    """Free cancellation while ``SEARCHING`` (FR-CUS-15). After assignment the DOC-16 §7 fee
-    rules apply; they are not implemented yet, so the app is told to contact support."""
+    """Cancel until pickup (FR-CUS-15/19). Free while searching and within the grace period;
+    otherwise the DOC-16 §7 fee is charged, but only if the customer accepted that amount
+    (``accepted_fee`` from the preview). ``release_driver`` ends the driver's assignment."""
     now = now or dt.datetime.now(dt.UTC)
     endpoint = ENDPOINT_CANCEL.replace("{id}", str(trip_id))
     replay = await idempotency.claim(
@@ -581,8 +615,14 @@ async def cancel_trip(
         await session.rollback()
         return replay.status, replay.body
     trip = await _own_trip(session, customer_id, trip_id, lock=True)
-    if trip.status != "SEARCHING":
+    a = await assess(session, trip, now)
+    if not a.allowed:
         raise errors.invalid_transition()
+    fee = a.fee.amount
+    if fee and (body.accepted_fee is None or body.accepted_fee.amount < fee):
+        raise errors.cancellation_fee_not_accepted(fee)
+    driver_id = trip.driver_id if trip.status != "SEARCHING" else None
+    await charge_fee(session, trip, a.fee, a.scenario)
     await transition(
         session,
         trip,
@@ -591,10 +631,14 @@ async def cancel_trip(
         now=now,
         reason_code=body.reason_code,
         note=body.note,
+        idempotency_key=key,
+        event_payload={"fee_santim": fee} | ({"driver_id": str(driver_id)} if driver_id else {}),
     )
     trip.cancelled_by = "CUSTOMER"
     trip.cancel_reason_code = body.reason_code
     trip.cancel_reason_note = body.note
+    if driver_id is not None:
+        await release_driver(session, trip.id, driver_id, now)
     await session.flush()
     out = (await trip_view(session, secrets, trip)).model_dump(mode="json")
     await idempotency.store(
@@ -638,7 +682,7 @@ async def driver_trip_view(
         can_rate=rating_open(trip, dt.datetime.now(dt.UTC)) and driver_rating_given is None,
         my_rating=_rating_out(driver_rating_given),
         cash_to_collect=(
-            MoneyOut(amount=trip.quoted_total_santim)
+            MoneyOut(amount=trip.quoted_total_santim + trip.prior_balance_santim)
             if trip.status == "DELIVERED"
             and trip.payment_method == "CASH"
             and trip.payment_status == "PENDING"

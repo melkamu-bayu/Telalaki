@@ -157,7 +157,7 @@ async def test_best_driver_first_decline_then_accept(env: AuthEnv) -> None:
         assert trip["vehicle"]["plate"].startswith("AA 3-B")
         assert len(trip["delivery_code"]) == 4
         assert trip["delivery_code"].isdigit()
-        assert trip["allowed_actions"] == ["CALL_DRIVER"]
+        assert trip["allowed_actions"] == ["CANCEL", "CALL_DRIVER"]
         assert [t["status"] for t in trip["status_timeline"]] == ["SEARCHING", "DRIVER_ASSIGNED"]
 
         # Busy now: no further offers for another trip.

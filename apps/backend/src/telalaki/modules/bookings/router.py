@@ -1,4 +1,5 @@
-"""Customer booking endpoints (API-039…041, API-043)."""
+"""Customer booking endpoints (API-039…042). Cancelling (API-043) is in dispatch, which
+frees the driver."""
 
 import datetime as dt
 import uuid
@@ -12,7 +13,7 @@ from telalaki.core.deps import DbSession
 from telalaki.modules.bookings import service
 from telalaki.modules.bookings.codes import TripSecretsDep
 from telalaki.modules.bookings.schemas import (
-    CancelIn,
+    CancellationPreviewOut,
     RatingIn,
     RatingOut,
     TripCreate,
@@ -76,19 +77,15 @@ async def get_trip(
     return await service.get_trip(session, secrets, static, principal.user_id, trip_id)
 
 
-@router.post("/trips/{trip_id}/cancel", response_model=TripOut)
-async def cancel_trip(
-    trip_id: uuid.UUID,
-    body: CancelIn,
-    principal: ActiveCustomer,
-    session: DbSession,
-    secrets: TripSecretsDep,
-    idempotency_key: IdempotencyKey = None,
-) -> JSONResponse:
-    """Free cancellation while searching (FR-CUS-15)."""
-    key = idempotency.parse_key(idempotency_key)
-    status, out = await service.cancel_trip(session, secrets, principal.user_id, trip_id, body, key)
-    return JSONResponse(out, status_code=status, headers=NO_STORE)
+@router.get("/trips/{trip_id}/cancellation-preview")
+async def cancellation_preview(
+    trip_id: uuid.UUID, principal: ActiveCustomer, session: DbSession, response: Response
+) -> CancellationPreviewOut:
+    """The fee cancelling now would cost, shown before confirming (API-042, FR-CUS-19)."""
+    response.headers.update(NO_STORE)
+    return await service.cancellation_preview(
+        session, principal.user_id, trip_id, dt.datetime.now(dt.UTC)
+    )
 
 
 @router.post("/trips/{trip_id}/rating", status_code=201)

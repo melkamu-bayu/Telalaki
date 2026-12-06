@@ -9,8 +9,10 @@ than 100 m) the driver may still arrive by giving a reason, and the arrival is f
 Delivery needs the receiver's 4-digit code (5 attempts, then support: admin POD override),
 1-5 delivery photos and the receiver's name; a signature is optional.
 
-Not here yet: customer no-show (needs the C4 fee), return to pickup (decided by operations)
-and the admin POD override.
+A customer no-show (FR-DRV-13) needs 15 min of waiting since arrival and 2 calls logged by
+the app after arrival; the trip is cancelled with the C4 fee, shared with the driver.
+
+Not here yet: return to pickup (decided by operations) and the admin POD override.
 """
 
 import datetime as dt
@@ -24,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from telalaki.core.errors import AppError
 from telalaki.integrations.routes import Point, great_circle_m
 from telalaki.modules.bookings import errors
+from telalaki.modules.bookings.cancellation import charge_fee
 from telalaki.modules.bookings.codes import TripSecrets
 from telalaki.modules.bookings.models import (
     Trip,
@@ -40,6 +43,7 @@ from telalaki.modules.bookings.schemas import (
 from telalaki.modules.bookings.state import Actor, transition
 from telalaki.modules.catalog.api import setting_value
 from telalaki.modules.media.api import attach_file
+from telalaki.modules.pricing.api import NO_SHOW, cancellation_fee
 
 POOR_GPS_M = 100  # [BASELINE] a fix worse than this may arrive with a reason
 MAX_PHOTOS = 5
@@ -49,7 +53,7 @@ DRIVER_CANCEL_REASONS = frozenset(DriverCancelReason.__args__)  # type: ignore[a
 # What the driver may send in each status (also shown to the app as ``allowed_events``).
 DRIVER_EVENTS: dict[str, tuple[str, ...]] = {
     "DRIVER_ASSIGNED": ("ARRIVED_AT_PICKUP", "DRIVER_CANCEL"),
-    "ARRIVED_AT_PICKUP": ("START_LOADING", "DRIVER_CANCEL"),
+    "ARRIVED_AT_PICKUP": ("START_LOADING", "DRIVER_CANCEL", "CUSTOMER_NO_SHOW"),
     "LOADING": ("PICKED_UP",),
     "IN_TRANSIT": ("ARRIVED_AT_DROPOFF", "CANNOT_DELIVER"),
     "ARRIVED_AT_DROPOFF": ("DELIVERED", "CANNOT_DELIVER"),
@@ -63,7 +67,9 @@ TARGET = {
     "DELIVERED": "DELIVERED",
     "CANNOT_DELIVER": "DELIVERY_FAILED",
     "DRIVER_CANCEL": "SEARCHING",
+    "CUSTOMER_NO_SHOW": "CANCELLED",
 }
+CLOCK_SKEW = dt.timedelta(minutes=2)  # device clocks: a call just before arrival still counts
 
 
 @dataclass(frozen=True)
@@ -96,6 +102,26 @@ def code_invalid(attempts_left: int) -> AppError:
             else "Too many wrong codes. Contact support to confirm the delivery."
         ),
         extra={"attempts_left": attempts_left},
+    )
+
+
+def no_show_too_early(seconds_left: int) -> AppError:
+    return AppError(
+        409,
+        "NO_SHOW_TOO_EARLY",
+        "Please keep waiting",
+        detail=f"You can report a no-show in {max(1, round(seconds_left / 60))} min.",
+        extra={"seconds_left": seconds_left},
+    )
+
+
+def calls_required(minimum: int) -> AppError:
+    return AppError(
+        422,
+        "CALLS_REQUIRED",
+        "Call the customer first",
+        detail=f"Call the customer at least {minimum} times before reporting a no-show.",
+        errors=[{"field": "payload.call_attempts", "code": "too_few", "message": "Call again."}],
     )
 
 
@@ -213,6 +239,7 @@ async def apply_driver_event(
     reason: str | None = None
     note = p.note
     released, end_reason = False, None
+    extra: dict[str, Any] = {}
 
     if body.type in ("ARRIVED_AT_PICKUP", "ARRIVED_AT_DROPOFF"):
         kind = "PICKUP" if body.type == "ARRIVED_AT_PICKUP" else "DROPOFF"
@@ -256,6 +283,11 @@ async def apply_driver_event(
         trip.vehicle_id = None
         trip.matching_round = 0
         released, end_reason = True, "DRIVER_CANCELLED"
+    elif body.type == "CUSTOMER_NO_SHOW":
+        fee = await _no_show(session, trip, body, now)
+        reason = "CUSTOMER_NO_SHOW"
+        extra = {"fee_santim": fee}
+        released, end_reason = True, "TRIP_CANCELLED"
 
     await transition(
         session,
@@ -268,9 +300,37 @@ async def apply_driver_event(
         location=(body.location.lat, body.location.lng),
         client_time=body.client_time,
         idempotency_key=str(body.event_id),
-        event_payload={"event": body.type, "driver_id": str(driver_id)},
+        event_payload={"event": body.type, "driver_id": str(driver_id), **extra},
     )
     return EventOutcome(trip.id, trip.status, False, released, end_reason)
+
+
+async def _no_show(session: AsyncSession, trip: Trip, body: TripEventIn, now: dt.datetime) -> int:
+    """FR-DRV-13 / X9: after the wait and the calls, cancel with the C4 fee (DOC-16 §7)."""
+    arrived = trip.arrived_pickup_at or now
+    wait = await _int_setting(session, "trip.no_show_wait_s")
+    waited = (now - arrived).total_seconds()
+    if waited < wait:
+        raise no_show_too_early(int(wait - waited))
+    minimum = await _int_setting(session, "trip.no_show_min_calls")
+    calls = [
+        c for c in body.payload.call_attempts if c >= arrived - CLOCK_SKEW and c <= now + CLOCK_SKEW
+    ]
+    if len(calls) < minimum:
+        raise calls_required(minimum)
+    fee = await cancellation_fee(
+        session,
+        city_id=trip.city_id,
+        vehicle_category_id=trip.vehicle_category_id,
+        quote_id=trip.quote_id,
+        scenario=NO_SHOW,
+        at=now,
+    )
+    await charge_fee(session, trip, fee, NO_SHOW)
+    trip.cancelled_by = "SYSTEM"  # not counted as the driver's cancellation
+    trip.cancel_reason_code = "CUSTOMER_NO_SHOW"
+    trip.cancel_reason_note = body.payload.note
+    return fee.amount
 
 
 async def _deliver(

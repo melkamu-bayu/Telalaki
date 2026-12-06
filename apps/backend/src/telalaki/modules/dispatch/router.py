@@ -9,7 +9,15 @@ from fastapi.responses import JSONResponse
 
 from telalaki.core import idempotency
 from telalaki.core.deps import DbSession
-from telalaki.modules.bookings.api import DriverTripOut, TripEventIn, TripSecretsDep
+from telalaki.modules.bookings.api import (
+    CancelIn,
+    DriverTripOut,
+    IdempotencyKey,
+    TripEventIn,
+    TripOut,
+    TripSecretsDep,
+    cancel_trip,
+)
 from telalaki.modules.dispatch import insights, service
 from telalaki.modules.dispatch.schemas import (
     AvailabilityIn,
@@ -20,11 +28,29 @@ from telalaki.modules.dispatch.schemas import (
     OfferOut,
     PerformanceOut,
 )
-from telalaki.modules.identity.api import ActiveDriver
+from telalaki.modules.identity.api import ActiveCustomer, ActiveDriver
 
 router = APIRouter(tags=["driver"])
 
 NO_STORE = {"Cache-Control": "no-store"}
+
+
+@router.post("/trips/{trip_id}/cancel", response_model=TripOut, tags=["trips"])
+async def cancel_customer_trip(
+    trip_id: uuid.UUID,
+    body: CancelIn,
+    principal: ActiveCustomer,
+    session: DbSession,
+    secrets: TripSecretsDep,
+    idempotency_key: IdempotencyKey = None,
+) -> JSONResponse:
+    """Cancel until pickup (API-043, FR-CUS-15/19). After the grace period a fee applies:
+    send the fee from the preview (API-042) as ``accepted_fee``."""
+    key = idempotency.parse_key(idempotency_key)
+    status, out = await cancel_trip(
+        session, secrets, principal.user_id, trip_id, body, key, service.end_assignment
+    )
+    return JSONResponse(out, status_code=status, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/driver/availability")

@@ -67,6 +67,7 @@ class Trip(Base):
         ),
         CheckConstraint("helpers_count >= 0", name="helpers_count"),
         CheckConstraint("quoted_total_santim >= 0", name="quoted_total_santim"),
+        CheckConstraint("prior_balance_santim >= 0", name="prior_balance_santim"),
         Index("ix_trips_customer", "customer_id", text("requested_at DESC")),
         Index("ix_trips_driver", "driver_id", text("requested_at DESC")),
         Index(
@@ -124,6 +125,11 @@ class Trip(Base):
     waiting_fee_santim: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
     adjustment_santim: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
     cancellation_fee_santim: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+    # When the driver said they would reach the pickup, fixed at assignment: a driver more than
+    # 10 min later than this waives the customer's cancellation fee (DOC-16 §7 C2).
+    pickup_eta_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # An unpaid cancellation fee carried onto this cash trip and collected with it (DOC-16 §7).
+    prior_balance_santim: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
     discount_santim: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
     final_fare_santim: Mapped[int | None] = mapped_column(BigInteger)
     final_total_santim: Mapped[int | None] = mapped_column(BigInteger)

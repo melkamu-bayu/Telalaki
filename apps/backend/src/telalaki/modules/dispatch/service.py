@@ -174,6 +174,7 @@ async def accept(
         actor=Actor("DRIVER", driver_id),
         now=now,
         idempotency_key=key,
+        pickup_eta_s=offer.pickup_eta_s,
     )
     if not assigned:
         await session.rollback()
@@ -280,6 +281,23 @@ async def trip_event(
         if exc.status == 404:
             return None
         raise
+
+
+async def end_assignment(
+    session: AsyncSession, trip_id: uuid.UUID, driver_id: uuid.UUID, now: dt.datetime
+) -> None:
+    """The trip was cancelled with a driver on it: end the assignment and free the driver
+    for new offers (the caller commits)."""
+    await session.execute(
+        update(DriverAssignment)
+        .where(
+            DriverAssignment.trip_id == trip_id,
+            DriverAssignment.driver_id == driver_id,
+            DriverAssignment.ended_at.is_(None),
+        )
+        .values(ended_at=now, end_reason="TRIP_CANCELLED")
+    )
+    await release_from_trip(session, driver_id, trip_id)
 
 
 async def driver_trip(

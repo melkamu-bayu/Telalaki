@@ -89,7 +89,9 @@ async def completed_earnings(
                 promo_compensation_santim=t.discount_santim if cash else 0,
                 adjustments_santim=t.adjustment_santim,
                 net_santim=t.driver_earning_santim or 0,
-                cash_collected_santim=(t.final_total_santim or 0) if cash else 0,
+                cash_collected_santim=(
+                    (t.final_total_santim or 0) + t.prior_balance_santim if cash else 0
+                ),
             )
         )
     return out

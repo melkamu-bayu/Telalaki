@@ -87,7 +87,9 @@ async def test_pickup_to_delivery_with_proof(env: AuthEnv) -> None:
         r = await _event(d, trip_id, "ARRIVED_AT_PICKUP", AT_PICKUP, event_id)
         assert r.status_code == 200, r.text
         assert r.json()["status"] == "ARRIVED_AT_PICKUP"
-        assert r.json()["allowed_events"] == ["START_LOADING", "DRIVER_CANCEL"]
+        assert r.json()["allowed_events"] == [
+            "START_LOADING", "DRIVER_CANCEL", "CUSTOMER_NO_SHOW",
+        ]  # fmt: skip
         again = await _event(d, trip_id, "ARRIVED_AT_PICKUP", AT_PICKUP, event_id)
         assert again.status_code == 200  # offline replay: applied once
         assert again.json()["status"] == "ARRIVED_AT_PICKUP"
