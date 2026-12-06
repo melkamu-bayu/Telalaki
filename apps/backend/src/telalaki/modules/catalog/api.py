@@ -25,12 +25,16 @@ from telalaki.modules.catalog.admin_schemas import (
 )
 from telalaki.modules.catalog.quoting import (
     BookableCargo,
+    Named,
     QuotableServiceType,
     bookable_cargo,
+    cargo_category_names,
     city_timezone,
     decimal_setting,
     quotable_service_type,
     service_type_ids,
+    service_type_names,
+    setting_value,
     size_preset,
 )
 from telalaki.modules.catalog.router import router
@@ -48,6 +52,7 @@ __all__ = [
     "CargoCategoryAdminOut",
     "CargoCategoryIn",
     "CargoCategoryPatch",
+    "Named",
     "QuotableServiceType",
     "ServiceTypeAdminOut",
     "ServiceTypeIn",
@@ -56,6 +61,7 @@ __all__ = [
     "bookable_cargo",
     "bookable_cargo_codes",
     "cargo_categories_by_code",
+    "cargo_category_names",
     "check_accepted_legal_versions",
     "check_cities",
     "city_timezone",
@@ -70,6 +76,8 @@ __all__ = [
     "router",
     "service_area_at",
     "service_type_ids",
+    "service_type_names",
+    "setting_value",
     "size_preset",
     "update_cargo",
     "update_service_type",

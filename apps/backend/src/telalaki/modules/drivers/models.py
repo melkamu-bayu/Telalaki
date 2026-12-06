@@ -65,7 +65,9 @@ class Driver(Base):
     approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))
     active_vehicle_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("vehicles.id"))
     is_online: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
-    current_trip_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    current_trip_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("trips.id", use_alter=True)
+    )
     rating_avg: Mapped[decimal.Decimal | None] = mapped_column(Numeric(3, 2))
     rating_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     acceptance_rate: Mapped[decimal.Decimal | None] = mapped_column(Numeric(5, 4))

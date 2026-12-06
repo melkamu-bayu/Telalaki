@@ -24,7 +24,7 @@ class AddressIn(_In):
 
 class ItemIn(_In):
     cargo_category_id: uuid.UUID
-    description: str = Field(min_length=1, max_length=200)
+    description: str = Field(min_length=2, max_length=120)  # trip_items (DOC-09)
     quantity: int = Field(ge=1, le=100)
     weight_per_piece_g: int = Field(ge=1, le=10_000_000)
     length_cm: Cm | None = None

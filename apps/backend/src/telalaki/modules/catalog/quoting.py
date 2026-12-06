@@ -93,3 +93,32 @@ async def service_type_ids(session: AsyncSession) -> dict[str, uuid.UUID]:
     """Every service type (active or not) by code."""
     rows = await session.execute(select(ServiceType.code, ServiceType.id))
     return {code: sid for code, sid in rows.all()}
+
+
+@dataclass(frozen=True)
+class Named:
+    code: str
+    name_en: str
+    name_am: str
+
+
+async def service_type_names(session: AsyncSession) -> dict[uuid.UUID, Named]:
+    rows = await session.execute(
+        select(ServiceType.id, ServiceType.code, ServiceType.name_en, ServiceType.name_am)
+    )
+    return {i: Named(c, en, am) for i, c, en, am in rows.all()}
+
+
+async def cargo_category_names(session: AsyncSession) -> dict[uuid.UUID, Named]:
+    rows = await session.execute(
+        select(CargoCategory.id, CargoCategory.code, CargoCategory.name_en, CargoCategory.name_am)
+    )
+    return {i: Named(c, en, am) for i, c, en, am in rows.all()}
+
+
+async def setting_value(session: AsyncSession, key: str) -> object:
+    """A system setting's JSON value; a missing one is a configuration error."""
+    value = await session.scalar(select(SystemSetting.value).where(SystemSetting.key == key))
+    if value is None:
+        raise LookupError(f"setting {key} is missing")
+    return value

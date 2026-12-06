@@ -4,6 +4,7 @@ Other modules import only from this file.
 """
 
 from telalaki.modules.fleet.admin_router import router as admin_router
+from telalaki.modules.fleet.dispatch import DispatchVehicle, dispatch_vehicles, own_capacity
 from telalaki.modules.fleet.fit import (
     DEFAULT_FILL_FACTOR,
     Capacity,
@@ -68,8 +69,11 @@ from telalaki.modules.fleet.review_schemas import (
 from telalaki.modules.fleet.router import router
 from telalaki.modules.fleet.service import (
     QuotableCategory,
+    VehicleCard,
     quotable_categories,
+    vehicle_card,
     vehicle_category_ids,
+    vehicle_category_names,
 )
 
 __all__ = [
@@ -78,6 +82,7 @@ __all__ = [
     "AdminVehicleOut",
     "AdminVehiclesOut",
     "Capacity",
+    "DispatchVehicle",
     "DocumentReviewIn",
     "DriverContext",
     "FitResult",
@@ -90,6 +95,7 @@ __all__ = [
     "ReasonCode",
     "ReasonIn",
     "ReviewDocumentOut",
+    "VehicleCard",
     "VehicleDocumentIn",
     "VehicleIn",
     "VehicleOut",
@@ -105,10 +111,12 @@ __all__ = [
     "category_of",
     "close_vehicles",
     "current_documents",
+    "dispatch_vehicles",
     "evaluate_fit",
     "format_reason",
     "list_vehicles",
     "onboarding_vehicle",
+    "own_capacity",
     "photos",
     "put_vehicle_photo",
     "quotable_categories",
@@ -120,8 +128,10 @@ __all__ = [
     "split_reason",
     "suspend_vehicle",
     "update_vehicle",
+    "vehicle_card",
     "vehicle_category",
     "vehicle_category_ids",
+    "vehicle_category_names",
     "vehicle_detail",
     "vehicle_owner",
     "vehicles_of",

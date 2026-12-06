@@ -113,6 +113,23 @@ async def cleanup(db: asyncpg.Connection, phones: list[str]) -> None:
         r["id"] for r in await db.fetch("SELECT id FROM users WHERE phone_e164 = ANY($1)", phones)
     ]
     async with db.transaction():
+        trips = [
+            r["id"]
+            for r in await db.fetch(
+                "SELECT id FROM trips WHERE customer_id = ANY($1) OR driver_id = ANY($1)", ids
+            )
+        ]
+        await db.execute("UPDATE drivers SET current_trip_id = NULL WHERE user_id = ANY($1)", ids)
+        await db.execute(
+            "UPDATE quotes SET used_by_trip_id = NULL WHERE used_by_trip_id = ANY($1)", trips
+        )
+        for table in ("trip_offers", "driver_assignments", "trip_status_history"):
+            await db.execute(f"DELETE FROM {table} WHERE trip_id = ANY($1)", trips)  # noqa: S608
+        await db.execute("DELETE FROM trips WHERE id = ANY($1)", trips)  # stops, goods: cascade
+        await db.execute("DELETE FROM outbox_events WHERE aggregate_id = ANY($1)", trips)
+        for table in ("trip_offers", "driver_locations"):
+            await db.execute(f"DELETE FROM {table} WHERE driver_id = ANY($1)", ids)  # noqa: S608
+        await db.execute("DELETE FROM idempotency_keys WHERE user_id = ANY($1)", ids)
         vehicles = "SELECT id FROM vehicles WHERE driver_id = ANY($1)"
         for table in ("vehicle_photos", "vehicle_documents"):
             await db.execute(f"DELETE FROM {table} WHERE vehicle_id IN ({vehicles})", ids)  # noqa: S608

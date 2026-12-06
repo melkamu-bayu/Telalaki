@@ -11,6 +11,7 @@ from celery import Celery
 from telalaki.core import db
 from telalaki.core.config import Settings, get_settings
 from telalaki.integrations.storage import storage_from_settings
+from telalaki.modules.dispatch.api import tick as dispatch_tick
 from telalaki.modules.drivers.api import end_due_suspensions
 from telalaki.modules.media.api import purge_stale_uploads
 
@@ -41,6 +42,13 @@ def create_celery() -> Celery:
                 "task": "drivers.end_due_suspensions",
                 "schedule": 300,
             },
+            # DOC-15 §6: offers last 20 s; a tick every 2 s sends, expires and widens them.
+            # A tick not started within 2 s is dropped rather than piling up.
+            "dispatch-tick": {
+                "task": "dispatch.tick",
+                "schedule": 2.0,
+                "options": {"queue": "dispatch", "expires": 2},
+            },
         },
     )
 
@@ -56,7 +64,20 @@ def create_celery() -> Celery:
     def end_suspensions() -> int:
         return asyncio.run(_end_suspensions(settings))
 
+    @celery.task(name="dispatch.tick")  # type: ignore[untyped-decorator]
+    def dispatch() -> int:
+        return asyncio.run(_dispatch(settings))
+
     return celery
+
+
+async def _dispatch(settings: Settings) -> int:
+    engine = db.create_engine(settings.database_url.get_secret_value())
+    try:
+        result = await dispatch_tick(db.create_session_factory(engine))
+        return len(result.outcomes)
+    finally:
+        await engine.dispose()
 
 
 async def _end_suspensions(settings: Settings) -> int:

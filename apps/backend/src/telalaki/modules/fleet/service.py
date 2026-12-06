@@ -11,6 +11,7 @@ from telalaki.modules.catalog.api import bookable_cargo_codes, require_active_ci
 from telalaki.modules.fleet.fit import Capacity
 from telalaki.modules.fleet.models import (
     CityVehicleCategory,
+    Vehicle,
     VehicleCategory,
     VehicleCategoryCargoRule,
 )
@@ -129,3 +130,34 @@ async def vehicle_category_ids(session: AsyncSession) -> dict[str, uuid.UUID]:
     """Every vehicle category (active or not) by code; prices may be prepared in advance."""
     rows = await session.execute(select(VehicleCategory.code, VehicleCategory.id))
     return {code: vid for code, vid in rows.all()}
+
+
+async def vehicle_category_names(session: AsyncSession) -> dict[uuid.UUID, tuple[str, str, str]]:
+    """Every vehicle category by id: (code, English name, Amharic name)."""
+    rows = await session.execute(
+        select(
+            VehicleCategory.id,
+            VehicleCategory.code,
+            VehicleCategory.name_en,
+            VehicleCategory.name_am,
+        )
+    )
+    return {i: (c, en, am) for i, c, en, am in rows.all()}
+
+
+@dataclass(frozen=True)
+class VehicleCard:
+    make: str
+    model: str
+    colour: str
+    plate: str
+
+
+async def vehicle_card(session: AsyncSession, vehicle_id: uuid.UUID) -> VehicleCard | None:
+    """What a customer sees of the assigned vehicle (FR-CUS-16)."""
+    v = await session.get(Vehicle, vehicle_id)
+    if v is None:
+        return None
+    return VehicleCard(
+        v.make, v.model, v.colour, f"{v.plate_region} {v.plate_code}-{v.plate_number}"
+    )

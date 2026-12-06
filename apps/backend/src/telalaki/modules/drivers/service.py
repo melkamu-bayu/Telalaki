@@ -118,3 +118,8 @@ async def create_profile(
     profile = await get_profile(session, user_id)
     assert profile is not None
     return profile
+
+
+async def driver_rating(session: AsyncSession, driver_id: uuid.UUID) -> float | None:
+    rating = await session.scalar(select(Driver.rating_avg).where(Driver.user_id == driver_id))
+    return float(rating) if rating is not None else None

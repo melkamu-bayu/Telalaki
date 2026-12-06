@@ -1,0 +1,71 @@
+"""Driver availability and offers (API-072, API-074…077)."""
+
+import datetime as dt
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Header, Response
+from fastapi.responses import JSONResponse
+
+from telalaki.core import idempotency
+from telalaki.core.deps import DbSession
+from telalaki.modules.bookings.api import DriverTripOut, TripSecretsDep
+from telalaki.modules.dispatch import service
+from telalaki.modules.dispatch.schemas import AvailabilityIn, AvailabilityOut, DeclineIn, OfferOut
+from telalaki.modules.identity.api import ActiveDriver
+
+router = APIRouter(tags=["driver"])
+
+NO_STORE = {"Cache-Control": "no-store"}
+
+
+@router.post("/driver/availability")
+async def availability(
+    body: AvailabilityIn, principal: ActiveDriver, session: DbSession
+) -> AvailabilityOut:
+    """Go online (eligibility checked, FR-DRV-05) or offline."""
+    return await service.set_availability(
+        session, principal.user_id, body.online, dt.datetime.now(dt.UTC)
+    )
+
+
+@router.get("/driver/offers/current", response_model=OfferOut)
+async def current_offer(principal: ActiveDriver, session: DbSession) -> Response:
+    """The pending offer, or 204 when there is none."""
+    offer = await service.current_offer(session, principal.user_id, dt.datetime.now(dt.UTC))
+    if offer is None:
+        return Response(status_code=204, headers=NO_STORE)
+    return JSONResponse(offer.model_dump(mode="json"), headers=NO_STORE)
+
+
+@router.post("/driver/offers/{offer_id}/accept", response_model=DriverTripOut)
+async def accept_offer(
+    offer_id: uuid.UUID,
+    principal: ActiveDriver,
+    session: DbSession,
+    secrets: TripSecretsDep,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> JSONResponse:
+    key = idempotency.parse_key(idempotency_key)
+    status, out = await service.accept(
+        session, secrets, principal.user_id, offer_id, key, dt.datetime.now(dt.UTC)
+    )
+    return JSONResponse(out, status_code=status, headers=NO_STORE)
+
+
+@router.post("/driver/offers/{offer_id}/decline", status_code=204)
+async def decline_offer(
+    offer_id: uuid.UUID, body: DeclineIn, principal: ActiveDriver, session: DbSession
+) -> None:
+    await service.decline(session, principal.user_id, offer_id, body, dt.datetime.now(dt.UTC))
+
+
+@router.get("/driver/trips/active", response_model=DriverTripOut)
+async def active_trip(
+    principal: ActiveDriver, session: DbSession, secrets: TripSecretsDep
+) -> Response:
+    """The trip the driver is on, or 204 (API-077)."""
+    trip = await service.active_trip(session, secrets, principal.user_id)
+    if trip is None:
+        return Response(status_code=204, headers=NO_STORE)
+    return JSONResponse(trip.model_dump(mode="json"), headers=NO_STORE)

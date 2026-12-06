@@ -58,3 +58,9 @@ def estimated_route(a: Point, b: Point) -> Route:
     distance = int((Decimal(great_circle_m(a, b)) * DETOUR_FACTOR).to_integral_value())
     duration = int((Decimal(distance) * Decimal("3.6") / AVERAGE_SPEED_KMH).to_integral_value())
     return Route(distance, duration, None, DistanceSource.ESTIMATED)
+
+
+def estimated_duration_s(straight_line_m: float) -> int:
+    """Estimated drive time for a straight-line distance (pickup ETA on offers)."""
+    distance = Decimal(straight_line_m) * DETOUR_FACTOR
+    return int((distance * Decimal("3.6") / AVERAGE_SPEED_KMH).to_integral_value())

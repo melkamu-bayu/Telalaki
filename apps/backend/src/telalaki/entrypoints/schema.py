@@ -1,19 +1,23 @@
 """Imports every model so ``Base.metadata`` describes the whole schema (Alembic, tests)."""
 
-from telalaki.core import outbox
+from telalaki.core import idempotency_model, outbox
 from telalaki.core.db import Base
 from telalaki.modules.admin import models as admin_models
 from telalaki.modules.audit import models as audit_models
+from telalaki.modules.bookings import models as booking_models
 from telalaki.modules.catalog import models as catalog_models
 from telalaki.modules.customers import models as customer_models
+from telalaki.modules.dispatch import models as dispatch_models
 from telalaki.modules.drivers import models as driver_models
 from telalaki.modules.fleet import models as fleet_models
 from telalaki.modules.identity import models as identity_models
 from telalaki.modules.media import models as media_models
 from telalaki.modules.pricing import models as pricing_models
+from telalaki.modules.tracking import models as tracking_models
 
 MODEL_MODULES = (
-    outbox, admin_models, audit_models, catalog_models, customer_models, driver_models,
-    fleet_models, identity_models, media_models, pricing_models,
+    outbox, idempotency_model, admin_models, audit_models, booking_models, catalog_models,
+    customer_models, dispatch_models, driver_models, fleet_models, identity_models,
+    media_models, pricing_models, tracking_models,
 )  # fmt: skip
 metadata = Base.metadata

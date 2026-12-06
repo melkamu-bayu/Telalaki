@@ -4,6 +4,21 @@ Other modules import only from this file.
 """
 
 from telalaki.modules.pricing.admin_router import router as admin_router
+from telalaki.modules.pricing.booking import (
+    QuotedPlace,
+    QuoteForBooking,
+    mark_quote_used,
+    quote_for_booking,
+    quoted_driver_earning,
+)
 from telalaki.modules.pricing.router import router
 
-__all__ = ["admin_router", "router"]
+__all__ = [
+    "QuoteForBooking",
+    "QuotedPlace",
+    "admin_router",
+    "mark_quote_used",
+    "quote_for_booking",
+    "quoted_driver_earning",
+    "router",
+]

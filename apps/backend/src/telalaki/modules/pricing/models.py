@@ -193,5 +193,7 @@ class Quote(Base):
     total_santim: Mapped[int] = mapped_column(BigInteger)
     currency: Mapped[str] = mapped_column(CHAR(3), server_default=text("'ETB'"))
     expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
-    used_by_trip_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    used_by_trip_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("trips.id", use_alter=True)
+    )
     created_at: Mapped[CreatedAt]
