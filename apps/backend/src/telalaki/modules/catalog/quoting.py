@@ -87,3 +87,9 @@ async def decimal_setting(session: AsyncSession, key: str) -> Decimal:
         return Decimal(str(value))
     except InvalidOperation as exc:
         raise LookupError(f"setting {key} is not a number") from exc
+
+
+async def service_type_ids(session: AsyncSession) -> dict[str, uuid.UUID]:
+    """Every service type (active or not) by code."""
+    rows = await session.execute(select(ServiceType.code, ServiceType.id))
+    return {code: sid for code, sid in rows.all()}

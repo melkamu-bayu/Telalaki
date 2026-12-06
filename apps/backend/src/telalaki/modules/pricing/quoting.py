@@ -19,6 +19,7 @@ from telalaki.core.ids import uuid7
 from telalaki.integrations.routes import Point, Route, estimated_route
 from telalaki.modules.catalog.api import (
     BookableCargo,
+    QuotableServiceType,
     bookable_cargo,
     city_timezone,
     decimal_setting,
@@ -254,22 +255,45 @@ def _ref(c: QuotableCategory) -> CategoryRefOut:
     return CategoryRefOut(id=c.id, code=c.code, name_en=c.name_en, name_am=c.name_am)
 
 
-async def create_quotes(
-    session: AsyncSession,
-    customer_id: uuid.UUID,
-    body: QuoteIn,
-    *,
-    production: bool,
-    now: dt.datetime | None = None,
-) -> QuotesOut:
-    now = now or dt.datetime.now(dt.UTC)
-    state = await customer_profile_state(session, customer_id)
-    if state.profile_status != "COMPLETE":
-        raise errors.profile_required()
-    if body.promo_code is not None:
-        # Promotions (DOC-16 §6) are not implemented yet: refuse rather than ignore the code.
-        raise errors.promo_invalid("Promo codes are not available yet.")
+@dataclass(frozen=True)
+class Prepared:
+    """A validated request: where, which service and which goods."""
 
+    city_id: uuid.UUID
+    service: QuotableServiceType
+    lines: list[_Line]
+
+    @property
+    def items(self) -> list[Item]:
+        return [line.item for line in self.lines]
+
+
+@dataclass(frozen=True)
+class Priced:
+    category: QuotableCategory
+    fare: Fare
+    commission: CommissionRule
+    adjustment: PriceServiceAdjustment | None
+    fill_factor: Decimal
+
+
+@dataclass
+class Evaluation:
+    route: Route
+    options: list[OptionOut]
+    priced: dict[uuid.UUID, Priced]  # by vehicle category id
+
+    def route_out(self) -> RouteOut:
+        return RouteOut(
+            distance_m=self.route.distance_m,
+            duration_s=self.route.duration_s,
+            polyline=self.route.polyline,
+            distance_source=self.route.source.value,
+        )
+
+
+async def prepare(session: AsyncSession, body: QuoteIn) -> Prepared:
+    """Service area, service type and items; the same checks for customers and the simulator."""
     city_id = await _city_of(session, body.pickup, body.dropoff)
     service = await quotable_service_type(session, city_id, body.service_type)
     if service is None:
@@ -278,24 +302,30 @@ async def create_quotes(
         raise errors.validation(
             "helpers_count", "not_offered", "Loading help is not offered for this service."
         )
-    lines = _items(body, await bookable_cargo(session))
-    items = [line.item for line in lines]
+    return Prepared(city_id, service, _items(body, await bookable_cargo(session)))
 
-    rule_set = guard_rule_set(
-        await session.scalar(
-            select(PriceRuleSet).where(
-                PriceRuleSet.city_id == city_id, PriceRuleSet.status == "ACTIVE"
-            )
-        ),
-        production=production,
+
+async def active_rule_set(session: AsyncSession, city_id: uuid.UUID) -> PriceRuleSet | None:
+    return await session.scalar(
+        select(PriceRuleSet).where(PriceRuleSet.city_id == city_id, PriceRuleSet.status == "ACTIVE")
     )
+
+
+async def evaluate(
+    session: AsyncSession,
+    body: QuoteIn,
+    prep: Prepared,
+    rule_set: PriceRuleSet,
+    now: dt.datetime,
+) -> Evaluation:
+    """Fit and fare of every active category under ``rule_set``. Reads only; no quote ids."""
     rules = {
         r.vehicle_category_id: r
         for r in await session.scalars(
             select(PriceRuleRow).where(PriceRuleRow.rule_set_id == rule_set.id)
         )
     }
-    adjustment = await session.get(PriceServiceAdjustment, (rule_set.id, service.id))
+    adjustment = await session.get(PriceServiceAdjustment, (rule_set.id, prep.service.id))
     fees = list(
         await session.scalars(
             select(PriceFeeItem)
@@ -303,18 +333,17 @@ async def create_quotes(
             .order_by(PriceFeeItem.code)
         )
     )
-    commissions = await _commission(session, city_id, now)
+    commissions = await _commission(session, prep.city_id, now)
     try:
         fill_factor = await decimal_setting(session, FILL_FACTOR_KEY)
     except LookupError as exc:
         raise errors.service_unavailable() from exc
-    local = now.astimezone(zoneinfo.ZoneInfo(await city_timezone(session, city_id))).time()
+    local = now.astimezone(zoneinfo.ZoneInfo(await city_timezone(session, prep.city_id))).time()
 
-    categories = await quotable_categories(session, city_id)
+    categories = await quotable_categories(session, prep.city_id)
     if body.vehicle_category_ids is not None:
         wanted = set(body.vehicle_category_ids)
-        unknown = wanted - {c.id for c in categories}
-        if unknown:
+        if wanted - {c.id for c in categories}:
             raise errors.validation(
                 "vehicle_category_ids", "not_available", "Some vehicle types are not available."
             )
@@ -330,14 +359,12 @@ async def create_quotes(
         "floors": floors,
         "fee_labels": {f.code: f.label_en for f in fees},
     }
-    expires_at = now + QUOTE_TTL
-    options: list[OptionOut] = []
-    quotes: list[Quote] = []
+    result = Evaluation(route, [], {})
     for category in categories:
         reasons = [
             str(r)
             for r in evaluate_fit(
-                items, category.capacity, LoadingHelp(helpers=body.helpers_count), fill_factor
+                prep.items, category.capacity, LoadingHelp(helpers=body.helpers_count), fill_factor
             ).reasons
         ]
         if body.helpers_count > category.max_helpers:
@@ -347,7 +374,7 @@ async def create_quotes(
         if row is None or commission is None:
             reasons.append(NOT_PRICED)
         if reasons:
-            options.append(
+            result.options.append(
                 OptionOut(
                     vehicle_category=_ref(category), suitable=False, unsuitable_reasons=reasons
                 )
@@ -355,14 +382,13 @@ async def create_quotes(
             continue
         assert row is not None
         assert commission is not None
-        applicable = _fees_for(fees, category.id, service.id)
-        rule = _engine_rule(row)
+        applicable = _fees_for(fees, category.id, prep.service.id)
         fare = calculate(
-            rule,
+            _engine_rule(row),
             FareInput(
                 distance_km=route.distance_km,
-                items=items,
-                cargo_surcharge_bps={ln.item.cargo_category: ln.surcharge_bps for ln in lines},
+                items=prep.items,
+                cargo_surcharge_bps={ln.item.cargo_category: ln.surcharge_bps for ln in prep.lines},
                 duration_min=route.duration_min,
                 service_adjustment_bps=adjustment.adjustment_bps if adjustment else 0,
                 helpers=body.helpers_count,
@@ -376,16 +402,11 @@ async def create_quotes(
                 rounding_santim=row.rounding_santim,
             ),
         )
-        quote = _quote(
-            customer_id, city_id, category, rule_set, commission, service.id, body, route,
-            lines, fill_factor, fare, adjustment, expires_at,
-        )  # fmt: skip
-        quotes.append(quote)
-        options.append(
+        result.priced[category.id] = Priced(category, fare, commission, adjustment, fill_factor)
+        result.options.append(
             OptionOut(
                 vehicle_category=_ref(category),
                 suitable=True,
-                quote_id=quote.id,
                 breakdown=[
                     LineOut(
                         code=ln.code, label=_label(ln.code, ctx), amount=MoneyOut(amount=ln.amount)
@@ -393,29 +414,51 @@ async def create_quotes(
                     for ln in fare.lines
                 ],
                 total=MoneyOut(amount=fare.total),
-                expires_at=expires_at,
             )
         )
-    priced = [o for o in options if o.suitable and o.total is not None]
-    if not priced:
+    priced = [o for o in result.options if o.suitable and o.total is not None]
+    if priced:
+        min(priced, key=lambda o: o.total.amount if o.total else 0).recommended = True
+    return result
+
+
+async def create_quotes(
+    session: AsyncSession,
+    customer_id: uuid.UUID,
+    body: QuoteIn,
+    *,
+    production: bool,
+    now: dt.datetime | None = None,
+) -> QuotesOut:
+    now = now or dt.datetime.now(dt.UTC)
+    state = await customer_profile_state(session, customer_id)
+    if state.profile_status != "COMPLETE":
+        raise errors.profile_required()
+    if body.promo_code is not None:
+        # Promotions (DOC-16 §6) are not implemented yet: refuse rather than ignore the code.
+        raise errors.promo_invalid("Promo codes are not available yet.")
+    prep = await prepare(session, body)
+    rule_set = guard_rule_set(await active_rule_set(session, prep.city_id), production=production)
+    result = await evaluate(session, body, prep, rule_set, now)
+    if not result.priced:
         raise errors.no_suitable_vehicle(
             [
                 {"vehicle_category": o.vehicle_category.code, "reasons": o.unsuitable_reasons}
-                for o in options
+                for o in result.options
             ]
         )
-    cheapest = min(priced, key=lambda o: o.total.amount if o.total else 0)
-    cheapest.recommended = True
-    session.add_all(quotes)
+    expires_at = now + QUOTE_TTL
+    for option in result.options:
+        p = result.priced.get(option.vehicle_category.id)
+        if p is None:
+            continue
+        quote = _quote(customer_id, prep, rule_set, p, body, result.route, expires_at)
+        session.add(quote)
+        option.quote_id, option.expires_at = quote.id, expires_at
     await session.commit()
     return QuotesOut(
-        route=RouteOut(
-            distance_m=route.distance_m,
-            duration_s=route.duration_s,
-            polyline=route.polyline,
-            distance_source=route.source.value,
-        ),
-        options=options,
+        route=result.route_out(),
+        options=result.options,
         pricing_status="PLACEHOLDER" if rule_set.is_placeholder else "APPROVED",
     )
 
@@ -426,24 +469,19 @@ def _at_night(row: PriceRuleRow, local: dt.time) -> bool:
 
 def _quote(
     customer_id: uuid.UUID,
-    city_id: uuid.UUID,
-    category: QuotableCategory,
+    prep: Prepared,
     rule_set: PriceRuleSet,
-    commission: CommissionRule,
-    service_type_id: uuid.UUID,
+    p: Priced,
     body: QuoteIn,
     route: Route,
-    lines: list[_Line],
-    fill_factor: Decimal,
-    fare: Fare,
-    adjustment: PriceServiceAdjustment | None,
     expires_at: dt.datetime,
 ) -> Quote:
+    fare, commission, adjustment, lines = p.fare, p.commission, p.adjustment, prep.lines
     return Quote(
         id=uuid7(),
         customer_id=customer_id,
-        city_id=city_id,
-        vehicle_category_id=category.id,
+        city_id=prep.city_id,
+        vehicle_category_id=p.category.id,
         rule_set_id=rule_set.id,
         commission_rule_id=commission.id,
         pickup_location=_point(body.pickup),
@@ -454,14 +492,14 @@ def _quote(
         route_duration_s=route.duration_s,
         route_polyline=route.polyline,
         distance_source=route.source.value,
-        service_type_id=service_type_id,
+        service_type_id=prep.service.id,
         items=[line.snapshot for line in lines],
         total_weight_g=sum(i.item.weight_g * i.item.quantity for i in lines),
         total_pieces=sum(i.item.quantity for i in lines),
         helpers_count=body.helpers_count,
         floors_pickup=body.floors.pickup,
         floors_dropoff=body.floors.dropoff,
-        fill_factor=fill_factor,
+        fill_factor=p.fill_factor,
         breakdown={
             "lines": [{"code": ln.code, "amount": ln.amount} for ln in fare.lines],
             "transport_fare": fare.transport_fare,

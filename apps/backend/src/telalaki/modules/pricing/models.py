@@ -57,6 +57,14 @@ class PriceRuleSet(Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))  # NULL: seed
     approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))
     created_at: Mapped[CreatedAt]
+    # Maker-checker (M4.4): everyone who created or changed the draft; none may publish it.
+    editors: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), server_default=text("'{}'")
+    )
+    lock_version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+    published_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))
+    published_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    approval_reason: Mapped[str | None] = mapped_column(Text)
 
 
 class PriceRule(Base):

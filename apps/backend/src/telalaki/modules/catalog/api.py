@@ -30,6 +30,7 @@ from telalaki.modules.catalog.quoting import (
     city_timezone,
     decimal_setting,
     quotable_service_type,
+    service_type_ids,
     size_preset,
 )
 from telalaki.modules.catalog.router import router
@@ -68,6 +69,7 @@ __all__ = [
     "require_active_city",
     "router",
     "service_area_at",
+    "service_type_ids",
     "size_preset",
     "update_cargo",
     "update_service_type",

@@ -50,3 +50,4 @@ def mount_admin(app: FastAPI) -> None:
     app.include_router(admin.router)
     app.include_router(drivers.admin_router)
     app.include_router(fleet.admin_router)
+    app.include_router(pricing.admin_router)

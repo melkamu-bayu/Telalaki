@@ -66,7 +66,11 @@ from telalaki.modules.fleet.review_schemas import (
     split_reason,
 )
 from telalaki.modules.fleet.router import router
-from telalaki.modules.fleet.service import QuotableCategory, quotable_categories
+from telalaki.modules.fleet.service import (
+    QuotableCategory,
+    quotable_categories,
+    vehicle_category_ids,
+)
 
 __all__ = [
     "DEFAULT_FILL_FACTOR",
@@ -117,6 +121,7 @@ __all__ = [
     "suspend_vehicle",
     "update_vehicle",
     "vehicle_category",
+    "vehicle_category_ids",
     "vehicle_detail",
     "vehicle_owner",
     "vehicles_of",

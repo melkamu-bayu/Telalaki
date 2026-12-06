@@ -123,3 +123,9 @@ async def quotable_categories(session: AsyncSession, city_id: uuid.UUID) -> list
         )
         for v in rows
     ]
+
+
+async def vehicle_category_ids(session: AsyncSession) -> dict[str, uuid.UUID]:
+    """Every vehicle category (active or not) by code; prices may be prepared in advance."""
+    rows = await session.execute(select(VehicleCategory.code, VehicleCategory.id))
+    return {code: vid for code, vid in rows.all()}
