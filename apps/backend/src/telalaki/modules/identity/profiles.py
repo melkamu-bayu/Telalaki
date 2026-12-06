@@ -23,3 +23,13 @@ class ProfileState:
 
 class ProfileDirectory(Protocol):
     async def state(self, session: AsyncSession, user_id: uuid.UUID, app: App) -> ProfileState: ...
+
+    async def name_locked(self, session: AsyncSession, user_id: uuid.UUID) -> bool:
+        """True once a driver's identity is verified: the name then changes through support."""
+        ...
+
+    async def attach_photo(
+        self, session: AsyncSession, user_id: uuid.UUID, file_id: uuid.UUID
+    ) -> None: ...
+
+    async def release_photo(self, session: AsyncSession, file_id: uuid.UUID) -> None: ...

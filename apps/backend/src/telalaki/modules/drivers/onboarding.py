@@ -341,3 +341,9 @@ async def submit(
     )
     await session.commit()
     return await onboarding(session, user_id, today)
+
+
+async def name_locked(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """A driver's name is verified against the ID: fixed once the application is submitted."""
+    driver = await session.get(Driver, user_id)
+    return driver is not None and driver.status not in EDITABLE

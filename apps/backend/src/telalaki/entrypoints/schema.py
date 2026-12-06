@@ -7,6 +7,7 @@ from telalaki.modules.audit import models as audit_models
 from telalaki.modules.bookings import models as booking_models
 from telalaki.modules.catalog import models as catalog_models
 from telalaki.modules.customers import models as customer_models
+from telalaki.modules.customers import places_models
 from telalaki.modules.dispatch import models as dispatch_models
 from telalaki.modules.drivers import models as driver_models
 from telalaki.modules.fleet import models as fleet_models
@@ -23,7 +24,7 @@ from telalaki.modules.tracking import models as tracking_models
 
 MODEL_MODULES = (
     outbox, idempotency_model, admin_models, audit_models, booking_models, catalog_models,
-    customer_models, dispatch_models, driver_models, fleet_models, identity_models,
+    customer_models, places_models, dispatch_models, driver_models, fleet_models, identity_models,
     ledger_models, payout_models, media_models, notifications_models, payments_models,
     pricing_models,
     ratings_models, support_models, tracking_models,

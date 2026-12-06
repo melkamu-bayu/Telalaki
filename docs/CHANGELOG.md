@@ -1,5 +1,16 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.29 — 2026-12-06 — Milestone 6.9 records (profile, saved places, phone change)
+- **Saved places (API-033…036, FR-CUS-02):** label, type (home, work, shop, warehouse, other), location, address, landmark note (≤ 200), contact name and phone. At most 20 per customer (409 `SAVED_PLACES_LIMIT`); oldest first. Only the owner sees or changes them. Table `saved_places` as in the reference schema, plus `updated_at`.
+- **Edit profile (API-006, FR-CUS-01):** `PATCH /v1/me` changes name, email, language and profile photo (the user's own clean `PROFILE_PHOTO` upload; the replaced photo is released for the stale-upload purge). Email clashes are 409 `EMAIL_IN_USE`.
+  - A driver's name is verified against the ID: once the application is submitted it can no longer be changed in the app (409 `NAME_LOCKED`); support changes it.
+- **Phone change (API-010/011, FR-AUTH-08):** a code to the current number and one to the new number; both are required. Whether the new number already has an account is only said after both codes are right (409 `PHONE_IN_USE`), so the endpoint cannot be used to probe numbers. On success every other session is signed out and the change is audited. Losing the old SIM is handled by support. The usual code limits apply to both numbers.
+- **Document discrepancy:** API-032 (`PATCH /v1/customer/profile`) lists selfie, gender and emergency contact "while the application is editable", but those exist only for drivers (reference schema, FR-CUS-01). It appears to be copied from API-062. Customers edit their profile through `PATCH /v1/me`; API-032 is not implemented until the docs are corrected.
+- **Not in this milestone:**
+  - **Promo codes (API-038, API-268, FR-CUS-12, FR-ADM-PRC-04):** DOC-28 schedules them for R1.1 ("may move into MVP if capacity"); moving them is a product decision. Quotes, trips and cash settlement already carry the discount.
+  - **Maps proxy (API-018…020, FR-CUS-03):** blocked by the Google Cloud project and server key (DOC-17 §2), like the Routes adapter. Until then the apps use pin-drop, landmark notes and saved places, as DOC-17's failure handling describes.
+- **Migrations:** 0022 (`saved_places`).
+
 ## 1.2.28 — 2026-12-06 — Milestone 6.8 records (finance and payouts)
 - **Payout methods (API-087…089, FR-DRV-19):**
   - Bank account (bank code, 8–20 digits) or mobile wallet (telebirr, CBE Birr, M-Pesa; an Ethiopian mobile number). At most 5; one default.

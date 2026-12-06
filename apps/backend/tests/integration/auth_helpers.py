@@ -23,7 +23,7 @@ from telalaki.core.security.otp import OtpHasher
 from telalaki.entrypoints.api import mount_v1
 from telalaki.integrations.sms import SmsDeliveryError
 from telalaki.modules.identity.deps import IdentityStatic
-from telalaki.modules.identity.service import OTP_PHONE_RESEND
+from telalaki.modules.identity.service import OTP_PHONE_15M, OTP_PHONE_RESEND
 
 
 @dataclass
@@ -77,6 +77,12 @@ class AuthEnv:
     async def reset_resend_window(self, phone: str) -> None:
         """Skip the 60 s resend wait for ``phone`` only."""
         await self.app.state.redis.delete(limit_key(OTP_PHONE_RESEND, phone))
+
+    async def reset_phone_limits(self, phone: str) -> None:
+        """Skip the 60 s and 15 min code limits for ``phone`` only."""
+        await self.app.state.redis.delete(
+            limit_key(OTP_PHONE_RESEND, phone), limit_key(OTP_PHONE_15M, phone)
+        )
 
     def phone(self) -> str:
         p = random_phone()

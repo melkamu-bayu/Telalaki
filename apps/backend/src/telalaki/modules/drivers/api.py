@@ -15,6 +15,7 @@ from telalaki.modules.drivers.availability import (
     set_online,
     take_offline,
 )
+from telalaki.modules.drivers.onboarding import name_locked
 from telalaki.modules.drivers.ops import (
     DriverCounts,
     ExpiringDocument,
@@ -49,6 +50,7 @@ __all__ = [
     "end_due_suspensions",
     "expiring_documents",
     "ineligibility",
+    "name_locked",
     "online_drivers",
     "release_from_trip",
     "router",
