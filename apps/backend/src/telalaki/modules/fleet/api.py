@@ -66,6 +66,7 @@ from telalaki.modules.fleet.review_schemas import (
     split_reason,
 )
 from telalaki.modules.fleet.router import router
+from telalaki.modules.fleet.service import QuotableCategory, quotable_categories
 
 __all__ = [
     "DEFAULT_FILL_FACTOR",
@@ -80,6 +81,7 @@ __all__ = [
     "Item",
     "LoadingHelp",
     "PhotoAngle",
+    "QuotableCategory",
     "Reason",
     "ReasonCode",
     "ReasonIn",
@@ -105,6 +107,7 @@ __all__ = [
     "onboarding_vehicle",
     "photos",
     "put_vehicle_photo",
+    "quotable_categories",
     "register_vehicle",
     "required_documents",
     "review_vehicle",

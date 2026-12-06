@@ -6,7 +6,9 @@ import decimal
 import uuid
 from typing import Any
 
+from geoalchemy2 import Geography
 from sqlalchemy import (
+    CHAR,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -128,4 +130,60 @@ class CommissionRule(Base):
     effective_to: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))  # NULL: seed
     approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))
+    created_at: Mapped[CreatedAt]
+
+
+DISTANCE_SOURCES = ("ROUTES", "ESTIMATED")
+
+
+class Quote(Base):
+    """One priced option for one vehicle category (API-037). Customer addresses are personal
+    data: quotes are purged by the retention job (FR-SYS-07)."""
+
+    __tablename__ = "quotes"
+    __table_args__ = (
+        Index("ix_quotes_customer", "customer_id", "created_at"),
+        CheckConstraint("total_weight_g > 0", name="total_weight_g"),
+        CheckConstraint("total_pieces > 0", name="total_pieces"),
+        CheckConstraint("helpers_count >= 0", name="helpers_count"),
+        CheckConstraint("floors_pickup BETWEEN 0 AND 50", name="floors_pickup"),
+        CheckConstraint("floors_dropoff BETWEEN 0 AND 50", name="floors_dropoff"),
+        CheckConstraint("total_santim >= 0", name="total_santim"),
+        CheckConstraint(one_of("distance_source", DISTANCE_SOURCES), name="distance_source"),
+    )
+    id: Mapped[UuidPk]
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("customers.user_id"))
+    city_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cities.id"))
+    vehicle_category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicle_categories.id"))
+    rule_set_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("price_rule_sets.id"))
+    commission_rule_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("commission_rules.id"))
+    pickup_location: Mapped[object] = mapped_column(
+        Geography("POINT", srid=4326, spatial_index=False), nullable=False
+    )
+    dropoff_location: Mapped[object] = mapped_column(
+        Geography("POINT", srid=4326, spatial_index=False), nullable=False
+    )
+    pickup_address: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    dropoff_address: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    route_distance_m: Mapped[int] = mapped_column(Integer)
+    route_duration_s: Mapped[int] = mapped_column(Integer)
+    route_polyline: Mapped[str | None] = mapped_column(Text)
+    distance_source: Mapped[str] = mapped_column(Text)
+    service_type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("service_types.id"))
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    total_weight_g: Mapped[int] = mapped_column(BigInteger)
+    total_pieces: Mapped[int] = mapped_column(Integer)
+    helpers_count: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
+    floors_pickup: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
+    floors_dropoff: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
+    fill_factor: Mapped[decimal.Decimal] = mapped_column(Numeric(3, 2))
+    promotion_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    breakdown: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    subtotal_santim: Mapped[int] = mapped_column(BigInteger)
+    discount_santim: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+    service_fee_santim: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+    total_santim: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(CHAR(3), server_default=text("'ETB'"))
+    expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
+    used_by_trip_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[CreatedAt]

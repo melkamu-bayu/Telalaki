@@ -13,6 +13,7 @@ from telalaki.modules.drivers import api as drivers
 from telalaki.modules.fleet import api as fleet
 from telalaki.modules.identity import api as identity
 from telalaki.modules.media import api as media
+from telalaki.modules.pricing import api as pricing
 
 
 def mount_v1(app: FastAPI) -> None:
@@ -24,6 +25,7 @@ def mount_v1(app: FastAPI) -> None:
     v1.include_router(media.router)
     v1.include_router(customers.router)
     v1.include_router(drivers.router)
+    v1.include_router(pricing.router)
     app.include_router(v1)
     app.state.profile_directory = ModuleProfileDirectory()
     # Every model must be registered so foreign keys across modules resolve.

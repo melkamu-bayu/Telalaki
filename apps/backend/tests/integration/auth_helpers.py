@@ -123,6 +123,7 @@ async def cleanup(db: asyncpg.Connection, phones: list[str]) -> None:
             ("sessions", "user_id"),
             ("devices", "user_id"),
             ("user_consents", "user_id"),
+            ("quotes", "customer_id"),
             ("customers", "user_id"),
             ("drivers", "user_id"),
             ("files", "owner_user_id"),

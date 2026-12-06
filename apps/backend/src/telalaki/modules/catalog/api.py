@@ -23,34 +23,52 @@ from telalaki.modules.catalog.admin_schemas import (
     ServiceTypePatch,
     ServiceTypesAdminOut,
 )
+from telalaki.modules.catalog.quoting import (
+    BookableCargo,
+    QuotableServiceType,
+    bookable_cargo,
+    city_timezone,
+    decimal_setting,
+    quotable_service_type,
+    size_preset,
+)
 from telalaki.modules.catalog.router import router
 from telalaki.modules.catalog.service import (
     bookable_cargo_codes,
     check_accepted_legal_versions,
     is_active_city,
     require_active_city,
+    service_area_at,
 )
 
 __all__ = [
+    "BookableCargo",
     "CargoCategoriesAdminOut",
     "CargoCategoryAdminOut",
     "CargoCategoryIn",
     "CargoCategoryPatch",
+    "QuotableServiceType",
     "ServiceTypeAdminOut",
     "ServiceTypeIn",
     "ServiceTypePatch",
     "ServiceTypesAdminOut",
+    "bookable_cargo",
     "bookable_cargo_codes",
     "cargo_categories_by_code",
     "check_accepted_legal_versions",
     "check_cities",
+    "city_timezone",
     "create_cargo",
     "create_service_type",
+    "decimal_setting",
     "is_active_city",
     "list_cargo",
     "list_service_types",
+    "quotable_service_type",
     "require_active_city",
     "router",
+    "service_area_at",
+    "size_preset",
     "update_cargo",
     "update_service_type",
 ]

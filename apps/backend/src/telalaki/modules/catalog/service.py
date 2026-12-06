@@ -78,6 +78,7 @@ async def cargo_categories(session: AsyncSession) -> CargoCategoriesOut:
     return CargoCategoriesOut(
         items=[
             CargoCategoryOut(
+                id=c.id,
                 code=c.code,
                 name_en=c.name_en,
                 name_am=c.name_am,

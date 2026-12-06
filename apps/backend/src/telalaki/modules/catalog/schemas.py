@@ -33,6 +33,7 @@ class AppConfigOut(BaseModel):
 
 
 class CargoCategoryOut(BaseModel):
+    id: uuid.UUID  # sent back as items[].cargo_category_id when quoting (API-037)
     code: str
     name_en: str
     name_am: str

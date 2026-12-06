@@ -2,11 +2,13 @@
 
 import uuid
 from collections import defaultdict
+from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from telalaki.modules.catalog.api import bookable_cargo_codes, require_active_city
+from telalaki.modules.fleet.fit import Capacity
 from telalaki.modules.fleet.models import (
     CityVehicleCategory,
     VehicleCategory,
@@ -73,3 +75,51 @@ async def vehicle_categories(session: AsyncSession, city_id: uuid.UUID) -> Vehic
             for v in rows
         ],
     )
+
+
+@dataclass(frozen=True)
+class QuotableCategory:
+    """An active vehicle category of the city with its capacity for the fit engine."""
+
+    id: uuid.UUID
+    code: str
+    name_en: str
+    name_am: str
+    max_helpers: int
+    capacity: Capacity
+
+
+async def quotable_categories(session: AsyncSession, city_id: uuid.UUID) -> list[QuotableCategory]:
+    rows = await session.scalars(
+        select(VehicleCategory)
+        .join(CityVehicleCategory, CityVehicleCategory.vehicle_category_id == VehicleCategory.id)
+        .where(
+            VehicleCategory.is_active,
+            CityVehicleCategory.is_active,
+            CityVehicleCategory.city_id == city_id,
+        )
+        .order_by(VehicleCategory.sort_order, VehicleCategory.code)
+    )
+    allowed = await allowed_cargo(session)
+    return [
+        QuotableCategory(
+            id=v.id,
+            code=v.code,
+            name_en=v.name_en,
+            name_am=v.name_am,
+            max_helpers=v.max_helpers,
+            capacity=Capacity(
+                allowed_cargo=frozenset(allowed.get(v.id, [])),
+                max_weight_kg=v.max_weight_kg,
+                length_cm=v.max_length_cm,
+                width_cm=v.max_width_cm,
+                height_cm=v.max_height_cm,
+                volume_m3=v.max_volume_m3,
+                weather_protected=v.is_weather_protected,
+                max_single_item_weight_kg=v.max_single_item_weight_kg,
+                max_load_height_cm=v.max_load_height_cm,
+                max_pieces=v.max_pieces,
+            ),
+        )
+        for v in rows
+    ]
