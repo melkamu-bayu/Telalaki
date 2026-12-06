@@ -36,6 +36,7 @@ dev = [
   "import-linter>=2.1",
   "fakeredis>=2.26",
   "types-boto3[s3]>=1.44.19",
+  "hypothesis>=6.170.29",
 ]
 
 [build-system]

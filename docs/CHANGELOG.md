@@ -1,5 +1,12 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.14 — 2026-12-05 — Milestone 4.1 records (fit engine)
+- `fleet.fit.evaluate_fit` implements rules F1–F7 as one pure function (ADR-016) with stable reason codes, reporting every failing rule in rule order. Unit tests cover TC-FIT-001…007, 009 and 010 and the DOC-16 §14.2 fit results; TC-FIT-008 runs as a property test over 10,000 random item sets.
+- Doc correction to confirm: the TC-FIT-004 example (item 40×50×45 cm in a 50×40×40 cm box) cannot fit with any rotation, because the item's volume is larger than the box's. The test uses 30×30×45 cm, which fits only when laid on its side.
+- Interpretation to confirm: for a registered open-bed vehicle, the cargo height the driver enters is the safe load height (DS-08 measuring guide), so offer-time checks use it directly.
+- Example B also fails F5 for SUV_WAGON and CARGO_THREE_WHEELER (besides F4, which DOC-16 §14.2 names); the engine reports both.
+- Scope and requirements are unchanged.
+
 ## 1.2.13 — 2026-12-05 — Milestone 3.6 records (admin review and catalog screens)
 - Admin portal: AS-08 drivers list (applications queue oldest first with the 48-hour review deadline, changes requested, active, suspended, all; search), AS-09 application review (checklist, document images with zoom/rotate, identity side by side with the selfie, per-document approve with confirmed expiry and licence number/class, reject with reason code and note, request changes, reject application, approve driver only when the backend reports every mandatory item approved), AS-10 driver detail (profile, documents, vehicles, status history, suspend temporary/indefinite, reactivate, deactivate with a reason of at least 10 characters), AS-11 vehicles list (status, category, plate, documents expiring within N days), AS-12 vehicle detail and review (corrections to the declared cargo space, reject, suspend), AS-30 vehicle and cargo categories, AS-35 service types (including per-city activation and stuck-trip thresholds) and AS-36 fit matrix. New sidebar section "Catalog" (`config.catalog`).
 - BFF: `POST|PATCH|PUT /bff/admin/{path}` forwards only an allowlist of Admin API writes, with the CSRF check and the session from the HttpOnly cookie; reads are done server-side. Signed review images need `ADMIN_MEDIA_ORIGIN` in the CSP.
