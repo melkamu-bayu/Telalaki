@@ -28,6 +28,7 @@ const schemas = {
   reset: z.object({ token: linkToken, password }).strict(),
   logout: z.object({}).strict(),
   keepalive: z.object({}).strict(),
+  "step-up": z.object({ code: totp }).strict(),
 };
 
 export type AuthAction = keyof typeof schemas;
@@ -131,6 +132,17 @@ export async function handleAuthAction(action: AuthAction, request: NextRequest)
       const res = json({ status: "signed_out" });
       clearCookie(res, SESSION_COOKIE);
       return res;
+    }
+    case "step-up": {
+      // Sensitive finance actions need a fresh TOTP code (DOC-10 §2, REAUTH_REQUIRED).
+      if (!session) return problem({ status: 401, code: "UNAUTHENTICATED" });
+      const r = await callBackend("/auth/mfa/step-up", { method: "POST", body, token: session, ...meta });
+      if (!r.ok) {
+        const res = problem(r.problem);
+        if (r.problem.status === 401) clearCookie(res, SESSION_COOKIE);
+        return res;
+      }
+      return json({ status: "confirmed" });
     }
     case "keepalive": {
       if (!session) return problem({ status: 401, code: "UNAUTHENTICATED" });

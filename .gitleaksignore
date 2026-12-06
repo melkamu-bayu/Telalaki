@@ -1,0 +1,3 @@
+# False positives, one fingerprint per line (commit:file:rule:line). Review each before adding.
+# Random UUID used as a test Idempotency-Key value in a unit test, not a credential:
+02ab9b16755c9e980f67238ed0ebc6313aeba0e3:apps/admin_web/test/admin-write.test.ts:generic-api-key:202

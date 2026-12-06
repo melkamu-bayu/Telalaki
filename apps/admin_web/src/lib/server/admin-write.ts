@@ -33,6 +33,13 @@ const ROUTES: ReadonlyArray<readonly [WriteMethod, RegExp, ReadonlyArray<string>
   ["POST", /^pricing\/commission-rules$/, ["city_id"]], // API-265
   ["POST", new RegExp(`^trips/${UUID}/(cancel|assign|pod-override)$`)], // API-253…255 (I)
   ["POST", new RegExp(`^customers/${UUID}/(suspend|reactivate)$`)], // API-222/223
+  ["POST", /^finance\/adjustments$/], // API-278 (maker)
+  ["POST", new RegExp(`^finance/adjustments/${UUID}/(approve|reject)$`)], // API-279 (checker)
+  ["POST", /^finance\/payout-batches$/], // API-280
+  ["POST", new RegExp(`^finance/payout-batches/${UUID}/(approve|cancel|execute)$`)], // API-282/283 (execute: step-up)
+  ["POST", new RegExp(`^finance/payouts/${UUID}/result$`)], // API-284
+  ["PATCH", new RegExp(`^support/(tickets|incidents)/${UUID}$`)], // API-301/305
+  ["POST", new RegExp(`^support/tickets/${UUID}/messages$`)], // API-302
 ];
 
 /** Writes the API inventory marks (I): they need an Idempotency-Key (DOC-10 §5). */

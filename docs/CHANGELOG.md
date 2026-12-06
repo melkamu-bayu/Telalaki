@@ -1,5 +1,14 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.32 — 2026-12-06 — Milestone 7.2 records (admin web: finance and support screens)
+- **Finance (AS-20…24, API-270…284):** tabs for payout batches, adjustments, payments and cash reconciliation (global finance roles only; the backend refuses city-scoped grants).
+  - Payout batches: generate last week's batch, approve (not by the admin who generated it), cancel with a reason, execute and download the transfer file. **No payout provider is connected:** batches are paid by manual bank transfer, and finance records each payout's result (bank reference, or why it failed).
+  - Adjustments: propose a signed amount on a driver wallet or a customer's balance owed; another admin approves (posts to the ledger) or rejects. The page hides the decision from the proposer, and the backend enforces it.
+  - Step-up: executing a batch and downloading the transfer file ask for a current authenticator code (`REAUTH_REQUIRED`), then retry. New BFF action `POST /bff/auth/step-up`. The transfer file (full account numbers) is fetched by POST with the CSRF header and never cached.
+- **Support (AS-25/26, API-300…305):** queue views (open, mine, unassigned, SLA at risk, resolved, closed) and priority filter; the ticket page shows the thread with internal notes marked. Agents can assign to themselves, change priority, move status along the allowed transitions (a resolution code is required to resolve), reply or add internal notes, and record an incident investigation (outcome, compensation decision, driver action) and close it. Recording compensation does not pay it: that is a finance adjustment.
+- **Verified locally:** 61 end-to-end checks through the production portal build and BFF against the Docker stack, with two real admins, TOTP and step-up (operations, customers, trip cancel with idempotency, support, maker-checker adjustments, transfer file).
+- **CI:** gitleaks flagged a random UUID in a unit test (`generic-api-key`) in commit 02ab9b1. It is a false positive: the fingerprint is listed in `.gitleaksignore` and the constant renamed. History was not rewritten.
+
 ## 1.2.31 — 2026-12-06 — Milestone 7.1 records (admin web: operations screens)
 - **Dashboard (AS-04, API-210/211):** the home page shows live alerts (SOS, stuck trips, lost GPS, failed payments, expiring documents; linked to the trip or driver) and the figures for today, 7 days, 30 days or 12 months, with a daily table. Admins without `dashboard.view` see the welcome page.
 - **Trip desk (AS-13/14, API-250…255):** trip list with status tabs and search by reference or customer; trip detail with summary, parties, money, timeline, proofs, offers, payments, tickets and ledger postings. Actions, shown only with the permission and in the allowed states:

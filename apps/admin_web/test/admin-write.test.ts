@@ -199,7 +199,7 @@ describe("pricing writes", () => {
 
 describe("operations writes (M7.1)", () => {
   const T = "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d";
-  const KEY = "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b";
+  const IDEM = "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b";
 
   it("allows the trip and customer actions only", () => {
     for (const a of ["cancel", "assign", "pod-override"]) expect(isAllowedWrite("POST", `trips/${T}/${a}`)).toBe(true);
@@ -216,9 +216,9 @@ describe("operations writes (M7.1)", () => {
     res = await handleAdminWrite(request("POST", `trips/${T}/assign`, {}, { "idempotency-key": "x;y" }), ["trips", T, "assign"]);
     expect((await res.json()).code).toBe("IDEMPOTENCY_KEY_INVALID");
     expect(calls).toHaveLength(0);
-    res = await handleAdminWrite(request("POST", `trips/${T}/assign`, {}, { "idempotency-key": KEY }), ["trips", T, "assign"]);
+    res = await handleAdminWrite(request("POST", `trips/${T}/assign`, {}, { "idempotency-key": IDEM }), ["trips", T, "assign"]);
     expect(res.status).toBe(200);
-    expect((calls[0].init.headers as Record<string, string>)["Idempotency-Key"]).toBe(KEY);
+    expect((calls[0].init.headers as Record<string, string>)["Idempotency-Key"]).toBe(IDEM);
   });
 
   it("does not need or forward a key for customer actions", async () => {
@@ -230,9 +230,45 @@ describe("operations writes (M7.1)", () => {
 
   it("passes fit reasons through, dropping non-string members", async () => {
     backend(422, { status: 422, code: "FIT_OVERRIDE_REQUIRED", fit_reasons: ["WEIGHT_EXCEEDED"], reasons: [{ x: 1 }] });
-    const res = await handleAdminWrite(request("POST", `trips/${T}/assign`, {}, { "idempotency-key": KEY }), ["trips", T, "assign"]);
+    const res = await handleAdminWrite(request("POST", `trips/${T}/assign`, {}, { "idempotency-key": IDEM }), ["trips", T, "assign"]);
     const body = await res.json();
     expect(body.fit_reasons).toEqual(["WEIGHT_EXCEEDED"]);
     expect(body.reasons).toBeUndefined();
+  });
+});
+
+describe("finance and support writes (M7.2)", () => {
+  const X = "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d";
+
+  it("allows the finance and support actions only", () => {
+    const ok: [string, string][] = [
+      ["POST", "finance/adjustments"],
+      ["POST", `finance/adjustments/${X}/approve`],
+      ["POST", `finance/adjustments/${X}/reject`],
+      ["POST", "finance/payout-batches"],
+      ["POST", `finance/payout-batches/${X}/approve`],
+      ["POST", `finance/payout-batches/${X}/cancel`],
+      ["POST", `finance/payout-batches/${X}/execute`],
+      ["POST", `finance/payouts/${X}/result`],
+      ["PATCH", `support/tickets/${X}`],
+      ["PATCH", `support/incidents/${X}`],
+      ["POST", `support/tickets/${X}/messages`],
+    ];
+    for (const [m, p] of ok) expect(isAllowedWrite(m, p), p).toBe(true);
+    const refused: [string, string][] = [
+      ["POST", `finance/payout-batches/${X}/transfer-file`],
+      ["POST", "finance/ledger/accounts"],
+      ["PATCH", `finance/adjustments/${X}`],
+      ["POST", `support/tickets/${X}`],
+      ["POST", `support/ratings/${X}`],
+    ];
+    for (const [m, p] of refused) expect(isAllowedWrite(m, p), p).toBe(false);
+  });
+
+  it("passes REAUTH_REQUIRED through for the step-up prompt", async () => {
+    backend(403, { status: 403, code: "REAUTH_REQUIRED", title: "Confirm with your authentication code" });
+    const res = await handleAdminWrite(request("POST", `finance/payout-batches/${X}/execute`, {}), ["finance", "payout-batches", X, "execute"]);
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("REAUTH_REQUIRED");
   });
 });

@@ -199,3 +199,30 @@ describe("config and navigation", () => {
     expect(isAuthAction("toString")).toBe(false);
   });
 });
+
+describe("step-up (REAUTH_REQUIRED)", () => {
+  it("forwards a six-digit code with the session and needs a session", async () => {
+    backend({ "/auth/mfa/step-up": { status: 204 } });
+    let res = await handleAuthAction("step-up", request("step-up", { code: "123456" }, {}, `${SESSION_COOKIE}=s`));
+    expect(res.status).toBe(200);
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe("Bearer s");
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ code: "123456" });
+    res = await handleAuthAction("step-up", request("step-up", { code: "123456" }));
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects malformed codes and extra fields without calling the backend", async () => {
+    backend({});
+    for (const body of [{ code: "12345" }, { code: "abcdef" }, { code: "123456", admin: true }]) {
+      const res = await handleAuthAction("step-up", request("step-up", body, {}, `${SESSION_COOKIE}=s`));
+      expect(res.status).toBe(422);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it("passes a wrong code through", async () => {
+    backend({ "/auth/mfa/step-up": { status: 401, body: { status: 401, code: "MFA_INVALID" } } });
+    const res = await handleAuthAction("step-up", request("step-up", { code: "000000" }, {}, `${SESSION_COOKIE}=s`));
+    expect(res.status).toBe(401);
+  });
+});
