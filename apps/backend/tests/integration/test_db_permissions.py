@@ -184,3 +184,18 @@ def test_alembic_refuses_to_run_as_app_role() -> None:
     )
     assert result.returncode != 0
     assert "Refusing to migrate as 'telalaki_app'" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "UPDATE audit_logs SET action = 'tampered'",
+        "DELETE FROM audit_logs",
+        "TRUNCATE audit_logs",
+        "ALTER TABLE audit_logs DISABLE TRIGGER ALL",
+        "DROP TABLE audit_logs",
+    ],
+)
+async def test_real_audit_log_is_append_only_for_the_app(app: asyncpg.Connection, sql: str) -> None:
+    """The live audit table, not only a probe: the app can never rewrite history."""
+    await _denied(app, sql)
