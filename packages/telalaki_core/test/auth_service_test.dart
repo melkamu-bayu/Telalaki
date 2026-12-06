@@ -172,6 +172,44 @@ void main() {
     expect(h.paths.where((p) => p == '/v1/auth/token/refresh'), hasLength(1));
   });
 
+  test('a wrong confirmation code is an error, not a lost session', () async {
+    final h = _Harness(
+      (r) async => switch (r.url.path) {
+        '/v1/driver/payout-methods' => _problem(401, 'OTP_INVALID'),
+        '/v1/me/phone/confirm' => _problem(401, 'OTP_EXPIRED'),
+        _ => _signInHandler(r),
+      },
+    );
+    await _signIn(h);
+    for (final (path, code) in [
+      ('/v1/driver/payout-methods', 'OTP_INVALID'),
+      ('/v1/me/phone/confirm', 'OTP_EXPIRED'),
+    ]) {
+      await expectLater(
+        h.auth.authorized((b) => h.auth.api.post(path, bearer: b)),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', code)),
+      );
+    }
+    expect(h.auth.hasSession, isTrue);
+    expect(h.paths, isNot(contains('/v1/auth/token/refresh')));
+    expect(
+      await TokenStore(h.kv, TelalakiApp.customer).readTokens(),
+      isNotNull,
+    );
+  });
+
+  test('an unauthenticated answer still ends the session', () async {
+    final h = _Harness(
+      (r) async => switch (r.url.path) {
+        '/v1/me' => _problem(401, 'UNAUTHENTICATED'),
+        _ => _signInHandler(r),
+      },
+    );
+    await _signIn(h);
+    await expectLater(h.auth.me(), throwsA(isA<SessionEndedException>()));
+    expect(h.auth.hasSession, isFalse);
+  });
+
   test('a rejected refresh ends the session and clears tokens', () async {
     final h = _Harness(
       (r) async => switch (r.url.path) {

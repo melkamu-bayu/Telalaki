@@ -92,6 +92,14 @@ class AuthService {
 
   /// Runs [call] with a valid access token, refreshing first when it is about
   /// to expire and once more if the server reports `TOKEN_EXPIRED`.
+  /// 401 codes about a code the user typed, answered on authorized calls.
+  static const codeErrors = {
+    'OTP_INVALID',
+    'OTP_EXPIRED',
+    'MFA_INVALID',
+    'INVALID_CREDENTIALS',
+  };
+
   Future<T> authorized<T>(Future<T> Function(String bearer) call) async {
     var tokens = _tokens;
     if (tokens == null) throw const SessionEndedException();
@@ -104,6 +112,9 @@ class AuthService {
       return await call(tokens.accessToken);
     } on ApiException catch (e) {
       if (e.status != 401) rethrow;
+      // A wrong or expired confirmation code on a signed-in screen (payout
+      // method, phone change, step-up) is not a dead session.
+      if (codeErrors.contains(e.code)) rethrow;
       if (e.code != 'TOKEN_EXPIRED') {
         await _end(); // revoked session, logged out elsewhere, deleted account
         throw const SessionEndedException();
