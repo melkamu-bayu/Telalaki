@@ -98,7 +98,7 @@ class NoLocationTracker implements LocationTracker {
   Future<void> stop() async {}
 }
 
-/// Sends the driver's positions while online, on a job or not (FR-DRV-08,
+/// Sends the driver's positions while online, on a job or not (FR-DRV-06, FR-SYS-03,
 /// customer tracking). Positions are batched every [beat] (at most 100,
 /// API-071) and kept for the next beat when the network is down.
 class LocationReporter {
