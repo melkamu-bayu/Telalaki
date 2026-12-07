@@ -8,7 +8,16 @@ plugins {
 
 android {
     namespace = "et.telalaki.driver"
-    compileSdk = flutter.compileSdkVersion
+    // At least 37: permission_handler_android requires it. Only the compile-time API level;
+    // targetSdk (runtime behaviour) and minSdk (supported devices) are unchanged.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
+
+    // The release-only "lint vital" pass crashes inside image_picker_android (an internal lint
+    // failure, not a finding). Dart code is checked by `flutter analyze` in CI. Re-enable when
+    // the plugin or the Android Gradle plugin fixes it.
+    lint {
+        checkReleaseBuilds = false
+    }
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
