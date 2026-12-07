@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -34,7 +36,7 @@ android {
     // variables filled from the secret store. Without a key a release build fails, unless
     // TELALAKI_ALLOW_DEBUG_SIGNING=true is set for a local device-test build (never uploadable
     // to Play: debug-signed).
-    val keyProps = java.util.Properties().apply {
+    val keyProps = Properties().apply {
         val f = rootProject.file("key.properties")
         if (f.exists()) f.inputStream().use { load(it) }
     }
