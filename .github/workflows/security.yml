@@ -50,6 +50,14 @@ jobs:
       - uses: actions/checkout@v5
       - run: make schema-check
 
+  deploy-config:
+    name: alert rules and Kubernetes manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: make alerts-test
+      - run: make k8s-check
+
   images:
     name: build container images
     runs-on: ubuntu-latest

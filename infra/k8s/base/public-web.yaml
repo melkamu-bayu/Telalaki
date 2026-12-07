@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: public-web
+  labels: {app.kubernetes.io/name: public-web, app.kubernetes.io/component: web}
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app.kubernetes.io/name: public-web}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: public-web, app.kubernetes.io/component: web}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # "node" in node:24-alpine; a numeric id lets the kubelet verify non-root
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: public-web
+          image: telalaki-public-web
+          env:
+            - {name: TELALAKI_ENV, valueFrom: {configMapKeyRef: {name: telalaki-config, key: TELALAKI_ENV}}}
+            - {name: PUBLIC_API_URL, valueFrom: {configMapKeyRef: {name: telalaki-web-config, key: PUBLIC_API_URL}}}
+          ports:
+            - {name: http, containerPort: 3001}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: cache, mountPath: /app/.next/cache}
+      volumes:
+        - {name: cache, emptyDir: {sizeLimit: 256Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: public-web
+  labels: {app.kubernetes.io/name: public-web}
+spec:
+  selector: {app.kubernetes.io/name: public-web}
+  ports:
+    - {name: http, port: 3001, targetPort: http}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: public-web
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: public-web}

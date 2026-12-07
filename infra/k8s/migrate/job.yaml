@@ -1,0 +1,38 @@
+# Schema migration, run by the release pipeline before the application rollout
+# (docs/13-devops-deployment/RELEASE.md §4). Separate from the base because a Job is
+# immutable: the pipeline deletes the previous one and applies this with the new image.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: telalaki-migrate
+  labels: {app.kubernetes.io/name: migrate, app.kubernetes.io/part-of: telalaki}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: migrate}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: migrate
+          image: telalaki-backend
+          env:
+            - {name: TELALAKI_PROCESS, value: migrate}
+            # The overlay patches this to staging or production; the placeholder is not a valid
+            # environment, so a forgotten patch fails at start instead of migrating the wrong way.
+            - {name: TELALAKI_ENV, value: set-by-overlay}
+            # The migrator role's credentials only (DOC-09 §9); never the application secret.
+            - {name: DATABASE_URL, valueFrom: {secretKeyRef: {name: telalaki-migrator, key: DATABASE_URL}}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}

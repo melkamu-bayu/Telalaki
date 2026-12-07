@@ -4,7 +4,7 @@
 COMPOSE = docker compose -f infra/docker/compose.yaml --env-file infra/docker/.env
 BACKEND = cd apps/backend &&
 
-.PHONY: help env up down reset logs ps backend-check backend-test backend-test-integration schema-check
+.PHONY: help env up down reset logs ps backend-check backend-test backend-test-integration schema-check alerts-test k8s-check
 
 help:
 	@echo env                      - create infra/docker/.env with random local passwords (never overwrites)
@@ -15,6 +15,8 @@ help:
 	@echo backend-check            - ruff, format check, mypy, import-linter, unit tests
 	@echo backend-test-integration - integration tests against the running stack
 	@echo schema-check             - run docs/05-database-design/schema.sql on PostgreSQL + PostGIS
+	@echo alerts-test              - unit-test the Prometheus alert rules (promtool)
+	@echo k8s-check                - build the Kubernetes manifests and validate them against the API schemas
 
 env:
 	python scripts/make_env.py
@@ -51,3 +53,11 @@ backend-test-integration:
 
 schema-check:
 	docker run --rm -v "$(CURDIR)/docs/05-database-design:/schema:ro" -v "$(CURDIR)/infra/ci:/ci:ro" postgis/postgis:16-3.4 sh /ci/schema-check.sh
+
+alerts-test:
+	docker run --rm -v "$(CURDIR)/infra/monitoring:/m:ro" -w /m --entrypoint promtool prom/prometheus:v3.5.0 test rules alerts.test.yml
+
+k8s-check:
+	docker run --rm -v "$(CURDIR)/infra/k8s:/k:ro" registry.k8s.io/kustomize/kustomize:v5.6.0 build /k/base > .k8s-base.yaml
+	docker run --rm -v "$(CURDIR)/infra/k8s:/k:ro" registry.k8s.io/kustomize/kustomize:v5.6.0 build /k/migrate > .k8s-migrate.yaml
+	{ cat .k8s-base.yaml; echo ---; cat .k8s-migrate.yaml; } | docker run --rm -i ghcr.io/yannh/kubeconform:v0.7.0 -strict -summary -kubernetes-version 1.33.0 -; 	status=$$?; rm -f .k8s-base.yaml .k8s-migrate.yaml; exit $$status

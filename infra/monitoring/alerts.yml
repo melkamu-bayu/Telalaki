@@ -1,0 +1,50 @@
+# Prometheus alert rules (DOC-20 §14; PRODUCTION-READINESS §6). Thresholds are [BASELINE]
+# values to tune after the pilot. Provider-neutral: load with any Prometheus 2.x/3.x or the
+# Prometheus Operator (wrap in a PrometheusRule). Tested by alerts.test.yml (`make alerts-test`).
+groups:
+  - name: telalaki-api
+    rules:
+      - alert: TelalakiApiErrorRatioHigh
+        expr: |
+          sum by (app) (rate(telalaki_http_requests_total{status=~"5.."}[10m]))
+            / sum by (app) (rate(telalaki_http_requests_total[10m])) > 0.02
+        for: 10m
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $labels.app }}: more than 2% of requests fail with 5xx"
+          runbook: docs/13-devops-deployment/RELEASE.md#6-rollback
+      - alert: TelalakiApiLatencyHigh
+        expr: |
+          histogram_quantile(0.95,
+            sum by (app, le) (rate(telalaki_http_request_duration_seconds_bucket[10m]))) > 1
+        for: 10m
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $labels.app }}: p95 latency above 1 s"
+      - alert: TelalakiTargetDown
+        expr: up{job=~"telalaki-.*"} == 0
+        for: 5m
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $labels.job }} {{ $labels.instance }} cannot be scraped"
+
+  - name: telalaki-business
+    rules:
+      - alert: TelalakiOutboxBacklog
+        expr: max(telalaki_outbox_backlog) > 1000 or max(telalaki_outbox_oldest_age_seconds) > 300
+        for: 5m
+        labels: {severity: page}
+        annotations:
+          summary: "Outbox events are not being processed (worker down or stuck)"
+      - alert: TelalakiTripsStuckSearching
+        expr: max(telalaki_trips_searching) > 20
+        for: 15m
+        labels: {severity: ticket}
+        annotations:
+          summary: "More than 20 trips have been waiting for a driver for 15 minutes"
+      - alert: TelalakiMetricsStale
+        expr: time() - max(telalaki_gauges_last_success_timestamp) > 300
+        for: 5m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Business gauges have not refreshed for 5 minutes (database query failing?)"

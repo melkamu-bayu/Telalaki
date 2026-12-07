@@ -2,7 +2,7 @@
 
 Companion to DOC-20 (deployment) and DOC-26 (backup and DR). DOC-20 remains the approved
 plan; this file records what is implemented and verified, what is still open, and what needs
-a decision or an account from the project owner. Last updated: 2026-12-06.
+a decision or an account from the project owner. Last updated: 2026-12-07.
 
 ## 1. Status at a glance
 
@@ -17,7 +17,10 @@ a decision or an account from the project owner. Last updated: 2026-12-06.
 | Smoke tests | **Done.** `infra/smoke/smoke.py` (read-only) | Passed against the local stack and the runtime image |
 | Backup restore check | **Done** for logical dumps: `infra/backup/verify_restore.py` | Passed: 73 tables, counts equal, ledger invariants, `pg_amcheck`, grants |
 | pgBackRest (daily full + WAL, PITR) | **Not set up.** Needs the database host and the secondary site | DOC-26 |
-| Kubernetes manifests / Helm chart | **Not written.** Depends on the hosting decision (managed Kubernetes or VMs) | §7 |
+| Kubernetes manifests | **Base written** (`infra/k8s/base`, `infra/k8s/migrate`): all processes, PDBs, probes, non-root and read-only filesystem, default-deny NetworkPolicy. **Overlays not written**: they need the hosting (`infra/k8s/README.md` lists what each overlay must provide) | `make k8s-check`: kustomize build + kubeconform against Kubernetes 1.33, 22 resources valid (CI `security`) |
+| Field-encryption key provider (staging/production) | **Blocker.** Only the local key provider exists and it is refused outside local/test, so staging and production **cannot start**. Vault transit or the hosting secret manager is an open decision (DOC-18 §6) | `core/security/field_encryption.py` |
+| Alert rules | **Done** (`infra/monitoring/alerts.yml`): 5xx ratio, p95, scrape down, outbox stuck, trips searching, stale gauges. Alert **delivery** (Alertmanager receiver) needs the on-call channel | `make alerts-test`: promtool unit tests incl. non-firing cases (CI `security`) |
+| Release artifacts and Android signing | **Done**, not yet exercised: `release.yml` builds signed AABs and scanned image tarballs with checksums on a version tag; release builds refuse to run without the upload key | `docs/13-devops-deployment/RELEASE.md`; CI checks the refusal and compiles release and profile APKs |
 | HTTPS | Terminated at the ingress or load balancer. Web apps send HSTS; `smoke.py --production` requires https and HSTS | §5 |
 | Migrations and rollback | DOC-20 §8 and §11 apply unchanged. Migrations run as the `migrate` process with the migrator role | Integration suite runs every migration from an empty database |
 
@@ -86,7 +89,7 @@ Implemented: `METRICS_PORT` exposes the following (scrape inside the cluster onl
 - `telalaki_outbox_backlog` and `telalaki_outbox_oldest_age_seconds`;
 - `telalaki_gauges_last_success_timestamp` (alert when older than 5 minutes).
 
-Starting alert rules (thresholds from DOC-20 §14, [BASELINE]):
+Alert rules (thresholds from DOC-20 §14, [BASELINE]), implemented and unit-tested in `infra/monitoring/alerts.yml`:
 
 | Alert | Expression (sketch) |
 |---|---|
@@ -130,7 +133,10 @@ Nothing here has been deployed: no environment, credentials or approvals exist y
 | Object storage choice (§2) | Uploads in staging/production | Pending: depends on the hosting |
 | Support phone number | Apps, public site footer (smoke test requires it) | Pending |
 | Native Amharic review of all app and site text | Release | Pending |
-| Firebase project (FCM) | Push notifications, Android 13+ notification permission flow | Pending |
+| Firebase project (FCM) | Push notifications (job offers while the app is in the background) | Pending. The Android 13+ notification permission is already requested, for the location notice |
 | Google Play developer account (and Apple, R2) | Store release (DOC-20 §12) | Pending |
 | Error-tracking DSN (self-hosted GlitchTip/Sentry) | §6 | Pending: depends on the hosting |
-| Real Android test devices (e.g. Tecno, Infinix, Samsung) | Background location and battery behaviour (CHANGELOG 1.2.38) | Pending |
+| Real Android test devices (e.g. Samsung A54, Tecno, Infinix) and the Android SDK | Running `docs/12-testing/ANDROID-DEVICE-TESTS.md` (20 cases) | Pending: owner arranging |
+| Field-encryption key provider: Vault (transit) or the hosting secret manager | Staging and production start-up (§1) | **Decision needed** |
+| Android upload key(s), and whether both apps share one | Signed release bundles (RELEASE.md §2) | Pending: created by the release owner, never by CI or in git |
+| On-call channel for alerts (e-mail, SMS gateway, Telegram, etc.) | Alertmanager routing | Pending |

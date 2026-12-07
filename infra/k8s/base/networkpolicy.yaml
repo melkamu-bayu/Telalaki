@@ -1,0 +1,40 @@
+# Default deny for ingress traffic in the namespace; then only what each component needs.
+# Traffic from the ingress controller and from Prometheus is allowed by the overlay, which
+# knows their namespaces (hosting-specific).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# The web BFFs call the API inside the cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-from-web
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: api}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/component: web}
+      ports: [{port: 8000}]
+---
+# Only backend processes reach the scanner.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clamav-from-backend
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: clamav}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/component: backend}
+      ports: [{port: 3310}]

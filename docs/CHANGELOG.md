@@ -1,5 +1,16 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.41 — 2026-12-07 — Release engineering, device testing and deployment configuration
+- **Android signing:** release builds use an upload key from the git-ignored `key.properties` or CI secrets, and stop with "No upload key" otherwise. The previous template silently signed releases with the debug key. CI checks the refusal and compiles release (R8) and profile APKs for both apps.
+- **Device testing:** `docs/12-testing/ANDROID-DEVICE-TESTS.md`, 20 hardware cases (Samsung A54 first) with the evidence to record. Supporting changes:
+  - debug and profile builds may use plain HTTP to a development backend; release keeps Android's HTTPS-only default;
+  - the local stack can be bound to the LAN for a test (`DEVICE_TEST_BIND`, `S3_PUBLIC_ENDPOINT`); the default is unchanged.
+- **Driver app:** after location consent, Android 13+ asks for the notification permission, so the "you are online" notice is visible. Refusing shows an explanation and does not block work (regression test).
+- **Release workflow:** `release.yml` runs on version tags. It builds signed, obfuscated AABs with checksums, and Trivy-scanned image tarballs with `SHA256SUMS`. It refuses to start without the `release` environment's secrets, and pushes and deploys nothing. Runbook: `docs/13-devops-deployment/RELEASE.md` (versions, signing, migrations, deployment, rollback, first-time setup).
+- **Monitoring:** `infra/monitoring/alerts.yml` with promtool unit tests, including the cases that must not fire.
+- **Kubernetes:** a provider-neutral base and a migration Job (`infra/k8s`), schema-validated in CI. The overlays wait for the hosting.
+- **Blocker recorded:** no field-encryption key provider exists for staging or production, so those environments cannot start until Vault transit or a hosting secret manager is chosen.
+
 ## 1.2.40 — 2026-12-06 — Milestone 9.1 records (production preparation)
 - **Defect fixed (forwarded addresses):** uvicorn trusts `X-Forwarded-For` only from `FORWARDED_ALLOW_IPS` (default 127.0.0.1). Behind an ingress, every request would have appeared to come from the ingress, putting all users on one OTP/tracking rate limit and recording wrong addresses in audit logs. The api and realtime processes now refuse to start in staging and production without it (exit 78; `*` is accepted with a warning). Verified with the runtime image.
 - **Metrics (DOC-20 §14):** Prometheus on an internal `METRICS_PORT`, never routed by the ingress:
