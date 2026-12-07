@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import 'work_api.dart';
 
@@ -193,6 +194,26 @@ class LocationReporter {
   static double _distanceM(Fix a, Fix b) =>
       Geolocator.distanceBetween(a.lat, a.lng, b.lat, b.lng);
 }
+
+/// Android 13+ hides a foreground service's notification unless the app may post
+/// notifications; the driver must see that the location is being shared.
+abstract interface class NotificationPermission {
+  /// Asks if needed; true when notifications can be shown.
+  Future<bool> request();
+}
+
+class DeviceNotificationPermission implements NotificationPermission {
+  @override
+  Future<bool> request() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    final status = await Permission.notification.request();
+    return status.isGranted || status.isLimited;
+  }
+}
+
+final notificationPermissionProvider = Provider<NotificationPermission>(
+  (ref) => DeviceNotificationPermission(),
+);
 
 /// The clock for idle and movement times (tests move it forward).
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

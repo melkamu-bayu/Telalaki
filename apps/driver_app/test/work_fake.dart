@@ -381,3 +381,13 @@ class FakeTracker implements LocationTracker {
     Fix(lat: lat, lng: lng, at: DateTime.now(), accuracyM: 8),
   );
 }
+
+class FakeNotificationPermission implements NotificationPermission {
+  bool grant = true;
+  int asked = 0;
+  @override
+  Future<bool> request() async {
+    asked++;
+    return grant;
+  }
+}

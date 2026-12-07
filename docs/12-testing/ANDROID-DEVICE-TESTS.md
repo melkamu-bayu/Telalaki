@@ -1,0 +1,108 @@
+# Android device test package (Samsung A54 and other supported phones)
+
+Purpose: verify on real hardware what automated tests cannot. That covers the driver app's
+location foreground service, screen-off and battery behaviour, offline job steps across app
+kills, photo uploads, and permissions and consent. It also covers the customer app's booking
+flow. Automated coverage of the same logic: `apps/driver_app/test/work_test.dart`,
+`outbox_store_test.dart`, `money_test.dart`, and `apps/customer_app/test/booking_test.dart`.
+
+Record every run in §6. A failed case is a defect: open an issue with the evidence listed in
+the case, and it gets a regression test when fixed.
+
+## 1. What you need
+
+- A Windows/macOS/Linux machine with Docker Desktop, Flutter 3.50.2 (`flutter doctor` clean for Android) and the Android SDK platform-tools (`adb`).
+- Phones: Samsung Galaxy A54 (Android 14/15, One UI). If possible, also one Tecno or Infinix (aggressive battery management) and one Android 10–12 phone.
+- On each phone: Developer options → USB debugging on; the phone and the computer on the **same Wi-Fi**; a SIM is not needed (codes arrive in the local mail catcher).
+- Two phones are easiest (customer and driver). One phone with both apps also works.
+
+## 2. Local stack reachable from the phone
+
+1. Find the computer's Wi-Fi address (e.g. `ipconfig` → `192.168.1.20`).
+2. In `infra/docker/.env` add (see `.env.example`):
+
+       DEVICE_TEST_BIND=192.168.1.20
+       S3_PUBLIC_ENDPOINT=http://192.168.1.20:8333
+
+   This opens the API (8000), realtime (8001) and photo storage (8333) ports to the local network for this test only. Remove the lines afterwards. Allow those ports through the computer's firewall for the private network only.
+3. `make up` (or `docker compose -f infra/docker/compose.yaml --env-file infra/docker/.env up -d`). Check from the phone's browser: `http://192.168.1.20:8000/healthz` → `{"status":"ok"}`.
+4. Login codes: open `http://localhost:8025` (Mailpit) on the computer. Every SMS the stack would send appears there.
+5. An admin to approve the driver (once per database):
+
+       docker compose -f infra/docker/compose.yaml --env-file infra/docker/.env exec api \
+         python -m telalaki.entrypoints.admin_bootstrap --email you@example.com --name "Your Name"
+
+   Open the printed invite link with the admin portal (`cd apps/admin_web && npm run dev`, http://localhost:3000). Set a password and an authenticator app.
+
+## 3. Builds
+
+Use **profile** builds: release-like performance and battery behaviour, but debug-signed and allowed to use plain HTTP on the local network. Release builds need the upload key (`docs/13-devops-deployment/RELEASE.md`) and HTTPS.
+
+    cd apps/driver_app
+    flutter build apk --profile --dart-define=FLAVOR=dev \
+      --dart-define=API_BASE_URL=http://192.168.1.20:8000 \
+      --dart-define=WS_URL=ws://192.168.1.20:8001
+    adb install -r build/app/outputs/flutter-apk/app-profile.apk
+    # same for apps/customer_app
+
+Record the commit (`git rev-parse --short HEAD`) and the phone model and Android version in §6.
+
+Useful commands during the tests:
+
+| Purpose | Command |
+|---|---|
+| App logs | `adb logcat --pid=$(adb shell pidof -s et.telalaki.driver)` |
+| Running foreground services | `adb shell dumpsys activity services et.telalaki.driver \| grep -i "isForeground\|foregroundServiceType"` |
+| Kill the app as the system would | `adb shell am kill et.telalaki.driver` (in background) or `adb shell am force-stop et.telalaki.driver` |
+| Network off/on | `adb shell svc wifi disable` / `enable` (and `svc data disable`) |
+| Simulate Doze | `adb shell dumpsys deviceidle force-idle` … `adb shell dumpsys deviceidle unforce` |
+| Battery optimisation state | `adb shell dumpsys deviceidle whitelist \| grep telalaki` |
+| Positions received (computer) | `psql`: `select count(*), max(recorded_at) from trip_location_points where trip_id='<id>';` and `select recorded_at from driver_locations where driver_id='<driver user id>';` |
+| Duplicate check | `select status, count(*) from trip_status_history where trip_id='<id>' group by 1 order by 1;` (each status at most once) |
+
+(`psql`: `docker compose -f infra/docker/compose.yaml --env-file infra/docker/.env exec postgres psql -U postgres -d telalaki`)
+
+## 4. Accounts
+
+1. **Driver phone:** open Telalaki Driver, sign in with a test phone number (e.g. `+251 91 000 0001`), and take the code from Mailpit. Complete the profile, documents and vehicle (a **Pickup** accepts most test goods).
+2. **Admin portal:** Drivers → the new driver → review and approve the documents, vehicle and driver.
+3. **Customer phone:** open Telalaki, sign in with another number and complete the profile.
+
+## 5. Test cases
+
+Expected results that fail are defects. "Evidence" is what to attach.
+
+| ID | Case | Steps | Expected | Evidence |
+|---|---|---|---|---|
+| DT-01 | Builds install and start | Install both profile APKs; open each | Splash, then language and sign-in screens; no crash | Screenshot |
+| DT-02 | Location consent | Driver: Go to work → switch online the first time | Dialog "Sharing your location" explains background sharing and battery settings. **Not now** → stays offline. **Agree** → system location prompt ("While using the app"); never "Allow all the time" | Screenshots of both dialogs |
+| DT-03 | Notification permission (Android 13+) | During DT-02 after agreeing | System prompt "Allow notifications". Allow → ongoing notification "Telalaki: you are online". Deny → app shows the notifications-off notice and still goes online | Screenshot of the notification and the notice |
+| DT-04 | Foreground service | While online: `dumpsys activity services` | A foreground service of type `location` for `et.telalaki.driver` | Command output |
+| DT-05 | Screen locked, online | Online, lock the screen for 10 min, phone still | `driver_locations.recorded_at` keeps advancing (every ≤ 10 s while moving; at least on each beat while still) | Query output at 0, 5, 10 min |
+| DT-06 | Doze | Online, screen off, `deviceidle force-idle` for 5 min, then `unforce` | Positions continue, possibly batched. After unforce, the queued positions arrive | Query output; logcat |
+| DT-07 | Active delivery tracking | Customer books (small furniture, Pickup) → driver accepts → drive or walk ≥ 300 m with the screen locked | `trip_location_points` grows for the trip; the customer app's map and public tracking link move | Query output; screen recording of the customer map |
+| DT-08 | Offline steps | On a job at pickup: Wi-Fi and data **off** → Arrived → Start loading → Picked up (take 2 photos) | Each step shows "Saved – waiting for network"; the status advances; cancel and no-show buttons are hidden | Screenshots |
+| DT-09 | Kill during sync | Continue DT-08: turn the network **on**, and within 2 s `am force-stop` the driver app. Reopen it | The job reopens. Queued steps are sent once, in order; the photos are uploaded and attached | `trip_status_history` and `trip_cargo_photos` queries |
+| DT-10 | Kill while offline, restart offline | Offline: Arrived at drop-off → force-stop → reopen offline → wait 1 min → network on | The step is still shown as saved after the restart; sent when the network returns | Query; screenshots |
+| DT-11 | Refused saved step | Offline at pickup: Arrived. In the admin portal cancel the trip. Network on | A red card "Not accepted…" with "Call support" and "Resolved with support". Nothing is applied | Screenshot; query |
+| DT-12 | Delivery code | Deliver with a wrong code, then the right one (from the customer app) | A wrong code shows the attempts left; the right one completes; cash confirmation and rating follow | Screenshots |
+| DT-13 | Battery optimisation (Samsung) | Settings → Apps → Telalaki Driver → Battery: test **Optimized** (default) and **Restricted** for DT-05 | Optimized: works. Restricted: record what happens (One UI may stop the service). The consent dialog text tells drivers to allow background use | Results for both settings |
+| DT-14 | Samsung "Sleeping apps" | Device care → Battery → Background usage limits: put Telalaki Driver in Sleeping apps, repeat DT-05 | Record the behaviour; expected degraded, documented as a device limitation | Result |
+| DT-15 | Auto-offline | Online, phone still, no touches for 32 min (screen may be on) | At 30 min "Still working?" prompt; without an answer, offline at ~32 min with the explanation | Screenshots |
+| DT-16 | Going offline stops tracking | Switch offline; wait 2 min | The notification disappears; `driver_locations.recorded_at` stops advancing | Query |
+| DT-17 | Permission revoked | While online: Settings → Location → deny for Telalaki Driver; return | The app shows the location problem; no crash. Re-allowing recovers | Screenshot |
+| DT-18 | Earnings and wallet | After a cash trip: open Earnings, Wallet, Payouts | Totals match the trip; the wallet shows the commission owed; payout needs a method | Screenshots |
+| DT-19 | Customer app flow | Customer: book, see the price, track, cancel another booking | Works in English and Amharic; text not cut off at the largest font size (Settings → Font size max) | Screenshots in both languages |
+| DT-20 | Accessibility | TalkBack on: sign in, go online (driver); book (customer) | Every button has a spoken label; order is logical | Notes |
+
+## 6. Results record
+
+| Date | Commit | Phone / Android / One UI | Case | Result (pass/fail/limitation) | Evidence / issue |
+|---|---|---|---|---|---|
+| | | | | | |
+
+## 7. Known limitations to confirm on hardware
+
+- Background-location permission ("Allow all the time") is deliberately not requested (DOC-12 §10). Tracking depends on the foreground service, which OEM battery managers may stop. DT-13 and DT-14 measure this.
+- Push notifications and full-screen offer alerts are not implemented yet (they need the Firebase project). The driver must keep the app's work screen running to receive offers. Offers arrive by polling every 10 s while online.
+- The 30-minute auto-offline runs in the app. If the OS kills the app, the driver stays marked online on the server. However, dispatch only offers jobs to drivers with a fresh position (DOC-15 §6), and consecutive missed offers take the driver offline (`dispatch.missed_offers_auto_offline`). Record in DT-13 and DT-14 how long a killed app stays online.

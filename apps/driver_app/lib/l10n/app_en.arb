@@ -604,5 +604,6 @@
   "trackingWhileOnline": "Your location is shared while you are online, also with the screen off. Go offline to stop.",
   "stillWorking": "Still working? You have not moved for 30 minutes. You will go offline in 2 minutes.",
   "stillHere": "I'm still working",
-  "wentOffline": "You went offline after 30 minutes without activity."
+  "wentOffline": "You went offline after 30 minutes without activity.",
+  "notificationsOff": "Notifications are off, so you will not see the \"you are online\" notice. Your location is still shared while you are online. You can allow notifications in the phone's settings."
 }

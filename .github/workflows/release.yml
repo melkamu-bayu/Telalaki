@@ -1,0 +1,151 @@
+name: release
+
+# Builds the release artifacts for a version tag (DOC-20 §9, §12, §16). Artifacts stay in
+# this workflow run (90 days) with SHA-256 checksums; nothing is pushed to a registry or a
+# store and nothing is deployed: those steps are added once the hosting provider, image
+# registry and Play Console exist (docs/13-devops-deployment/RELEASE.md).
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, e.g. 1.0.0-rc.1 (normally a tag push)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version || github.ref_name }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      code: ${{ steps.v.outputs.code }}
+    steps:
+      - id: v
+        run: |
+          name="${VERSION#v}"
+          echo "$name" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || { echo "bad version $name"; exit 1; }
+          # versionCode YYMMDDNN (DOC-20 §12): monotonic, two builds a day per run number.
+          code="$(date -u +%y%m%d)$(printf '%02d' $(( ${{ github.run_number }} % 100 )))"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "version $name, versionCode $code"
+
+  android:
+    needs: version
+    name: android bundle (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    environment: release # secrets are scoped to this environment (reviewers can be required)
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer_app, driver_app]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - name: Required configuration is present
+        env:
+          KEYSTORE_B64: ${{ secrets.TELALAKI_UPLOAD_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.TELALAKI_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TELALAKI_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TELALAKI_UPLOAD_KEY_PASSWORD }}
+          API_BASE_URL: ${{ vars.TELALAKI_PROD_API_BASE_URL }}
+          WS_URL: ${{ vars.TELALAKI_PROD_WS_URL }}
+        working-directory: .
+        run: |
+          missing=""
+          for v in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD API_BASE_URL WS_URL; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          [ -z "$missing" ] || { echo "::error::release environment is missing:$missing"; exit 1; }
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.2"
+          cache: true
+      - name: Upload key (runner temp only, removed at the end)
+        env:
+          KEYSTORE_B64: ${{ secrets.TELALAKI_UPLOAD_KEYSTORE_B64 }}
+        run: echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - run: flutter pub get
+      - run: flutter test
+      - name: Build the app bundle (prod flavor)
+        env:
+          TELALAKI_UPLOAD_KEYSTORE: ${{ runner.temp }}/upload.jks
+          TELALAKI_UPLOAD_STORE_PASSWORD: ${{ secrets.TELALAKI_UPLOAD_STORE_PASSWORD }}
+          TELALAKI_UPLOAD_KEY_ALIAS: ${{ secrets.TELALAKI_UPLOAD_KEY_ALIAS }}
+          TELALAKI_UPLOAD_KEY_PASSWORD: ${{ secrets.TELALAKI_UPLOAD_KEY_PASSWORD }}
+        run: >
+          flutter build appbundle --release
+          --build-name=${{ needs.version.outputs.name }}
+          --build-number=${{ needs.version.outputs.code }}
+          --dart-define=FLAVOR=prod
+          --dart-define=API_BASE_URL=${{ vars.TELALAKI_PROD_API_BASE_URL }}
+          --dart-define=WS_URL=${{ vars.TELALAKI_PROD_WS_URL }}
+          --obfuscate --split-debug-info=build/symbols
+      - name: Checksums
+        run: |
+          cd build/app/outputs/bundle/release
+          sha256sum app-release.aab > app-release.aab.sha256
+      - name: Remove the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-${{ needs.version.outputs.name }}
+          path: |
+            apps/${{ matrix.app }}/build/app/outputs/bundle/release/app-release.aab*
+            apps/${{ matrix.app }}/build/symbols
+          retention-days: 90
+
+  images:
+    needs: version
+    name: container images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          v=${{ needs.version.outputs.name }}
+          docker build --target runtime -t telalaki-backend:$v apps/backend
+          docker build -t telalaki-admin-web:$v apps/admin_web
+          docker build -t telalaki-public-web:$v apps/public_web
+      - name: Scan (fixable HIGH/CRITICAL fail the release)
+        run: |
+          v=${{ needs.version.outputs.name }}
+          status=0
+          for image in telalaki-backend:$v telalaki-admin-web:$v telalaki-public-web:$v; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 \
+              image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$image" || status=1
+          done
+          exit $status
+      - name: Save with checksums
+        run: |
+          v=${{ needs.version.outputs.name }}
+          mkdir -p out
+          for image in telalaki-backend telalaki-admin-web telalaki-public-web; do
+            docker save "$image:$v" | gzip > "out/$image-$v.tar.gz"
+            docker inspect --format '{{.Id}}' "$image:$v" > "out/$image-$v.image-id"
+          done
+          (cd out && sha256sum *.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: images-${{ needs.version.outputs.name }}
+          path: out/
+          retention-days: 90

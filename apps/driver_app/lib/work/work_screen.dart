@@ -88,6 +88,7 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
   bool _ticking = false;
   String? _error;
   String? _gpsProblem;
+  String? _notice;
   List<String> _reasons = const [];
   Offer? _offer;
   Timer? _timer;
@@ -147,6 +148,12 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
     );
     if (ok != true) return false;
     await store.writeSetting('location_consent', 'v1');
+    // The ongoing "you are online" notification; refusing does not block work,
+    // the screen text below the switch says the same.
+    final shown = await ref.read(notificationPermissionProvider).request();
+    if (!shown && mounted) {
+      setState(() => _notice = AppLocalizations.of(context).notificationsOff);
+    }
     return true;
   }
 
@@ -384,6 +391,7 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
               const SizedBox(height: TelalakiSpacing.sm),
               Text(l10n.trackingWhileOnline, style: text.bodySmall),
             ],
+            if (_notice != null) Text(_notice!, key: const Key('work-notice')),
             if (_gpsProblem != null) ErrorMessage(_gpsProblem!),
             if (_reasons.isNotEmpty) ...[
               const SizedBox(height: TelalakiSpacing.md),

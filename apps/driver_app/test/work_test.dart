@@ -23,6 +23,7 @@ class _Env {
   final WorkFake work;
   final outbox = MemoryOutboxStore();
   final tracker = FakeTracker();
+  final notifications = FakeNotificationPermission();
   var now = DateTime(2026, 12, 6, 9);
   late FakeBackend backend;
   final FakeGps gps;
@@ -79,6 +80,7 @@ Future<void> _start(WidgetTester tester, _Env env) async {
         dialerProvider.overrideWithValue(env.dialer),
         outboxStoreProvider.overrideWithValue(env.outbox),
         locationTrackerProvider.overrideWithValue(env.tracker),
+        notificationPermissionProvider.overrideWithValue(env.notifications),
         clockProvider.overrideWithValue(() => env.now),
       ],
     ),
@@ -499,9 +501,13 @@ void main() {
     await _tap(tester, find.text('Not now'));
     expect(env.work.online, isFalse);
     expect(env.tracker.notice, isNull);
+    // Notifications refused: the driver is told, and can still work.
+    env.notifications.grant = false;
     await _tap(tester, find.byKey(const Key('online')));
     await _tap(tester, find.byKey(const Key('location-consent')));
     expect(env.work.online, isTrue);
+    expect(env.notifications.asked, 1);
+    expect(find.byKey(const Key('work-notice')), findsOneWidget);
     expect(env.tracker.notice!.title, 'Telalaki: you are online');
 
     // Positions from the service are batched on each beat.
