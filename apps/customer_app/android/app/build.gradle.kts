@@ -29,12 +29,54 @@ android {
         versionName = flutter.versionName
     }
 
+    // Release signing (DOC-20 §12). The upload key never enters the repository: it comes from
+    // android/key.properties (git-ignored) or, in CI, from TELALAKI_UPLOAD_* environment
+    // variables filled from the secret store. Without a key a release build fails, unless
+    // TELALAKI_ALLOW_DEBUG_SIGNING=true is set for a local device-test build (never uploadable
+    // to Play: debug-signed).
+    val keyProps = java.util.Properties().apply {
+        val f = rootProject.file("key.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    fun signing(name: String, env: String): String? =
+        keyProps.getProperty(name) ?: System.getenv(env)
+    val storeFilePath = signing("storeFile", "TELALAKI_UPLOAD_KEYSTORE")
+    val allowDebug = System.getenv("TELALAKI_ALLOW_DEBUG_SIGNING") == "true"
+
+    signingConfigs {
+        if (storeFilePath != null) {
+            create("upload") {
+                storeFile = file(storeFilePath)
+                storePassword = signing("storePassword", "TELALAKI_UPLOAD_STORE_PASSWORD")
+                keyAlias = signing("keyAlias", "TELALAKI_UPLOAD_KEY_ALIAS")
+                keyPassword = signing("keyPassword", "TELALAKI_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = when {
+                storeFilePath != null -> signingConfigs.getByName("upload")
+                allowDebug -> signingConfigs.getByName("debug")
+                else -> null
+            }
         }
+    }
+}
+
+val releaseSigningReady =
+    rootProject.file("key.properties").exists() ||
+        System.getenv("TELALAKI_UPLOAD_KEYSTORE") != null ||
+        System.getenv("TELALAKI_ALLOW_DEBUG_SIGNING") == "true"
+
+gradle.taskGraph.whenReady {
+    val releaseTask = allTasks.any { it.project == project && it.name.contains("Release") }
+    if (releaseTask && !releaseSigningReady) {
+        throw GradleException(
+            "No upload key: add android/key.properties or TELALAKI_UPLOAD_* variables " +
+                "(or TELALAKI_ALLOW_DEBUG_SIGNING=true for a local device-test build).",
+        )
     }
 }
 

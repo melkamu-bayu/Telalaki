@@ -62,3 +62,15 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build apk --debug --dart-define=FLAVOR=dev
+      - name: Release build refuses to run without an upload key
+        run: |
+          if flutter build apk --release --dart-define=FLAVOR=dev > release.log 2>&1; then
+            echo "release build succeeded without a signing key"; exit 1
+          fi
+          grep -q "No upload key" release.log
+      - name: Release build (debug-signed, never uploadable) compiles with R8
+        env:
+          TELALAKI_ALLOW_DEBUG_SIGNING: "true"
+        run: flutter build apk --release --dart-define=FLAVOR=dev
+      - name: Profile build for device testing
+        run: flutter build apk --profile --dart-define=FLAVOR=dev

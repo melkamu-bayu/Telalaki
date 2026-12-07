@@ -4,6 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Debug builds only: the dev flavor talks to the local backend over http. -->
-    <application android:usesCleartextTraffic="true"/>
+    <!-- Development backend over plain HTTP (see res/xml/network_security_config.xml). -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
 </manifest>

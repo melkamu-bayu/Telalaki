@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug and profile builds only: allows plain HTTP to a development backend on the
+     emulator (10.0.2.2) or the local network, for device testing. Release builds keep
+     Android's default (HTTPS only); staging and prod flavors also require https:// (AppConfig). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
