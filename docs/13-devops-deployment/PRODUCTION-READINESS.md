@@ -132,7 +132,7 @@ Nothing here has been deployed: no environment, credentials or approvals exist y
 | Production hosting provider in Ethiopia, domain(s), DNS | Everything in §7; package names (A-01) | Pending |
 | Object storage choice (§2) | Uploads in staging/production | Pending: depends on the hosting |
 | Support phone number | Apps, public site footer (smoke test requires it) | Pending |
-| Native Amharic review of all app and site text | Release | Pending |
+| Native Amharic review of all app and site text, **and translation of 128 driver-app strings that have no Amharic yet** (the whole onboarding flow plus a few common words; they show in English. List: `flutter gen-l10n` in `apps/driver_app` → `build/untranslated_messages.json`) | Release: an Amharic-speaking driver cannot complete onboarding in Amharic | Pending |
 | Firebase project (FCM) | Push notifications (job offers while the app is in the background) | Pending. The Android 13+ notification permission is already requested, for the location notice |
 | Google Play developer account (and Apple, R2) | Store release (DOC-20 §12) | Pending |
 | Error-tracking DSN (self-hosted GlitchTip/Sentry) | §6 | Pending: depends on the hosting |
