@@ -18,6 +18,16 @@ the case, and it gets a regression test when fixed.
 
 ## 2. Local stack reachable from the phone
 
+**Recommended: over USB (no Wi-Fi, no ports opened to the network).** With the phone connected and `make up` running:
+
+    adb reverse tcp:8000 tcp:8000
+    adb reverse tcp:8001 tcp:8001
+    adb reverse tcp:8333 tcp:8333
+
+Build with `API_BASE_URL=http://127.0.0.1:8000` and `WS_URL=ws://127.0.0.1:8001` (§3). The default `S3_PUBLIC_ENDPOINT` (`localhost:8333`) then works for photo uploads. Over USB, "network off" for DT-08 to DT-11 means removing the forwarding (`adb reverse --remove-all`) as well as turning Wi-Fi and data off. Re-add it to bring the network back. Repeat the `adb reverse` commands after reconnecting the cable.
+
+**Alternative: over Wi-Fi** (the phone moves around freely):
+
 1. Find the computer's Wi-Fi address (e.g. `ipconfig` → `192.168.1.20`).
 2. In `infra/docker/.env` add (see `.env.example`):
 
@@ -40,10 +50,14 @@ Use **profile** builds: release-like performance and battery behaviour, but debu
 
     cd apps/driver_app
     flutter build apk --profile --dart-define=FLAVOR=dev \
-      --dart-define=API_BASE_URL=http://192.168.1.20:8000 \
-      --dart-define=WS_URL=ws://192.168.1.20:8001
+      --dart-define=API_BASE_URL=http://127.0.0.1:8000 \
+      --dart-define=WS_URL=ws://127.0.0.1:8001   # USB; over Wi-Fi use the LAN address
     adb install -r build/app/outputs/flutter-apk/app-profile.apk
     # same for apps/customer_app
+
+First build on a new machine: the Android SDK also needs **NDK 28.2.13676358** and **SDK Platform 35** (Gradle's automatic install may fail). From PowerShell:
+
+    sdkmanager --install "ndk;28.2.13676358" "platforms;android-35"
 
 Record the commit (`git rev-parse --short HEAD`) and the phone model and Android version in §6.
 
@@ -99,7 +113,10 @@ Expected results that fail are defects. "Evidence" is what to attach.
 
 | Date | Commit | Phone / Android / One UI | Case | Result (pass/fail/limitation) | Evidence / issue |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-12-09 | 2053c32 | Samsung Galaxy A54 (SM-A546E) / Android 16 / One UI 8.5 | Build | pass | Both profile APKs build (driver 80.4 MB, customer 72.6 MB) once the NDK and Platform 35 are installed |
+| 2026-12-09 | 2053c32 | same | DT-01 (part) | pass | Both install; the driver app starts and stays running (no crash in logcat); the phone reaches the API over `adb reverse`. Screens not yet checked (needs the tester) |
+| 2026-12-09 | 2053c32 | same | Manifest permissions | pass | `ACCESS_BACKGROUND_LOCATION` not declared; foreground-service-location granted at install; location and notifications not granted before consent |
+| | | | DT-02 … DT-20 | pending | Need the tester to operate the phone (sign-in, camera, consent dialogs, admin approval) |
 
 ## 7. Known limitations to confirm on hardware
 
