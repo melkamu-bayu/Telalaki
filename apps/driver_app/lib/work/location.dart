@@ -29,7 +29,10 @@ class DeviceLocationTracker implements LocationTracker {
 
   @override
   Stream<Fix> start(TrackingNotice notice) {
-    unawaited(stop());
+    // End any previous stream synchronously: an awaited stop() would resume after the
+    // new stream is set up and cancel or close the new one instead (found on a
+    // Samsung A54: the stream never delivered, and the service outlived going offline).
+    _end();
     final out = _out = StreamController<Fix>.broadcast();
     final LocationSettings settings = switch (defaultTargetPlatform) {
       TargetPlatform.android => AndroidSettings(
@@ -81,11 +84,17 @@ class DeviceLocationTracker implements LocationTracker {
   }
 
   @override
-  Future<void> stop() async {
-    await _sub?.cancel();
+  Future<void> stop() => _end();
+
+  /// Takes the current stream out of the fields before awaiting, so a later start()
+  /// is never affected.
+  Future<void> _end() async {
+    final sub = _sub;
+    final out = _out;
     _sub = null;
-    await _out?.close();
     _out = null;
+    await sub?.cancel();
+    await out?.close();
   }
 }
 
