@@ -6,6 +6,8 @@ import 'package:telalaki_ui/telalaki_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../money/money_screens.dart';
+import '../work/outbox.dart';
+import '../work/work_api.dart';
 import '../work/work_screen.dart';
 import 'identity_screen.dart';
 import 'models.dart';
@@ -46,6 +48,72 @@ class _HubState extends ConsumerState<OnboardingHubScreen> {
     }
   }
 
+  /// One tap used to sign out at once, even offline mid-job (A54, 2026-12-09).
+  Future<void> _logout() async {
+    final outbox = ref.read(outboxProvider);
+    await outbox.load();
+    final unsent = outbox.all.length;
+    final openJob = await ref.read(workApiProvider).hasOpenJob();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final warn = openJob || unsent > 0;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('logout-dialog'),
+        title: Text(l10n.logoutTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (openJob) ...[
+                Text(l10n.logoutOpenJob, key: const Key('logout-open-job')),
+                const SizedBox(height: 12),
+              ],
+              if (unsent > 0) ...[
+                Text(
+                  l10n.logoutUnsentSteps(unsent),
+                  key: const Key('logout-unsent'),
+                ),
+                const SizedBox(height: 12),
+              ],
+              Text(l10n.logoutBody),
+            ],
+          ),
+        ),
+        actions: [
+          // With work at stake, staying is the prominent choice.
+          if (warn)
+            TextButton(
+              key: const Key('logout-confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.logoutConfirm),
+            )
+          else
+            TextButton(
+              key: const Key('logout-stay'),
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.stayLoggedIn),
+            ),
+          if (warn)
+            FilledButton(
+              key: const Key('logout-stay'),
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.stayLoggedIn),
+            )
+          else
+            FilledButton(
+              key: const Key('logout-confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.logoutConfirm),
+            ),
+        ],
+      ),
+    );
+    if (ok ?? false) await ref.read(authControllerProvider).logout();
+  }
+
   Future<void> _open(OnboardingStep step) async {
     final screen = switch (step) {
       OnboardingStep.selfie => const SelfieScreen(),
@@ -70,7 +138,6 @@ class _HubState extends ConsumerState<OnboardingHubScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final controller = ref.watch(authControllerProvider);
     final checklist = _checklist;
     return Scaffold(
       appBar: AppBar(
@@ -79,7 +146,7 @@ class _HubState extends ConsumerState<OnboardingHubScreen> {
           IconButton(
             tooltip: AuthLocalizations.of(context).logout,
             icon: const Icon(Icons.logout),
-            onPressed: controller.logout,
+            onPressed: _logout,
           ),
         ],
       ),

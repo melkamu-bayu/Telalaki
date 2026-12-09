@@ -605,5 +605,18 @@
   "stillWorking": "Still working? You have not moved for 30 minutes. You will go offline in 2 minutes.",
   "stillHere": "I'm still working",
   "wentOffline": "You went offline after 30 minutes without activity.",
-  "notificationsOff": "Notifications are off, so you will not see the \"you are online\" notice. Your location is still shared while you are online. You can allow notifications in the phone's settings."
+  "notificationsOff": "Notifications are off, so you will not see the \"you are online\" notice. Your location is still shared while you are online. You can allow notifications in the phone's settings.",
+  "logoutTitle": "Log out?",
+  "logoutBody": "To sign in again you will need a new SMS code sent to this phone number.",
+  "logoutOpenJob": "You have a job in progress. While you are logged out you cannot update it, and the customer cannot see its progress.",
+  "logoutUnsentSteps": "{count, plural, =1{1 step taken offline has not been sent yet. It stays on this phone and is sent after you sign in again with the same number.} other{{count} steps taken offline have not been sent yet. They stay on this phone and are sent after you sign in again with the same number.}}",
+  "@logoutUnsentSteps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stayLoggedIn": "Stay logged in",
+  "logoutConfirm": "Log out"
 }

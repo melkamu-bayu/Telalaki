@@ -60,7 +60,11 @@ Future<_Env> _launch(WidgetTester tester, {bool consented = true}) async {
 }
 
 /// Starts the app (again, after a restart: same server, same device storage).
-Future<void> _start(WidgetTester tester, _Env env) async {
+Future<void> _start(
+  WidgetTester tester,
+  _Env env, {
+  bool openWork = true,
+}) async {
   final controller = env.backend.controller(TelalakiApp.driver);
   final onboarding = env.onboarding;
   await tester.pumpWidget(
@@ -87,6 +91,7 @@ Future<void> _start(WidgetTester tester, _Env env) async {
   );
   await tester.runAsync(controller.start);
   await _settle(tester);
+  if (!openWork) return;
   await _tap(tester, find.byKey(const Key('go-to-work')));
   if (env.work.status == null) {
     expect(find.text('You are offline'), findsOneWidget);
@@ -524,6 +529,56 @@ void main() {
       await _close(tester);
     },
   );
+
+  // A54, 2026-12-09: one tap on the home screen icon signed the driver out,
+  // offline, in the middle of a job.
+  Future<void> home(WidgetTester tester) async {
+    await tester.pageBack();
+    await _settle(tester);
+    expect(find.byTooltip('Log out'), findsOneWidget);
+  }
+
+  testWidgets('log out asks first; staying keeps the session', (tester) async {
+    final env = await _launch(tester);
+    await home(tester);
+    await _tap(tester, find.byTooltip('Log out'));
+    expect(find.byKey(const Key('logout-dialog')), findsOneWidget);
+    expect(find.byKey(const Key('logout-open-job')), findsNothing);
+    expect(find.byKey(const Key('logout-unsent')), findsNothing);
+    await _tap(tester, find.byKey(const Key('logout-stay')));
+    expect(find.byTooltip('Log out'), findsOneWidget);
+    final store = TokenStore(env.backend.kv, TelalakiApp.driver);
+    expect(await tester.runAsync(store.readTokens), isNotNull);
+
+    await _tap(tester, find.byTooltip('Log out'));
+    await _tap(tester, find.byKey(const Key('logout-confirm')));
+    expect(find.text('Enter your phone number'), findsOneWidget);
+    expect(await tester.runAsync(store.readTokens), isNull);
+    await _close(tester);
+  });
+
+  testWidgets('log out warns about an open job and unsent steps', (
+    tester,
+  ) async {
+    final env = await _launch(tester);
+    await _online(tester, env);
+    await _acceptOffer(tester, env);
+    env.gps.at = pickupAt;
+    env.work.down = true;
+    await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+    // As on the A54: the app reopened without a network, on the home screen.
+    await _close(tester);
+    env.backend.offline = true;
+    await _start(tester, env, openWork: false);
+    await _tap(tester, find.byTooltip('Log out'));
+    expect(find.byKey(const Key('logout-open-job')), findsOneWidget);
+    expect(find.textContaining('1 step taken offline'), findsOneWidget);
+    await _tap(tester, find.byKey(const Key('logout-stay')));
+    final store = TokenStore(env.backend.kv, TelalakiApp.driver);
+    expect(await tester.runAsync(store.readTokens), isNotNull);
+    expect(env.outbox.saved, hasLength(1));
+    await _close(tester);
+  });
 
   testWidgets('a saved step the server refuses is shown with support', (
     tester,

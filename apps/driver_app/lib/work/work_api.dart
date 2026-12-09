@@ -305,6 +305,11 @@ class WorkApi {
     return Job.fromJson(j);
   }
 
+  /// Whether a job the driver is on was last seen on this phone (no network
+  /// needed).
+  Future<bool> hasOpenJob() async =>
+      await _controller.store.readCache(_jobCache) != null;
+
   Future<Job> accept(String offerId, String key) async => _keep(
     (await _call(
       (api, b) => api.post(
