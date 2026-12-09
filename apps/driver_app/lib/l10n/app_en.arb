@@ -617,6 +617,7 @@
       }
     }
   },
+  "logoutRefusedSteps": "A step taken offline was not accepted. Open the job and contact support before logging out.",
   "stayLoggedIn": "Stay logged in",
   "logoutConfirm": "Log out"
 }

@@ -52,11 +52,13 @@ class _HubState extends ConsumerState<OnboardingHubScreen> {
   Future<void> _logout() async {
     final outbox = ref.read(outboxProvider);
     await outbox.load();
-    final unsent = outbox.all.length;
+    // A refused step is not sent again after signing in; it needs support.
+    final refused = outbox.all.any((s) => s.failed);
+    final unsent = outbox.all.where((s) => !s.failed).length;
     final openJob = await ref.read(workApiProvider).hasOpenJob();
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
-    final warn = openJob || unsent > 0;
+    final warn = openJob || unsent > 0 || refused;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -69,6 +71,10 @@ class _HubState extends ConsumerState<OnboardingHubScreen> {
             children: [
               if (openJob) ...[
                 Text(l10n.logoutOpenJob, key: const Key('logout-open-job')),
+                const SizedBox(height: 12),
+              ],
+              if (refused) ...[
+                Text(l10n.logoutRefusedSteps, key: const Key('logout-refused')),
                 const SizedBox(height: 12),
               ],
               if (unsent > 0) ...[

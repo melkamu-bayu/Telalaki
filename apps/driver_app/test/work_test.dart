@@ -580,6 +580,30 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('log out: a refused step is not counted as waiting', (
+    tester,
+  ) async {
+    final env = await _launch(tester);
+    await _online(tester, env);
+    await _acceptOffer(tester, env);
+    env.gps.at = pickupAt;
+    env.work.down = true;
+    await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+    await _tap(tester, find.byKey(const Key('event-START_LOADING')));
+    env.work
+      ..status = 'CANCELLED'
+      ..down = false;
+    await tester.pump(jobRefresh);
+    await _settle(tester);
+    await _close(tester);
+    await _start(tester, env, openWork: false);
+    await _tap(tester, find.byTooltip('Log out'));
+    expect(find.byKey(const Key('logout-refused')), findsOneWidget);
+    expect(find.textContaining('1 step taken offline has not'), findsOneWidget);
+    await _tap(tester, find.byKey(const Key('logout-stay')));
+    await _close(tester);
+  });
+
   testWidgets('a saved step the server refuses is shown with support', (
     tester,
   ) async {
