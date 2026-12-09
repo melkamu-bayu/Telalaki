@@ -119,7 +119,18 @@ Expected results that fail are defects. "Evidence" is what to attach.
 | 2026-12-09 | 2053c32 | same | DT-01 | **fail → fixed** | The driver app opened on "Update required": `pubspec.yaml` said 0.1.0 and the backend's default minimum is 1.0.0, so every development build was locked out (fake-backend tests could not see it). Apps raised to 1.0.0+1; regression test `test/version_floor_test.dart` in both apps |
 | 2026-12-09 | fix commit | same | DT-01, sign-in | pass | Language screen (Amharic script renders); phone number; SMS code via Mailpit; reaches Personal details |
 | | | | DT-20 note | to check | The personal-details text fields expose no label to uiautomator; confirm with TalkBack that each field is announced by its label |
-| | | | DT-02 … DT-20 | pending | Need the tester to operate the phone (sign-in, camera, consent dialogs, admin approval) |
+| 2026-12-09 | ce2aa20 | A54 | Onboarding | not tested | Selfie and document photos need the camera; the driver was approved through the API and the local database (as the integration tests do) |
+| 2026-12-09 | ce2aa20 | A54 | DT-02 | partly | Consent dialog text correct; "Agree" → system location prompt (precise) → notification prompt → online. "Not now" not confirmed (prompts were answered on the phone) |
+| 2026-12-09 | ce2aa20 | A54 | DT-03 | pass | Notification permission asked after consent and granted |
+| 2026-12-09 | ce2aa20 | A54 | DT-04 | pass | Foreground service type `location` (0x8), ongoing non-dismissible notification |
+| 2026-12-09 | ce2aa20 | A54 | DT-16 | **fail → fixed (290dcb2)** | Going offline left the location service and its notification running: `start()` orphaned the platform stream (async stop race), so `stop()` could not end it. The stream also never delivered positions (only the per-beat fallback did). After the fix: offline → no notification, no GPS requests. Regression test `device_tracker_test.dart` |
+| 2026-12-09 | 290dcb2 | A54 | DT-05 | **fail → fixed (99c1e61)** | Going online and locking the screen at once: Android refused the location service ("Foreground service started from background can not have location access", SecurityException), One UI froze the app, positions stopped while the driver stayed online. Also the 15 s wait for a first fix failed indoors with the screen off. Now the service starts right after the permission check, a refused stream restarts when the app is in front again, and going online no longer waits for a fix. Regression tests in `work_test.dart` |
+| 2026-12-09 | 99c1e61 | A54 | DT-05 | pass | Online then locked within 0.5 s: 8 minutes, newest position never older than 15 s, service kept, no freeze |
+| 2026-12-09 | 99c1e61 | A54 | DT-06 | inconclusive | `deviceidle force-idle` refused ("stopped at INACTIVE") with an active location service on USB; positions continued. Repeat unplugged, overnight |
+| 2026-12-09 | 99c1e61 | A54 | Offer and accept | pass | Offer reached the phone (10 s timer, earnings, distances, goods, cash); accepted; job screen complete |
+| 2026-12-09 | 99c1e61 | A54 | DT-08 | pass | With the API unreachable: "Start loading" → status Loading, "Saved – waiting for network", cancel and no-show hidden. Note: removing `adb reverse` alone does not cut an already-open connection; stop the API container (or the phone's network) instead |
+| 2026-12-09 | 99c1e61 | A54 | DT-10 | pass (data) / **open defect (UX)** | Saved step survived a force-stop and was sent once when the API returned (LOADING ×1 in `trip_status_history`). But reopened offline, the app stops at "Can't connect to Telalaki" and the driver cannot see the job until the network is back; after reconnecting, the job reopens only from "Go to work" |
+| | | | DT-07, DT-09, DT-11 … DT-15, DT-17 … DT-20 | pending | DT-07 needs driving or walking 300 m; DT-09 and DT-12 need the pickup photos (camera); the rest need the tester |
 
 ## 7. Known limitations to confirm on hardware
 
