@@ -282,7 +282,30 @@ class WorkApi {
     return j == null ? null : Offer.fromJson(j);
   }
 
-  Future<Job> accept(String offerId, String key) async => Job.fromJson(
+  /// Statuses in which the server keeps the driver on the trip
+  /// (`drivers.current_trip_id`); the job is kept on the phone only then.
+  static const openStatuses = {
+    'DRIVER_ASSIGNED',
+    'ARRIVED_AT_PICKUP',
+    'LOADING',
+    'IN_TRANSIT',
+    'ARRIVED_AT_DROPOFF',
+    'DELIVERY_FAILED',
+  };
+
+  static const _jobCache = 'driver_active_job';
+
+  /// Keeps the latest copy of the driver's job for starting offline, and drops
+  /// it once the job is over.
+  Future<Job> _keep(Json j) async {
+    await _controller.store.writeCache(
+      _jobCache,
+      openStatuses.contains(j['status']) ? j : null,
+    );
+    return Job.fromJson(j);
+  }
+
+  Future<Job> accept(String offerId, String key) async => _keep(
     (await _call(
       (api, b) => api.post(
         '/v1/driver/offers/$offerId/accept',
@@ -300,14 +323,17 @@ class WorkApi {
     ),
   );
 
+  /// Without a network, the job last loaded, so a driver who restarts the app
+  /// offline gets back to it (saved steps are sent when the network returns).
   Future<Job?> activeJob() async {
-    final j = await _call(
-      (api, b) => api.get('/v1/driver/trips/active', bearer: b),
+    final j = await _controller.store.cached(
+      _jobCache,
+      () => _call((api, b) => api.get('/v1/driver/trips/active', bearer: b)),
     );
     return j == null ? null : Job.fromJson(j);
   }
 
-  Future<Job> job(String id) async => Job.fromJson(
+  Future<Job> job(String id) async => _keep(
     (await _call((api, b) => api.get('/v1/driver/trips/$id', bearer: b)))!,
   );
 
@@ -320,7 +346,7 @@ class WorkApi {
     required DateTime clientTime,
     required Json location,
     Json payload = const {},
-  }) async => Job.fromJson(
+  }) async => _keep(
     (await _call(
       (api, b) => api.post(
         '/v1/driver/trips/$tripId/events',
@@ -355,7 +381,8 @@ class WorkApi {
         },
       ),
     ))!;
-    return j['status'] == 'UNDER_REVIEW' ? null : Job.fromJson(j);
+    if (j['status'] == 'UNDER_REVIEW') return null;
+    return _keep(j);
   }
 
   Future<void> rate(String tripId, int stars, List<String> tags) => _call(

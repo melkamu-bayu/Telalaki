@@ -255,7 +255,7 @@ class JobOutbox extends ChangeNotifier {
   final OutboxStore _store;
   final WorkApi _api;
   final _steps = <PendingStep>[];
-  bool _loaded = false;
+  Future<void>? _loading;
   Future<void>? _syncing;
 
   List<PendingStep> stepsFor(String tripId) => [
@@ -265,12 +265,18 @@ class JobOutbox extends ChangeNotifier {
 
   List<PendingStep> get all => List.unmodifiable(_steps);
 
-  Future<void> load() async {
-    if (_loaded) return;
+  /// Reads the saved steps once. Callers at start-up share one read: two reads
+  /// in parallel each added the saved steps, doubling them (seen offline on the
+  /// A54, 2026-12-09).
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
+    final saved = [
+      for (final j in await _store.read()) PendingStep.fromJson(j),
+    ];
     _steps
       ..clear()
-      ..addAll([for (final j in await _store.read()) PendingStep.fromJson(j)]);
-    _loaded = true;
+      ..addAll(saved);
     notifyListeners();
   }
 

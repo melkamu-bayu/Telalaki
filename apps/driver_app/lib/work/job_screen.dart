@@ -91,10 +91,13 @@ class _JobScreenState extends ConsumerState<JobScreen> {
   /// Steps saved on the device and not yet accepted, oldest first.
   List<PendingStep> get _queued => ref.read(outboxProvider).stepsFor(_job.id);
 
-  /// The status the driver has reached, counting steps still queued.
+  /// The status the driver has reached, counting steps still queued. Steps go in
+  /// order, so after a refused one nothing later can apply: the server's status
+  /// stands (the A54 showed "Delivered" while the trip was in transit).
   String get _status {
-    final q = _queued.where((s) => !s.failed);
-    return q.isEmpty ? _job.status : stepTarget[q.last.type]!;
+    final q = _queued;
+    if (q.isEmpty || q.any((s) => s.failed)) return _job.status;
+    return stepTarget[q.last.type]!;
   }
 
   Set<String> get _allowed {

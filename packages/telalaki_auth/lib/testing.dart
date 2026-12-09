@@ -33,6 +33,9 @@ class FakeBackend {
   /// Extra routes for an app's own tests; consulted first, null falls through.
   Future<http.Response?> Function(http.Request request)? extra;
 
+  /// No network at all: every request fails before reaching the server.
+  bool offline = false;
+
   /// Request paths in order, and the decoded JSON bodies by path.
   final paths = <String>[];
   final bodies = <String, Map<String, Object?>>{};
@@ -72,6 +75,7 @@ class FakeBackend {
       _json({'status': status, 'title': code, 'code': code, ...?extra}, status);
 
   Future<http.Response> _handle(http.Request r) async {
+    if (offline) throw http.ClientException('no network', r.url);
     paths.add('${r.method} ${r.url.path}');
     if (r.body.isNotEmpty) {
       bodies[r.url.path] = jsonDecode(r.body) as Map<String, Object?>;

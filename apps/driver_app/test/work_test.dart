@@ -490,6 +490,41 @@ void main() {
     await _close(tester);
   });
 
+  // A54, 2026-12-09: reopened without a network, the app stopped at "Can't
+  // connect to Telalaki" and the driver could not reach the open job.
+  testWidgets(
+    'reopened with no network: the open job and saved steps are there',
+    (tester) async {
+      final env = await _launch(tester);
+      await _online(tester, env);
+      await _acceptOffer(tester, env);
+      env.gps.at = pickupAt;
+      env.work.down = true;
+      await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+      await _tap(tester, find.byKey(const Key('event-START_LOADING')));
+      final saved = [for (final s in env.outbox.saved) s['event_id']];
+
+      await _close(tester);
+      env.backend.offline = true;
+      await _start(tester, env);
+      await _settle(tester);
+      expect(find.text("Can't connect to Telalaki"), findsNothing);
+      expect(await _status(tester), 'Loading');
+      expect(env.outbox.saved, hasLength(saved.length));
+      expect(env.work.events, isEmpty);
+
+      // The network returns: the saved steps go once, with their own ids.
+      env.backend.offline = false;
+      env.work.down = false;
+      await tester.pump(jobRefresh);
+      await _settle(tester);
+      expect([for (final e in env.work.events) e['event_id']], saved);
+      expect(env.outbox.saved, isEmpty);
+      expect(await _status(tester), 'Loading');
+      await _close(tester);
+    },
+  );
+
   testWidgets('a saved step the server refuses is shown with support', (
     tester,
   ) async {
@@ -499,6 +534,8 @@ void main() {
     env.gps.at = pickupAt;
     env.work.down = true;
     await _tap(tester, find.byKey(const Key('event-ARRIVED_AT_PICKUP')));
+    await _tap(tester, find.byKey(const Key('event-START_LOADING')));
+    expect(await _status(tester), 'Loading');
 
     // Meanwhile operations cancelled the trip.
     env.work
@@ -508,9 +545,12 @@ void main() {
     await _settle(tester);
     expect(find.byKey(const Key('failed-ARRIVED_AT_PICKUP')), findsOneWidget);
     expect(find.textContaining('Not accepted'), findsOneWidget);
-    expect(env.outbox.saved.single['failed_code'], 'INVALID_STATE_TRANSITION');
+    expect(env.outbox.saved.first['failed_code'], 'INVALID_STATE_TRANSITION');
+    // A54, 2026-12-09: the title showed the step held behind the refused one
+    // ("Delivered") instead of where the trip is.
+    expect(await _status(tester), 'Cancelled');
     await _tap(tester, find.byKey(const Key('dismiss-failed')));
-    expect(env.outbox.saved, isEmpty);
+    expect(env.outbox.saved.where((s) => s['failed_code'] != null), isEmpty);
     await _close(tester);
   });
 

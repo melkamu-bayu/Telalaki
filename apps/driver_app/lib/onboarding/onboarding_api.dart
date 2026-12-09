@@ -17,8 +17,12 @@ class OnboardingApi {
     Future<Json?> Function(ApiClient api, String bearer) call,
   ) => _controller.authorized(call);
 
+  /// Without a network, the last checklist loaded (the app can start offline).
   Future<Checklist> checklist() async => Checklist.fromJson(
-    (await _call((api, b) => api.get('/v1/driver/onboarding', bearer: b)))!,
+    (await _controller.store.cached(
+      'driver_checklist',
+      () => _call((api, b) => api.get('/v1/driver/onboarding', bearer: b)),
+    ))!,
   );
 
   Future<String> cityId() async =>

@@ -262,4 +262,80 @@ void main() {
     expect(await h.auth.restore(), isNull);
     expect(h.requests, isEmpty);
   });
+
+  group('offline start (Samsung A54, 2026-12-09)', () {
+    const config = {
+      'min_supported_version': {'customer': '1.0.0', 'driver': '1.0.0'},
+      'support_phone': null,
+      'languages': <Object?>[],
+      'cities': <Object?>[],
+      'legal': {'terms_version': 't-1', 'privacy_version': 'p-1'},
+      'features': <String, Object?>{},
+    };
+    var online = true;
+    Future<http.Response> handler(http.Request r) async {
+      if (!online) throw http.ClientException('offline');
+      return switch (r.url.path) {
+        '/v1/catalog/app-config' => _json(config),
+        '/v1/me' => _json({
+          'user': _user,
+          'app': 'CUSTOMER',
+          'profile_status': 'COMPLETE',
+        }),
+        _ => await _signInHandler(r),
+      };
+    }
+
+    setUp(() => online = true);
+
+    test(
+      'without a network, the last app-config and account are used',
+      () async {
+        final h = _Harness(handler);
+        await _signIn(h);
+        await h.auth.appConfig();
+        await h.auth.me();
+        online = false;
+        final again = _Harness(handler);
+        again.kv.values.addAll(h.kv.values);
+        expect((await again.auth.appConfig()).termsVersion, 't-1');
+        expect((await again.auth.restore())!.user.phone, '+251911234567');
+      },
+    );
+
+    test('nothing saved yet: the network error stands', () async {
+      online = false;
+      final h = _Harness(handler);
+      await expectLater(
+        h.auth.appConfig(),
+        throwsA(
+          isA<ApiException>().having((e) => e.isNetwork, 'network', true),
+        ),
+      );
+    });
+
+    test('a server answer is never replaced by the saved copy', () async {
+      final h = _Harness(handler);
+      await h.auth.appConfig();
+      final down = _Harness((r) async => _problem(503, 'UNAVAILABLE'));
+      down.kv.values.addAll(h.kv.values);
+      await expectLater(
+        down.auth.appConfig(),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 503)),
+      );
+    });
+
+    test('signing out deletes the saved copies', () async {
+      final h = _Harness(handler);
+      await _signIn(h);
+      await h.auth.me();
+      await h.auth.appConfig();
+      expect(
+        h.kv.values.keys.where((k) => k.contains('.cache.')),
+        hasLength(2),
+      );
+      await h.auth.logout();
+      expect(h.kv.values.keys.where((k) => k.contains('.cache')), isEmpty);
+    });
+  });
 }

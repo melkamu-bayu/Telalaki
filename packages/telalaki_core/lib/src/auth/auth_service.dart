@@ -83,9 +83,12 @@ class AuthService {
     return Account.fromJson(json);
   }
 
+  /// The signed-in account; without a network, the last one loaded (so the app can
+  /// start offline and show work already on the phone).
   Future<Account> me() async {
-    final json = await authorized(
-      (bearer) => api.get('/v1/me', bearer: bearer),
+    final json = await store.cached(
+      'me',
+      () => authorized((bearer) => api.get('/v1/me', bearer: bearer)),
     );
     return Account.fromJson(json!);
   }
@@ -174,8 +177,14 @@ class AuthService {
     _ended.add(null);
   }
 
-  Future<RemoteConfig> appConfig() async =>
-      RemoteConfig.fromJson((await api.get('/v1/catalog/app-config'))!);
+  /// app-config; without a network, the last one loaded. The very first start
+  /// still needs a connection.
+  Future<RemoteConfig> appConfig() async => RemoteConfig.fromJson(
+    (await store.cached(
+      'app_config',
+      () => api.get('/v1/catalog/app-config'),
+    ))!,
+  );
 
   void dispose() => _ended.close();
 }
