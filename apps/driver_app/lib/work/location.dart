@@ -141,20 +141,49 @@ class LocationReporter {
 
   bool get running => _timer != null;
 
+  /// Starts only the location service (nothing is sent), while the app is still in
+  /// the foreground; [start] begins reporting once the driver is online.
+  void prepare(TrackingNotice notice) {
+    if (_sub == null) _listen(notice);
+  }
+
   void start(TrackingNotice notice) {
     if (running) return;
     lastMovedAt = _now();
     _anchor = null;
+    if (_sub == null) _listen(notice);
+    _timer = Timer.periodic(beat, (_) => flush());
+    unawaited(flush());
+  }
+
+  /// True when the continuous stream failed, e.g. Android refused the location service
+  /// because the app was no longer in the foreground when it started (Android 14+;
+  /// found on a Samsung A54). The per-beat fallback still runs while the app is visible.
+  bool get streamFailed => _streamFailed;
+  bool _streamFailed = false;
+
+  void _listen(TrackingNotice notice) {
+    _streamFailed = false;
     _sub = _tracker
         .start(notice)
         .listen(
           _add,
           onError: (Object e) {
+            _streamFailed = true;
             if (e is FixException) problem.value = e;
           },
         );
-    _timer = Timer.periodic(beat, (_) => flush());
-    unawaited(flush());
+  }
+
+  /// Starts the stream again after it failed; called when the app is back in the
+  /// foreground, where Android allows the location service to start.
+  Future<void> restartIfFailed(TrackingNotice notice) async {
+    if (!running || !_streamFailed) return;
+    final old = _sub;
+    _sub = null;
+    await old?.cancel();
+    await _tracker.stop();
+    if (running) _listen(notice);
   }
 
   Future<void> stop() async {

@@ -81,7 +81,8 @@ class WorkScreen extends ConsumerStatefulWidget {
   ConsumerState<WorkScreen> createState() => _WorkScreenState();
 }
 
-class _WorkScreenState extends ConsumerState<WorkScreen> {
+class _WorkScreenState extends ConsumerState<WorkScreen>
+    with WidgetsBindingObserver {
   bool _online = false;
   bool _busy = false;
   bool _onJob = false;
@@ -104,9 +105,22 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
   late DateTime _touchedAt = _now();
   DateTime? _idleAskedAt;
 
+  TrackingNotice _trackingNotice(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return TrackingNotice(l10n.trackingNoticeTitle, l10n.trackingNoticeText);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _online && mounted) {
+      unawaited(_location.restartIfFailed(_trackingNotice(context)));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // A job left open (app restarted) comes first.
     WidgetsBinding.instance.addPostFrameCallback((_) => _resumeJob());
     _location.problem.addListener(_onProblem);
@@ -159,6 +173,7 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _clock?.cancel();
     _location.problem.removeListener(_onProblem);
@@ -195,10 +210,26 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
     try {
       if (online) {
         if (!await _consent()) return;
-        // Permission first: an online driver must be locatable.
-        await ref.read(fixSourceProvider).current();
+        if (!mounted) return;
+        final fixes = ref.read(fixSourceProvider);
+        await fixes.ensurePermission();
+        // Start the location service now, while the tap keeps the app in the foreground:
+        // Android 14+ refuses it once the screen is off or the app is in the background,
+        // and the server call below can take seconds.
+        // No wait for a first fix: indoors with the screen off it can take longer than
+        // any sensible limit (Samsung A54: a 15 s wait failed, so the driver could not go
+        // online). Dispatch offers jobs only to drivers with a fresh position (DOC-15 §6),
+        // and a lasting GPS problem is shown on this screen.
+        if (!mounted) return;
+        _location.prepare(_trackingNotice(context));
       }
-      final now = await _api.setOnline(online);
+      final bool now;
+      try {
+        now = await _api.setOnline(online);
+      } on Object {
+        if (online) await _location.stop();
+        rethrow;
+      }
       setState(() => _online = now);
       _timer?.cancel();
       _clock?.cancel();
@@ -206,10 +237,7 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
         _touchedAt = _now();
         _idleAskedAt = null;
         if (!mounted) return;
-        final l10n = AppLocalizations.of(context);
-        _location.start(
-          TrackingNotice(l10n.trackingNoticeTitle, l10n.trackingNoticeText),
-        );
+        _location.start(_trackingNotice(context));
         _timer = Timer.periodic(workTick, (_) => _tick());
         _clock = Timer.periodic(const Duration(seconds: 1), (_) {
           if (_offer != null && mounted) setState(() {});

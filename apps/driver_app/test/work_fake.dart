@@ -43,6 +43,14 @@ class FakeGps implements FixSource {
   int fixes = 0;
 
   @override
+  Future<void> ensurePermission() async {
+    final f = failure;
+    if (f == FixFailure.denied || f == FixFailure.serviceOff) {
+      throw FixException(f!);
+    }
+  }
+
+  @override
   Future<Fix> current() async {
     if (failure != null) throw FixException(failure!);
     fixes++;
@@ -364,11 +372,18 @@ class FakeTracker implements LocationTracker {
   TrackingNotice? notice;
   int stops = 0;
 
+  int starts = 0;
+
   @override
   Stream<Fix> start(TrackingNotice notice) {
     this.notice = notice;
+    starts++;
     return (controller = StreamController<Fix>()).stream;
   }
+
+  /// Like Android refusing the location service from the background.
+  void refuse() =>
+      controller!.addError(const FixException(FixFailure.unavailable));
 
   @override
   Future<void> stop() async {

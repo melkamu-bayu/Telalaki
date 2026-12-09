@@ -383,6 +383,30 @@ void main() {
     await _close(tester);
   });
 
+  // Samsung A54, 2026-12-09: waiting for a first fix before going online failed after
+  // 15 s indoors with the screen off. Permission is required; a fix is not.
+  testWidgets('no GPS fix yet: online anyway, and the problem is shown', (
+    tester,
+  ) async {
+    final env = await _launch(tester);
+    env.gps.failure = FixFailure.unavailable;
+    await _online(tester, env);
+    expect(
+      find.text('Your location could not be found. Try again in the open.'),
+      findsOneWidget,
+    );
+    expect(env.work.pings, isEmpty);
+    // The first position arrives later and is sent; the message goes away.
+    env.tracker.emit(9.0108, 38.7108);
+    await _heartbeat(tester);
+    expect(env.work.pings.last['lat'], 9.0108);
+    expect(
+      find.text('Your location could not be found. Try again in the open.'),
+      findsNothing,
+    );
+    await _close(tester);
+  });
+
   testWidgets('steps taken without network are kept, in order, and sent once', (
     tester,
   ) async {
@@ -581,4 +605,49 @@ void main() {
     );
     await _close(tester);
   });
+
+  // Samsung A54, 2026-12-09: the location service was started only after the fix and the
+  // server call, by which time the screen was off; Android 14+ refused it and tracking
+  // silently stopped once the app was frozen.
+  testWidgets(
+    'location service starts before the server call; refused, it restarts '
+    'when the app is back in front',
+    (tester) async {
+      final env = await _launch(tester);
+
+      // Refused by the server: the service was started for the attempt and is stopped,
+      // and no position is sent for a driver who is not online.
+      env.work.ineligible = ['WALLET_BLOCKED'];
+      await _tap(tester, find.byKey(const Key('online')));
+      expect(env.work.online, isFalse);
+      expect(env.tracker.starts, 1);
+      expect(env.tracker.controller, isNull);
+      expect(env.work.pings, isEmpty);
+      env.work.ineligible = const [];
+
+      await _online(tester, env);
+      expect(env.tracker.starts, 2);
+
+      // Back in front with a healthy stream: nothing restarts.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(env.tracker.starts, 2);
+
+      // Refused in the background; restarted once the app is in front again.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      env.tracker.refuse();
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+      expect(env.tracker.starts, 3);
+      env.tracker.emit(9.0107, 38.7107);
+      await _heartbeat(tester);
+      expect(env.work.pings.last['lat'], 9.0107);
+      await _close(tester);
+    },
+  );
 }
