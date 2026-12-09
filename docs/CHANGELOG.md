@@ -1,5 +1,16 @@
 # Telalaki Documentation — Change Log
 
+## 1.2.42 — 2026-12-09 — Samsung A54 results: driver app defects fixed
+- **Device testing (`docs/12-testing/ANDROID-DEVICE-TESTS.md` §6):** first results on a Samsung A54 (Android 16) over USB. Sign-in, consent, notification permission, the location service, offers, accepting a job and offline steps were tested; the camera steps, movement, Doze, battery settings and TalkBack still need the tester.
+- **Defects found on the device and fixed, each with a regression test that fails on the old code:**
+  - development builds were refused as "Update required" (version 0.1.0 under the 1.0.0 floor);
+  - going offline left the location service and its notification running (stream restart race);
+  - going online and locking the phone at once: Android refused the location service from the background and One UI froze the app, so positions stopped; going online also waited 15 s for a first fix;
+  - reopened without a network, the app stopped at "Can't connect to Telalaki". The account, app-config, checklist and open job are now kept from the last successful load and used only when there is no network; signing out deletes them;
+  - saved steps were doubled in storage after a restart (the server applied them once);
+  - after a refused saved step, the job title showed a later held step instead of the trip's status.
+- **Open:** one sign-out on the phone that the server did not cause, probably "Log out" tapped offline; not reproduced.
+
 ## 1.2.41 — 2026-12-07 — Release engineering, device testing and deployment configuration
 - **Android signing:** release builds use an upload key from the git-ignored `key.properties` or CI secrets, and stop with "No upload key" otherwise. The previous template silently signed releases with the debug key. CI checks the refusal and compiles release (R8) and profile APKs for both apps.
 - **Device testing:** `docs/12-testing/ANDROID-DEVICE-TESTS.md`, 20 hardware cases (Samsung A54 first) with the evidence to record. Supporting changes:
