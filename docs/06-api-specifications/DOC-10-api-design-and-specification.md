@@ -229,9 +229,9 @@ GET  /v1/payments/{payment_id}        → { "status": "SUCCEEDED", … }   // se
 ```
 
 ### 10.7 Upload flow
-1. `POST /v1/files/upload-url { "purpose": "CARGO_PHOTO", "content_type": "image/jpeg", "size_bytes": 412345, "sha256": "…" }` → `{ "file_id", "upload_url" (PUT, 10 min), "headers" }`
+1. `POST /v1/files/upload-url { "purpose": "CARGO_PHOTO", "content_type": "image/jpeg", "size_bytes": 412345, "sha256": "…" (hex), "captured_at"?, "captured_location"? }` → `201 { "file_id", "upload_url", "method": "PUT", "headers", "expires_at" }` (10 min). Send exactly the returned headers; storage refuses other content, lengths or hashes.
 2. Client `PUT` to object storage.
-3. `POST /v1/files/{id}/complete` → server verifies object exists, size/type match, queues malware scan → `UPLOADED`.
+3. `POST /v1/files/{id}/complete` → server verifies the object exists and its size and SHA-256 match, scans it with ClamAV, checks the magic bytes against the declared type and re-encodes images (EXIF and GPS removed) → `200 { "status": "UPLOADED", "scan_status": "CLEAN", … }`. The check runs in the request (files ≤ 10 MB) so the app learns the result at once. Rejections are `422` `FILE_INFECTED`, `FILE_TYPE_MISMATCH`, `FILE_MISMATCH` or `IMAGE_INVALID` (the object is discarded; request a new URL); `409 FILE_NOT_UPLOADED`; `503 SCAN_UNAVAILABLE` (retry; nothing is marked clean without a definite scan).
 4. File IDs referenced in subsequent requests; only `CLEAN` files are attached/visible.
 
 ## 11. WebSocket protocol

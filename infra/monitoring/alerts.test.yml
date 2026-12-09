@@ -1,0 +1,65 @@
+# promtool unit tests for alerts.yml: `make alerts-test`.
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - name: 5xx ratio above 2 % pages; below does not
+    interval: 1m
+    input_series:
+      - series: 'telalaki_http_requests_total{app="api",status="200"}'
+        values: '0+100x30'
+      - series: 'telalaki_http_requests_total{app="api",status="500"}'
+        values: '0+5x30'
+      - series: 'telalaki_http_requests_total{app="realtime",status="200"}'
+        values: '0+100x30'
+      - series: 'telalaki_http_requests_total{app="realtime",status="500"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: TelalakiApiErrorRatioHigh
+        exp_alerts:
+          - exp_labels: {severity: page, app: api}
+            exp_annotations:
+              summary: "api: more than 2% of requests fail with 5xx"
+              runbook: docs/13-devops-deployment/RELEASE.md#6-rollback
+  - name: slow p95 pages
+    interval: 1m
+    input_series:
+      - series: 'telalaki_http_request_duration_seconds_bucket{app="api",le="1"}'
+        values: '0+10x30'
+      - series: 'telalaki_http_request_duration_seconds_bucket{app="api",le="2.5"}'
+        values: '0+100x30'
+      - series: 'telalaki_http_request_duration_seconds_bucket{app="api",le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: TelalakiApiLatencyHigh
+        exp_alerts:
+          - exp_labels: {severity: page, app: api}
+            exp_annotations: {summary: "api: p95 latency above 1 s"}
+  - name: outbox stuck, then recovers
+    interval: 1m
+    input_series:
+      - series: telalaki_outbox_backlog
+        values: '5 5 5 5 5 5 5 5 5 5 5 5'
+      - series: telalaki_outbox_oldest_age_seconds
+        values: '0+60x11'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: TelalakiOutboxBacklog
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: TelalakiOutboxBacklog
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations: {summary: "Outbox events are not being processed (worker down or stuck)"}
+  - name: stale gauges
+    interval: 1m
+    input_series:
+      - series: telalaki_gauges_last_success_timestamp
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: TelalakiMetricsStale
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations: {summary: "Business gauges have not refreshed for 5 minutes (database query failing?)"}

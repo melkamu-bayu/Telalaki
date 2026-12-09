@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scheduler
+  labels: {app.kubernetes.io/name: scheduler, app.kubernetes.io/component: backend}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: scheduler}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: scheduler, app.kubernetes.io/component: backend}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: scheduler
+          image: telalaki-backend
+          env:
+            - {name: TELALAKI_PROCESS, value: scheduler}
+          envFrom:
+            - configMapRef: {name: telalaki-config}
+            - secretRef: {name: telalaki-app-secrets}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 64Mi}}

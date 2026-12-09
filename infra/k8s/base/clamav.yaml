@@ -1,0 +1,40 @@
+# Malware scanner for uploads (DOC-18 §7). Signatures are downloaded at start (internet
+# egress to database.clamav.net is needed, or an overlay points freshclam at a mirror).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clamav
+  labels: {app.kubernetes.io/name: clamav}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: clamav}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: clamav}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: clamav
+          image: clamav/clamav:1.4
+          ports:
+            - {name: clamd, containerPort: 3310}
+          readinessProbe:
+            exec: {command: [clamdcheck.sh]}
+            periodSeconds: 10
+            failureThreshold: 60
+          resources:
+            requests: {cpu: 100m, memory: 1536Mi}
+            limits: {memory: 3Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL], add: [SETUID, SETGID, CHOWN]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clamav
+spec:
+  selector: {app.kubernetes.io/name: clamav}
+  ports:
+    - {name: clamd, port: 3310, targetPort: clamd}

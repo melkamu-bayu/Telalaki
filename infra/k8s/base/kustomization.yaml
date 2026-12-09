@@ -1,0 +1,31 @@
+# Provider-neutral base (DOC-20 §6). An overlay per environment must add (see ../README.md):
+# namespace, images (by digest), the telalaki-app-secrets Secret (External Secrets), the
+# environment's values in telalaki-config / telalaki-web-config, the Ingress with TLS,
+# NetworkPolicies for the ingress controller and Prometheus, and FORWARDED_ALLOW_IPS.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs: {app.kubernetes.io/part-of: telalaki}
+resources:
+  - api.yaml
+  - realtime.yaml
+  - worker.yaml
+  - scheduler.yaml
+  - admin-web.yaml
+  - public-web.yaml
+  - clamav.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  # Values common to every hosted environment. Overlays merge their own (TELALAKI_ENV, URLs,
+  # providers, bucket, CORS, FORWARDED_ALLOW_IPS).
+  - name: telalaki-config
+    literals:
+      - METRICS_PORT=9100
+      - STORAGE_PROVIDER=s3
+      - S3_SERVER_SIDE_ENCRYPTION=true
+      - MALWARE_SCANNER=clamav
+      - CLAMAV_HOST=clamav
+  - name: telalaki-web-config
+    literals:
+      - ADMIN_API_URL=http://api:8000
+      - PUBLIC_API_URL=http://api:8000
