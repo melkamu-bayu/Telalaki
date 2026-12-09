@@ -116,6 +116,9 @@ Expected results that fail are defects. "Evidence" is what to attach.
 | 2026-12-09 | 2053c32 | Samsung Galaxy A54 (SM-A546E) / Android 16 / One UI 8.5 | Build | pass | Both profile APKs build (driver 80.4 MB, customer 72.6 MB) once the NDK and Platform 35 are installed |
 | 2026-12-09 | 2053c32 | same | DT-01 (part) | pass | Both install; the driver app starts and stays running (no crash in logcat); the phone reaches the API over `adb reverse`. Screens not yet checked (needs the tester) |
 | 2026-12-09 | 2053c32 | same | Manifest permissions | pass | `ACCESS_BACKGROUND_LOCATION` not declared; foreground-service-location granted at install; location and notifications not granted before consent |
+| 2026-12-09 | 2053c32 | same | DT-01 | **fail → fixed** | The driver app opened on "Update required": `pubspec.yaml` said 0.1.0 and the backend's default minimum is 1.0.0, so every development build was locked out (fake-backend tests could not see it). Apps raised to 1.0.0+1; regression test `test/version_floor_test.dart` in both apps |
+| 2026-12-09 | fix commit | same | DT-01, sign-in | pass | Language screen (Amharic script renders); phone number; SMS code via Mailpit; reaches Personal details |
+| | | | DT-20 note | to check | The personal-details text fields expose no label to uiautomator; confirm with TalkBack that each field is announced by its label |
 | | | | DT-02 … DT-20 | pending | Need the tester to operate the phone (sign-in, camera, consent dialogs, admin approval) |
 
 ## 7. Known limitations to confirm on hardware
